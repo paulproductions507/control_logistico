@@ -412,7 +412,7 @@ body.portal #svst,body.portal #ctok{display:none!important}
 <aside><div class="logo"><span id="lg" title="Clic para cambiar el logo" onclick="logoPick()"></span><span class="lt">Connection<br>Logistics</span></div><nav id="nav"></nav></aside>
 <main>
 <header><button class="bell" id="bk" onclick="go('dash')" title="Volver al inicio" style="display:none"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="bell" id="mb" onclick="menuT()" title="Mostrar u ocultar el menú"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="sbox"><input id="q" placeholder="Buscar orden, factura, contenedor, BL, proveedor…  ( / )" autocomplete="off"><div id="sg"></div></div><span style="flex:1"></span><span id="dt" style="color:var(--mut)"></span>
-<button class="bell" id="cfgb" onclick="tcCfg()" title="Configuración · mapa sin conexión"><svg viewBox="0 0 24 24"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></button><button class="bell" id="thm" onclick="toggleTheme()" title="Cambiar a modo oscuro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button class="bell" onclick="go('al')" title="Alertas"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><b id="nb">0</b></button><button class="btn" onclick="openForm()">Nueva OC</button></header>
+<button class="bell" id="cfgb" onclick="tcCfg()" title="Configuración · puente NetSuite y mapa sin conexión"><svg viewBox="0 0 24 24"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></button><button class="bell" id="thm" onclick="toggleTheme()" title="Cambiar a modo oscuro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button class="bell" onclick="go('al')" title="Alertas"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><b id="nb">0</b></button><button class="btn" onclick="openForm()">Nueva OC</button></header>
 <section id="v"></section></main>
 <div id="modal"><div class="card"><h3>Nueva orden de compra</h3><div class="f" id="fm"></div>
 <div class="row" style="margin:14px 0 0;justify-content:flex-end"><button class="btn g" onclick="closeForm()">Cancelar</button><button class="btn" onclick="saveForm()">Guardar orden</button></div></div></div>
@@ -582,7 +582,7 @@ const _dash=V.dash;V.dash=()=>{const a=S.pos,TL=[['Órdenes',a.length,'#17a2b8',
  return _dash().replace(/<div class="grid k6">[\s\S]*?(?=\n\s*<div class="grid c2")/,'').replace('<h2>Panel general</h2>','<h2>Panel general</h2><div class="grid k6" style="margin-bottom:14px">'+TL.map(t=>`<div class="tile" style="background:${t[2]}"><em>${IC[t[3]]||t[3]}</em><b>${t[1]}</b>${t[0]}${t[5]?`<small class="ts">${t[5]}</small>`:''}<a onclick="go('${t[4]}')">Más detalles ⓘ</a></div>`).join('')+'</div>')};
 V.trk=()=>{const p=S.pos.find(x=>x.id==tsel);if(!p)return'<div class="card">Selecciona una orden en el listado y presiona Ver ruta.</div>';
  const ge=routeGeo(p),rp=(p.route||'').split(' → '),g=ge||{a:rp[0]||'Origen',b:rp[1]||rp[0]||'Destino',A:['','',''],B:['','','']},pr=prog(p),s=st(p),dl=days(T,p.eta),av=avgR(p.route,p.cont),carr=p.naviera||['MSC','Maersk','CMA CGM','Evergreen','ONE','Hapag'].find(c=>(p.vessel||'').startsWith(c))||'—',fd=d=>new Date(d+'T00:00').toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'}).replace(/\./g,'');
- const hdr=`<div class="th"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin:0"><div class="row" style="flex-wrap:nowrap;margin:0"><button class="rb" onclick="go('po')">‹</button><div><div class="ti">${p.id} <span class="rf">${p.ocErp?'OC '+p.ocErp:'Ref '+p.id}</span></div><div class="rt">${[g.a,g.A[2]].filter(Boolean).join(', ')} → ${[g.b,g.B[2]].filter(Boolean).join(', ')}</div></div></div><div class="row" style="margin:0;flex-wrap:nowrap"><button class="rb" onclick="anim()" title="Reproducir recorrido">⟳</button><button class="shr" onclick="shr()">Compartir tracking</button></div></div>
+ const hdr=`<div class="th"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin:0"><div class="row" style="flex-wrap:nowrap;margin:0"><button class="rb" onclick="go('po')">‹</button><div><div class="ti">${p.id} <span class="rf">${p.ocErp?'OC '+p.ocErp:'Ref '+p.id}</span>${window.nsTag?nsTag(p):''}</div><div class="rt">${[g.a,g.A[2]].filter(Boolean).join(', ')} → ${[g.b,g.B[2]].filter(Boolean).join(', ')}</div></div></div><div class="row" style="margin:0;flex-wrap:nowrap"><button class="rb" onclick="anim()" title="Reproducir recorrido">⟳</button><button class="shr" onclick="shr()">Compartir tracking</button></div></div>
  <div class="ic"><div class="ib"><small>LLEGADA ESTIMADA</small><b>${s=='Entregada'?'Entregada':retraso(p)&&retraso(p).t=='eta'?'Retraso de '+retraso(p).d+' días':adelanto(p)?'Adelanto de '+adelanto(p)+' días':p.st=='En puerto'?'Llegó a puerto':dl<0?'ETA ya pasó':'Llega en '+dl+' días'}</b><em>${fd(p.eta)}</em></div><div class="ib"><small>NAVIERA</small><b>${carr}</b></div><div class="ib"><small>NAVE</small><b>${p.vessel||'Por asignar'}</b></div><div class="ib"><small>PROGRESO</small><b style="font-size:30px"><span id="pc">0</span><sup style="font-size:14px">%</sup></b><div class="pt"><i id="pb"></i></div></div></div></div>`;
  const TB=[['Tracking','📍'],['Documentos','📄',(p.hist||[]).length+1],['Mensajes','💬'],['Novedades','🔔'],['Cargos y Saldos','$'],['Información','ⓘ'],['Tiempos','⏱']],tabs=`<div class="tbs">${TB.map(t=>`<a class="tb ${ttab==t[0]?'on':''}" onclick="ttab='${t[0]}';draw()">${t[1]} ${t[0]}${t[2]?`<u>${t[2]}</u>`:''}</a>`).join('')}</div>`;
  const E=[['Contenedor recibido en '+g.a,add(p.etd,-2),p.etd<=T||p.st!='Planeada'],['Zarpe de '+g.a,p.etd,p.st!='Planeada'&&p.etd<=T]];if(pr>0&&pr<1&&p.st!='En puerto'&&p.st!='Entregada')E.push(['En navegación · '+Math.round(pr*100)+'% de la ruta',T,false]);E.push(['Arribo a '+g.b,p.eta,p.st=='En puerto'||p.st=='Entregada']);if(p.etaCdf)E.push(['Llegada a '+(p.destino||p.recEn||'CDF'),p.etaCdf,p.st=='Entregada']);{const rv=retVence(p);if(rv||p.fDevol)E.push(['Devolución del contenedor vacío'+(rv&&!p.fDevol?' · límite de retención ('+(p.retDias??7)+' días libres)':''),p.fDevol||rv,!!p.fDevol])}
@@ -681,7 +681,7 @@ function grpCard(g,T0,i){const M=g.members.map(k=>IDX[k].p),cnt={};M.forEach(p=>
  rows=[...g.members].sort((a,b)=>(g.hit.has(b)-g.hit.has(a))||(IDX[b].p.eta>IDX[a].p.eta?1:-1));
  return`<div class="card grp" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;margin-bottom:6px"><div style="min-width:0"><b style="font-size:16px">${hl(title,T0)}</b><div style="color:var(--mut)">${pv.slice(0,3).map(esc).join(' · ')}${pv.length>3?' +'+(pv.length-3):''}</div></div><div style="text-align:right">${Object.entries(cnt).map(([s,n])=>tag2(s,n)).join(' ')}<div style="color:var(--mut);font-size:12px;margin-top:4px">${M.length} factura(s) · FOB ${fmt(M.reduce((a,p)=>a+(p.value||0),0))}</div></div></div>
  <div style="margin-bottom:6px">${g.hits.slice(0,5).map(h=>`<span class="chip" style="cursor:default">${esc(h.l)}: ${hl(h.raw,T0)}</span>`).join('')}<a style="color:var(--acc);cursor:pointer;font-size:12px;margin-left:6px" onclick="sx(${g.root},${open})">${open?'Ocultar facturas':'Ver las '+M.length+' factura(s)'}</a></div>
- ${open?`<div class="tw"><table class="vt"><tr><th>Documento</th><th>OC</th><th>Proveedor</th><th>Contenedor</th><th>BL</th><th>Estatus</th><th>ETA / Recibido</th><th>FOB</th><th></th></tr>${rows.map(k=>{const p=IDX[k].p;return`<tr class="${g.hit.has(k)?'hit':''}" onclick="trk('${p.id}')"><td>${docTag(p)} <small>${hl(p.docNum||'—',T0)}</small></td><td>${hl(p.ocErp||'—',T0)}</td><td>${hl(p.prov,T0)}</td><td>${(p.equipos||[]).map(e=>hl(e.n,T0)).join('<br>')||(p.cont=='LCL'?'LCL':'—')}</td><td>${hl(p.bl||'—',T0)}</td><td>${faseTag(p)}${retraso(p)?' <span class="tag Retrasada">⚠ '+retraso(p).d+' d</span>':''}</td><td>${p.st=='Entregada'?'✔ '+(p.fRec||'—')+(p.recEn?' · '+esc(p.recEn):''):esc(((p.ee||[]).includes('nd')?'—':p.eta))}</td><td>${p.value?fmt(p.value):'—'}</td><td><button class="ab b" onclick="event.stopPropagation();trk('${p.id}')">Detalle</button></td></tr>`}).join('')}</table></div>`:''}</div>`}
+ ${open?`<div class="tw"><table class="vt"><tr><th>Documento</th><th>OC</th><th>Proveedor</th><th>Contenedor</th><th>BL</th><th>Estatus</th><th>ETA / Recibido</th><th>FOB</th><th></th></tr>${rows.map(k=>{const p=IDX[k].p;return`<tr class="${g.hit.has(k)?'hit':''}" onclick="trk('${p.id}')"><td>${docTag(p)} <small>${hl(p.docNum||'—',T0)}</small></td><td>${hl(p.ocErp||'—',T0)}${window.nsMini?nsMini(p):''}</td><td>${hl(p.prov,T0)}</td><td>${(p.equipos||[]).map(e=>hl(e.n,T0)).join('<br>')||(p.cont=='LCL'?'LCL':'—')}</td><td>${hl(p.bl||'—',T0)}</td><td>${faseTag(p)}${retraso(p)?' <span class="tag Retrasada">⚠ '+retraso(p).d+' d</span>':''}</td><td>${p.st=='Entregada'?'✔ '+(p.fRec||'—')+(p.recEn?' · '+esc(p.recEn):''):esc(((p.ee||[]).includes('nd')?'—':p.eta))}</td><td>${p.value?fmt(p.value):'—'}</td><td><button class="ab b" onclick="event.stopPropagation();trk('${p.id}')">Detalle</button></td></tr>`}).join('')}</table></div>`:''}</div>`}
 V.sr=()=>{if(!sq)return'<div class="card">Escribe en el buscador de arriba (o presiona <b>/</b>) para buscar órdenes, facturas, contenedores, BL o proveedores.</div>';
  const T0=parseQ(sq),R=searchGroups(sq,stype,sstage),nL=R.reduce((a,g)=>a+g.members.length,0);
  return`<div class="vh"><h2>Resultados</h2><span>Búsqueda global</span></div><div class="card" style="margin-bottom:12px"><div class="row" style="margin-bottom:6px"><b>«${esc(sq)}»</b><span style="color:var(--mut)">${R.length} expediente(s) · ${nL} factura(s)</span><span style="flex:1"></span><select onchange="sstage=this.value;slim=15;draw()"><option value="">Activas y recibidas</option><option value="act" ${sstage=='act'?'selected':''}>Solo activas</option><option value="rec" ${sstage=='rec'?'selected':''}>Solo recibidas</option></select></div>
@@ -1380,7 +1380,7 @@ function cbMotSync(){LSg('ct_mot',[]).slice().reverse().forEach(x=>{const p=S.po
 function cbInboxAdd(x){if(x.tipo=='MOTIVO_OC'){const m=LSg('ct_mot',[]);if(!m.some(y=>y.id==x.id)){const c={...x};delete c.html;m.unshift(c);LSs('ct_mot',m.slice(0,300))}cbMotApply(x);return}const a=cbInbox();if(a.some(y=>y.id==x.id))return;const m={...x,adjuntos:(x.adjuntos||[]).map(f=>({nombre:f.nombre,mime:f.mime,size:f.size})),estado:'Pendiente'};delete m.html;a.unshift(m);LSs('ct_inbox',a.slice(0,300))}
 function cbImportInbox(el){let n=0;const fs=[...el.files];fs.forEach(f=>{const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);(Array.isArray(x)?x:[x]).filter(y=>y&&(y.tipo=='NUEVA_COMPRA'||y.tipo=='MOTIVO_OC')).forEach(cbInboxAdd)}catch(e){}if(++n==fs.length)draw()};r.readAsText(f)})}
 function cbCreate(i){const a=cbInbox(),x=a[i];if(!x||x.estado=='Creada')return;const e=document.getElementById('usd_'+i),usd=e?+e.value||0:+x.monto||0,L=x.manifiesto&&x.proveedores&&x.proveedores.length?x.proveedores:[{nombre:x.proveedor,monto:x.monto}],tot=L.reduce((s,l)=>s+(+l.monto||0),0),ids=[];
- L.forEach(l=>{const n=S.pos.length?Math.max(...S.pos.map(p=>+p.id.slice(-4)))+1:1,v=L.length==1?usd:((x.moneda||'USD')=='USD'?(+l.monto||0):(usd&&tot?Math.round(usd*(+l.monto||0)/tot):0)),p={id:'OC-2026-'+String(n).padStart(4,'0'),prov:l.nombre,dep:x.depto,route:'',cont:'Sin definir',vessel:'Por asignar',naviera:'',etd:'',eta:'',st:'Planeada',estC:'NUEVA SOLICITUD',freight:0,value:v,equipos:[],tipoDoc:DOCS.includes(x.documento.tipo)?x.documento.tipo:'Pedido',docNum:x.documento.numero,docFecha:T,fc:T,hist:[],solicitadoPor:x.comprador.nombre,carpetaCompra:x.carpeta||'',paisOrigen:x.origen||'',moneda:x.moneda||'USD',montoOrig:+l.monto||0};if(x.campana)p.campana=x.campana;norm(p);S.pos.push(p);ids.push(p.id)});
+ L.forEach(l=>{const n=S.pos.length?Math.max(...S.pos.map(p=>+p.id.slice(-4)))+1:1,v=L.length==1?usd:((x.moneda||'USD')=='USD'?(+l.monto||0):(usd&&tot?Math.round(usd*(+l.monto||0)/tot):0)),p={id:'OC-2026-'+String(n).padStart(4,'0'),prov:l.nombre,dep:x.depto,route:'',cont:'Sin definir',vessel:'Por asignar',naviera:'',etd:'',eta:'',st:'Planeada',estC:'NUEVA SOLICITUD',freight:0,value:v,equipos:[],tipoDoc:DOCS.includes(x.documento.tipo)?x.documento.tipo:'Pedido',docNum:x.documento.numero,docFecha:T,fc:T,hist:[],ocErp:x.oc||'',ocNs:x.ocNs||null,solicitadoPor:x.comprador.nombre,carpetaCompra:x.carpeta||'',paisOrigen:x.origen||'',moneda:x.moneda||'USD',montoOrig:+l.monto||0};if(x.campana)p.campana=x.campana;norm(p);S.pos.push(p);ids.push(p.id)});
  save();a[i].estado='Creada';a[i].idCreado=ids.join(', ');LSs('ct_inbox',a);draw()}
 function cbInboxDel(i){if(!cbArm('ib'+i))return;const a=cbInbox();a.splice(i,1);LSs('ct_inbox',a);cbAr='';draw()}
 function cbExportDir(){const bs=cbList(),m={};bs.filter(b=>b.active!==false).forEach(b=>b.depts.forEach(d=>{m[d]={comprador:b.name,para:b.email,cc:b.assistants,codigo:b.code}}));cbDl('COMPRADORES.json',{v:1,generado:ntNow(),base:cbBase(),compradores:bs.map(b=>({nombre:b.name,email:b.email,departamentos:b.depts,asistentes:b.assistants,codigo:b.code,activo:b.active!==false})),departamentos:m})}
@@ -1428,7 +1428,7 @@ function cmMark(i){const q=cmQueue()[i];if(q){cmDone(q,'manual');draw()}}
 function cmView(i){const q=cmQueue()[i];if(!q)return;$('#m2b').innerHTML=`<h3>${esc(q.b.name)} · ${HM.find(x=>x[0]==q.h)[1]}</h3><small style="color:var(--mut)">Para: ${esc(q.b.email)}${q.b.assistants.length?' · CC: '+esc(q.b.assistants.join(', ')):''}</small><div style="margin:12px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden"><iframe style="width:100%;height:60vh;border:0;background:#fff" srcdoc="${cmHtml(q).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"></iframe></div><div class="row" style="justify-content:flex-end"><button class="btn g" onclick="document.getElementById('m2').classList.remove('on')">Cerrar</button></div>`;$('#m2').classList.add('on')}
 function cmReset(k){if(!cbArm('rs'+k))return;if(k=='base')cmBase();else LSs('ct_hm',{});cbAr='';draw()}
 /* ---------- exportar para publicar ---------- */
-function cbPackage(b){const dk=cbDocs(),cf=cbCfg(),cut=add(T,-60),pos=S.pos.filter(p=>b.depts.includes(p.dep)&&(p.st!='Entregada'||(p.fRec||p.etaCdf||p.eta||'')>=cut)).map(p=>{const q={...p};delete q.hist;q.fleteP=fleteProp(p);q.gastosP=gastosProp(p);return q}),docs={};pos.forEach(p=>{if(dk[p.id])docs[p.id]=dk[p.id]});return{v:1,gen:ntNow(),buyer:{name:b.name,email:b.email,code:b.code,depts:b.depts,assistants:b.assistants},motivos:cf.motivos,pos,docs,folder:cf.folder,campanas:cf.campanas,submit:cf.submit,trafico:cf.trafico,carpeta:cf.carpetaNuevas}}
+function cbPackage(b){const dk=cbDocs(),cf=cbCfg(),cut=add(T,-60),pos=S.pos.filter(p=>b.depts.includes(p.dep)&&(p.st!='Entregada'||(p.fRec||p.etaCdf||p.eta||'')>=cut)).map(p=>{const q={...p};delete q.hist;q.fleteP=fleteProp(p);q.gastosP=gastosProp(p);return q}),docs={};pos.forEach(p=>{if(dk[p.id])docs[p.id]=dk[p.id]});return{v:1,gen:ntNow(),buyer:{name:b.name,email:b.email,code:b.code,depts:b.depts,assistants:b.assistants},motivos:cf.motivos,pos,docs,folder:cf.folder,campanas:cf.campanas,submit:cf.submit,trafico:cf.trafico,carpeta:cf.carpetaNuevas,ocs:(window.nsPortalList?nsPortalList():[])}}
 function cbExportData(){const bs=cbList().filter(b=>b.active!==false);bs.forEach((b,i)=>setTimeout(()=>cbDl(b.code+'.json',cbPackage(b)),i*450))}
 function cbExportPortal(){const c=document.documentElement.cloneNode(true),p0={...S.pos[0]};Object.assign(p0,{id:'DEMO-0001',prov:'—',docNum:'',ocErp:'',bl:'',equipos:[],value:0,vh:0,landed:0,freight:0,dep:'—',hist:[]});c.querySelector('#xdata').textContent=JSON.stringify([p0]);['#v','#nav'].forEach(s=>{const e=c.querySelector(s);if(e)e.innerHTML=''});['#modal .f','#fm','#m2b'].forEach(s=>{const e=c.querySelector(s);if(e)e.innerHTML=''});['#mdash','#tccfg','#ctoast','#ctcloud','#ctcloud-css','#ctcl','#ctlogin'].forEach(s=>{const e=c.querySelector(s);if(e)e.remove()});c.querySelector('head').insertAdjacentHTML('beforeend','<meta name="ct-portal" content="1">');c.querySelector('body').className='portal';cbDl('portal.html','<!doctype html>\n'+c.outerHTML)}
 /* ---------- vista Compras (configuración) ---------- */
@@ -1513,13 +1513,13 @@ function ptMan(on){document.getElementById('n_lines').style.display=on?'':'none'
 function ptLine(){const d=document.createElement('div');d.className='pl';d.innerHTML='<input class="pn" list="pdl" placeholder="Proveedor (puede ser nuevo)"><input class="pm" type="number" placeholder="Monto (opcional)"><b onclick="this.parentNode.remove()" style="cursor:pointer;color:var(--bad)">✕</b>';document.getElementById('n_rows').appendChild(d)}
 function ptAddOpen(){PT.add=true;PT.msg='';draw();scrollTo(0,0)}
 function ptAddClose(){PT.add=false;draw()}
-function ncHtml(x){const r=(l,v)=>v?`<tr><td style="${nTd};color:#64748b;width:38%">${l}</td><td style="${nTd}"><b>${esc(v)}</b></td></tr>`:'';return`<div style="${NS};max-width:600px;margin:0 auto;color:#0f172a"><div style="background:#0c4352;color:#fff;padding:20px 24px;border-radius:14px 14px 0 0"><div style="font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:#9fd3e0">Nueva compra agregada por el comprador</div><div style="font-size:22px;font-weight:800;margin-top:4px">${esc(x.comprador.nombre)} agregó ${esc(x.documento.tipo)} ${esc(x.documento.numero)}</div></div><div style="padding:18px 24px;border:1px solid #e2e8f0;border-top:0;border-radius:0 0 14px 14px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:13px">${r('Proveedor',x.proveedor)}${x.manifiesto?r('Proveedores del manifiesto',(x.proveedores||[]).map(l=>l.nombre+(l.monto?' ('+l.monto+')':'')).join(', ')||'ver manifiesto adjunto'):''}${r('País de origen',x.origen)}${r('Departamento',x.depto)}${r('Monto estimado',x.monto?x.monto.toLocaleString('en-US')+' '+(x.moneda||'USD'):'')}${r('Fecha estimada',x.fechaEstimada)}${r('Campaña',x.campana)}${r('Comentario',x.comentario)}${r('Adjuntos',x.adjuntos.map(a=>a.nombre).join(', '))}${r('Carpeta en SharePoint',x.carpeta)}${r('Correo del comprador',x.comprador.email)}</table><p style="margin:14px 0 0;font-size:12px;color:#64748b">Revisa el documento y crea el registro en Tracking de contenedores (Compras → Solicitudes).</p></div></div>`}
+function ncHtml(x){const r=(l,v)=>v?`<tr><td style="${nTd};color:#64748b;width:38%">${l}</td><td style="${nTd}"><b>${esc(v)}</b></td></tr>`:'';return`<div style="${NS};max-width:600px;margin:0 auto;color:#0f172a"><div style="background:#0c4352;color:#fff;padding:20px 24px;border-radius:14px 14px 0 0"><div style="font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:#9fd3e0">Nueva compra agregada por el comprador</div><div style="font-size:22px;font-weight:800;margin-top:4px">${esc(x.comprador.nombre)} agregó ${esc(x.documento.tipo)} ${esc(x.documento.numero)}</div></div><div style="padding:18px 24px;border:1px solid #e2e8f0;border-top:0;border-radius:0 0 14px 14px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:13px">${r('Orden de compra',x.oc)}${r('Proveedor',x.proveedor)}${x.manifiesto?r('Proveedores del manifiesto',(x.proveedores||[]).map(l=>l.nombre+(l.monto?' ('+l.monto+')':'')).join(', ')||'ver manifiesto adjunto'):''}${r('País de origen',x.origen)}${r('Departamento',x.depto)}${r('Monto estimado',x.monto?x.monto.toLocaleString('en-US')+' '+(x.moneda||'USD'):'')}${r('Fecha estimada',x.fechaEstimada)}${r('Campaña',x.campana)}${r('Comentario',x.comentario)}${r('Adjuntos',x.adjuntos.map(a=>a.nombre).join(', '))}${r('Carpeta en SharePoint',x.carpeta)}${r('Correo del comprador',x.comprador.email)}</table><p style="margin:14px 0 0;font-size:12px;color:#64748b">Revisa el documento y crea el registro en Tracking de contenedores (Compras → Solicitudes).</p></div></div>`}
 async function ptSend(){const g=i=>document.getElementById(i),err=g('n_err'),P=PT.pkg,b=P.buyer,num=g('n_num').value.trim(),prov=g('n_prov').value.trim(),files=[...g('n_files').files];
  const man=g('n_man').checked,lines=man?[...document.querySelectorAll('#n_rows .pl')].map(r=>({nombre:r.querySelector('.pn').value.trim(),monto:+r.querySelector('.pm').value||0})).filter(x=>x.nombre):[];if(!num||(!prov&&!man)){err.textContent='Indica el número del documento y el proveedor.';return}if(!files.length){err.textContent='Adjunta el documento (orden de compra, pedido o factura).';return}if(files.reduce((s,f)=>s+f.size,0)>8e6){err.textContent='Los adjuntos pesan más de 8 MB. Reduce el tamaño o envía menos archivos.';return}
  g('n_btn').disabled=true;g('n_btn').textContent='Enviando…';err.textContent='';
  const rd=f=>new Promise(r=>{const x=new FileReader();x.onload=()=>r({nombre:f.name,mime:f.type,size:f.size,base64:String(x.result).split(',')[1]||''});x.readAsDataURL(f)}),adj=await Promise.all(files.map(rd)),fecha=ntNow(),tipo=g('n_tipo').value,dep=g('n_dep').value,
  carpeta=(P.carpeta||'COMPRAS DE COMPRADORES/{COMPRADOR}/{FECHA} - {TIPO} {NUMERO}').replace('{COMPRADOR}',b.name).replace('{FECHA}',fecha.slice(0,10)).replace('{TIPO}',tipo).replace('{NUMERO}',num).replace(/[:*?"<>|]/g,'-'),
- pay={tipo:'NUEVA_COMPRA',v:1,id:'NC-'+Date.now().toString(36),fecha,comprador:{nombre:b.name,email:b.email||'',codigo:PT.code},documento:{tipo,numero:num},proveedor:prov||(lines.length?lines.map(x=>x.nombre).join(' / '):'Manifiesto (varios proveedores)'),manifiesto:man,proveedores:lines,origen:g('n_pais').value,moneda:g('n_mon').value,depto:dep,monto:+g('n_monto').value||0,fechaEstimada:g('n_fecha').value,campana:g('n_camp').value,comentario:g('n_com').value.trim(),carpeta,alertaPara:P.trafico||'',asunto:`[Compras] ${b.name} agregó ${tipo} ${num}`,adjuntos:adj};
+ pay={tipo:'NUEVA_COMPRA',v:1,id:'NC-'+Date.now().toString(36),fecha,comprador:{nombre:b.name,email:b.email||'',codigo:PT.code},documento:{tipo,numero:num},proveedor:prov||(lines.length?lines.map(x=>x.nombre).join(' / '):'Manifiesto (varios proveedores)'),manifiesto:man,proveedores:lines,origen:g('n_pais').value,moneda:g('n_mon').value,depto:dep,monto:+g('n_monto').value||0,fechaEstimada:g('n_fecha').value,campana:g('n_camp').value,comentario:g('n_com').value.trim(),carpeta,alertaPara:P.trafico||'',asunto:`[Compras] ${b.name} agregó ${tipo} ${num}`,oc:((document.getElementById('n_oc')||{}).value||'').trim().toUpperCase(),ocNs:(window.nsPCur?nsPCur():null),adjuntos:adj};
  pay.html=ncHtml(pay);let ok=false;if(P.submit){try{await fetch(P.submit,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(pay)});ok=true}catch(e){}}
  pay.enviado=ok;ptMine(pay);cbInboxAdd(pay);if(!ok)cbDl('NUEVA COMPRA ~ '+b.name+' ~ '+num+' ~ '+fecha.replace(/[: ]/g,'-')+'.json',pay);
  PT.add=false;PT.msg=ok?'✔ Enviado. Tráfico recibió la alerta y revisará tu compra.':'No hay conexión con Tráfico desde este equipo: se descargó un archivo con tu solicitud. Envíaselo a Tráfico para completarla.';draw();scrollTo(0,0)}
@@ -2009,6 +2009,218 @@ async function boot(){
  addEventListener('online',()=>{upd();push()});addEventListener('offline',upd)}
 upd();
 await boot();
+})();
+</script>
+<style>
+/* ===== v5.3 · puente NetSuite ===== */
+#tccfg .card{max-height:92vh;overflow:auto}
+#tccfg h4{margin:14px 0 6px;font-size:14px;color:var(--ink)}
+#tccfg .nsp{margin:0 0 8px;font-size:13px;color:var(--ink)}
+#tccfg .nsch{display:flex;flex-wrap:wrap;gap:6px 4px;margin:0 0 10px;align-items:center}
+#tccfg .nsurl{display:flex;gap:6px;margin:8px 0}
+#tccfg .nsurl input{flex:1;min-width:0;font:inherit;font-size:12px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+#tccfg .nsm{display:block;margin:4px 0;color:var(--mut)}
+#tccfg .nsm.bad{color:var(--bad)}
+#tccfg .nshr{border:0;border-top:1px solid var(--line);margin:14px 0 0}
+.nsc{position:relative}
+.nsc>input{width:100%;box-sizing:border-box}
+.nsl{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:80;max-height:280px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px #0a1f6b33}
+.nsi{display:grid;grid-template-columns:auto 1fr auto;gap:3px 10px;padding:9px 11px;cursor:pointer;font-size:13px;color:var(--ink);border-bottom:1px solid var(--line)}
+.nsi:last-child{border-bottom:0}
+.nsi:hover,.nsi.hi{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.nsi span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nsi em{font-style:normal;font-weight:600}
+.nsi .nsd{grid-column:1/-1;display:flex;gap:8px;align-items:center;color:var(--mut);font-size:11px}
+.nsi.nse{display:block;cursor:default;color:var(--mut)}
+.nstg{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid currentColor;white-space:nowrap;line-height:1.5}
+.nsx{margin-top:6px;font-size:12px;color:var(--mut)}
+.nschip{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:8px 10px;border:1px solid color-mix(in srgb,var(--ok) 55%,transparent);background:color-mix(in srgb,var(--ok) 9%,transparent);border-radius:10px;color:var(--ink)}
+.nschip a{margin-left:auto;color:var(--acc);cursor:pointer;font-weight:600}
+.nsmini{display:block;margin-top:2px}
+</style>
+<script>
+/* ===== v5.3 · PUENTE NETSUITE · listado de órdenes de compra -> buscador al registrar ===== */
+(function(){
+var K='ct_ns_oc',KP='ct_ns_portal',KU='ct_ns_url';
+function get(){var d=LSg(K,null);return d&&Array.isArray(d.items)?d:{items:[],fecha:'',fuente:''}}
+function set(d){LSs(K,d)}
+var norm=function(s){return String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()};
+var money=function(n){return '$'+(+n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})};
+var num=function(s){var v=parseFloat(String(s).replace(/[^0-9.\-]/g,''));return isNaN(v)?0:v};
+var iso=function(s){s=String(s||'').trim();var m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[0]:''};
+var MON=function(s){s=norm(s);if(/dolar|dollar|usd/.test(s))return 'USD';if(/euro|eur/.test(s))return 'EUR';if(/yuan|rmb|cny|renminbi/.test(s))return 'RMB';return s?s.toUpperCase().slice(0,3):'USD'};
+var PO=/^PO-[A-Z0-9]+-\d+$/i;
+var CLOSED=function(e){e=norm(e);return e.indexOf('cerrada')>=0||e.indexOf('rechaz')>=0};
+var COL=function(e){e=norm(e);return e.indexOf('rechaz')>=0?'--bad':e.indexOf('cerrada')>=0?'--mut':e.indexOf('totalmente')>=0?'--ok':e.indexOf('factura')>=0?'--inf':e.indexOf('recep')>=0?'--acc':e.indexOf('aprob')>=0?'--warn':'--mut'};
+var tagH=function(e){return e?'<span class="nstg" style="color:var('+COL(e)+')">'+esc(e)+'</span>':''};
+function toast(m){var t=document.getElementById('nttoast');if(!t){t=document.createElement('div');t.id='nttoast';document.body.appendChild(t)}t.textContent=m;t.className='on';clearTimeout(window.ntTT);window.ntTT=setTimeout(function(){t.className=''},2800)}
+function msg(t,bad){var m=document.getElementById('nsmsg');if(m){m.textContent=t;m.className='nsm'+(bad?' bad':'')}}
+
+/* ---------- lectores: página HTML guardada de NetSuite, CSV y JSON ---------- */
+function fromHTML(t){
+ var doc=new DOMParser().parseFromString(t,'text/html'),out=[];
+ doc.querySelectorAll('tr').forEach(function(tr){
+  var c=[].map.call(tr.children,function(x){return (x.textContent||'').replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim()});
+  var i=-1;for(var a=0;a<c.length;a++){if(PO.test(c[a])){i=a;break}}
+  if(i<0)return;
+  var fecha='',id='',mon='USD',k;
+  for(k=0;k<i;k++){if(/\//.test(c[k])&&iso(c[k])){fecha=iso(c[k]);break}}
+  for(k=0;k<i;k++){if(/^\d{3,}$/.test(c[k])){id=c[k];break}}
+  for(k=i+1;k<c.length;k++){if(/d[oó]lar|dollar|euro|yuan|renminbi/i.test(c[k])){mon=MON(c[k]);break}}
+  var amt=c.slice(i+1).filter(function(x){return /^\$?-?[\d,]+\.\d{2}$/.test(x)});
+  out.push({oc:c[i].toUpperCase(),id:id,fecha:fecha,prov:c[i+1]||'',estado:c[i+2]||'',monto:amt.length?num(amt[amt.length-1]):0,montoOrig:amt.length?num(amt[0]):0,mon:mon});
+ });
+ return out}
+function csvRows(t){
+ t=t.replace(/^\ufeff/,'');var l=t.split('\n')[0],d=',';
+ if((l.match(/\t/g)||[]).length>2)d='\t';else if((l.match(/;/g)||[]).length>(l.match(/,/g)||[]).length)d=';';
+ var rows=[],r=[],f='',q=false,i,ch;
+ for(i=0;i<t.length;i++){ch=t[i];
+  if(q){if(ch=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=ch}
+  else if(ch=='"')q=true;
+  else if(ch==d){r.push(f);f=''}
+  else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&t[i+1]=='\n')i++;r.push(f);f='';if(r.some(function(x){return x!==''}))rows.push(r);r=[]}
+  else f+=ch}
+ r.push(f);if(r.some(function(x){return x!==''}))rows.push(r);return rows}
+function fromCSV(t){
+ var R=csvRows(t);if(R.length<2)return[];
+ var H=R[0].map(norm);
+ var find=function(names){var a,j;for(a=0;a<names.length;a++){j=H.indexOf(names[a]);if(j>=0)return j}for(a=0;a<names.length;a++){for(j=0;j<H.length;j++){if(H[j].indexOf(names[a])===0)return j}}return -1};
+ var ci={oc:find(['numero de documento','numero de oc','numero oc','tranid','documento','oc']),prov:find(['nombre','proveedor','vendor','entidad']),est:find(['estado','status']),
+  mon:find(['importe','monto','amount','total']),monO:find(['importe (moneda extranjera)','importe moneda extranjera','foreign amount']),fecha:find(['fecha','date']),id:find(['id interno','internal id','id']),cur:find(['moneda','currency'])};
+ var out=[];
+ R.slice(1).forEach(function(r){
+  var oc=ci.oc>=0?String(r[ci.oc]||'').trim():'';
+  if(!PO.test(oc)){oc='';for(var a=0;a<r.length;a++){if(PO.test(String(r[a]).trim())){oc=String(r[a]).trim();break}}}
+  if(!oc)return;
+  var m=ci.mon>=0?num(r[ci.mon]):0;
+  out.push({oc:oc.toUpperCase(),id:ci.id>=0?String(r[ci.id]||'').trim():'',fecha:ci.fecha>=0?iso(r[ci.fecha]):'',prov:ci.prov>=0?String(r[ci.prov]||'').trim():'',estado:ci.est>=0?String(r[ci.est]||'').trim():'',monto:m,montoOrig:ci.monO>=0?num(r[ci.monO]):m,mon:ci.cur>=0?MON(r[ci.cur]):'USD'});
+ });
+ return out}
+function fromJSON(t){
+ var j=JSON.parse(t),A=Array.isArray(j)?j:(j.items||j.ordenes||j.orders||j.results||[]),out=[];
+ A.forEach(function(x){
+  var oc=String(x.oc||x.numero||x.tranid||x.documento||x.number||'').trim();if(!oc)return;
+  var m=num(x.monto!=null?x.monto:(x.importe!=null?x.importe:(x.amount!=null?x.amount:0)));
+  out.push({oc:oc.toUpperCase(),id:String(x.id||x.internalId||x.idInterno||''),fecha:iso(x.fecha||x.date||''),prov:String(x.prov||x.proveedor||x.nombre||x.vendor||x.entity||''),estado:String(x.estado||x.status||''),monto:m,montoOrig:num(x.montoOrig!=null?x.montoOrig:m),mon:MON(x.mon||x.moneda||x.currency||'USD')});
+ });
+ return out}
+
+/* ---------- datos del puente ---------- */
+function find(oc){oc=String(oc||'').trim().toUpperCase();if(!oc)return null;var L=get().items;for(var i=0;i<L.length;i++){if(L[i].oc==oc)return L[i]}return null}
+function stamp(it){return{n:it.oc,id:it.id,estado:it.estado,monto:it.monto,fecha:it.fecha,prov:it.prov,sync:ntNow()}}
+function syncAll(){var n=0;S.pos.forEach(function(p){var it=find(p.ocErp);if(it){var o=p.ocNs&&p.ocNs.estado;p.ocNs=stamp(it);if(o!==it.estado)n++}});if(n)save();return n}
+function commit(items,fuente){
+ var seen={},L=[];items.forEach(function(x){if(!seen[x.oc]){seen[x.oc]=1;L.push(x)}});
+ set({items:L,fecha:ntNow(),fuente:fuente});
+ var n=syncAll();panel();
+ msg('✔ '+L.length+' órdenes cargadas'+(n?' · '+n+' registro(s) con estado de OC actualizado':'')+'.');
+ toast('Puente NetSuite: '+L.length+' órdenes disponibles al registrar');
+ if(typeof draw=='function')draw()}
+function load(el){
+ var f=el.files&&el.files[0];if(!f)return;var r=new FileReader();
+ r.onload=function(){var t=String(r.result),items=[],c=t.replace(/^\ufeff/,'').trim().charAt(0);
+  try{items=c=='<'?fromHTML(t):(c=='['||c=='{')?fromJSON(t):fromCSV(t)}catch(e){items=[]}
+  el.value='';
+  if(!items.length){msg('No encontré órdenes de compra (PO-…) en ese archivo. Guarda la lista de NetSuite con Ctrl+S o expórtala a CSV.',1);return}
+  commit(items,'Archivo: '+f.name)};
+ r.readAsText(f)}
+var clrT=0;
+function clear(){
+ if(Date.now()-clrT>4000){clrT=Date.now();var b=document.getElementById('nsclr');if(b)b.textContent='Toca otra vez para confirmar';return}
+ set({items:[],fecha:'',fuente:''});panel();msg('Datos del puente borrados. Los registros conservan su OC y el último estado.');if(typeof draw=='function')draw()}
+function syncUrl(){
+ var u=((document.getElementById('nsurl')||{}).value||'').trim();if(!u){msg('Escribe la dirección del conector.',1);return}
+ LSs(KU,u);msg('Consultando…');
+ fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){var it=fromJSON(t);if(!it.length)throw 1;commit(it,'Conector: '+u)}).catch(function(){msg('No se pudo leer el conector: revisa la dirección, el permiso CORS y que devuelva JSON.',1)})}
+function portalTog(c){LSs(KP,c?1:0)}
+function portalList(){
+ if(LSg(KP,1)===0)return[];
+ return get().items.filter(function(x){return !CLOSED(x.estado)}).map(function(x){return{oc:x.oc,prov:x.prov,estado:x.estado,monto:x.monto,montoOrig:x.montoOrig,mon:x.mon,fecha:x.fecha}})}
+
+/* ---------- panel dentro del engranaje ---------- */
+function panel(){
+ var b=document.getElementById('nsbox');if(!b)return;
+ var d=get(),L=d.items,cnt={};L.forEach(function(x){var k=x.estado||'—';cnt[k]=(cnt[k]||0)+1});
+ b.innerHTML='<h4 style="margin-top:0">Puente NetSuite · Órdenes de compra</h4>'+
+ '<p class="nsp">'+(L.length?'<b>'+L.length+'</b> órdenes cargadas · '+esc(d.fecha)+'<br><small style="color:var(--mut)">'+esc(d.fuente)+'</small>':'Sin datos todavía. Carga el listado de órdenes de compra de NetSuite y quedará como buscador al registrar.')+'</p>'+
+ (L.length?'<div class="nsch">'+Object.keys(cnt).map(function(k){return tagH(k)+'<small style="color:var(--mut);margin-right:6px">'+cnt[k]+'</small>'}).join('')+'</div>':'')+
+ '<div class="tcb"><label class="btn" style="cursor:pointer">Cargar listado (HTML · CSV · JSON)<input type="file" accept=".html,.htm,.csv,.json,.txt" style="display:none" onchange="nsLoad(this)"></label><button class="btn g" id="nsclr" style="color:var(--bad)" onclick="nsClear()">Borrar datos del puente</button></div>'+
+ '<label class="tcck"><input type="checkbox" id="nsup"'+(LSg(KP,1)===0?'':' checked')+' onchange="nsPortalTog(this.checked)"> Incluir el listado en los enlaces del portal de compradores</label>'+
+ '<div class="nsurl"><input id="nsurl" placeholder="Conector MCP / API que devuelve JSON (opcional)" value="'+esc(LSg(KU,''))+'"><button class="btn g" onclick="nsSyncUrl()">Sincronizar</button></div>'+
+ '<small class="nsm" id="nsmsg"></small>'+
+ '<small style="color:var(--mut)">En NetSuite: Transacciones › Compras › Órdenes de compra › Lista. Guarda la página (Ctrl+S) o exporta a CSV y cárgala aquí. Los datos quedan solo en este navegador.</small>'+
+ '<hr class="nshr">'}
+var _tc=tcCfg;
+tcCfg=function(){_tc();try{var e=document.getElementById('tccfg'),c=e&&e.querySelector('.card');
+ if(c&&!document.getElementById('nsbox')){var mh=c.querySelector('.mh');mh.querySelector('h3').textContent='⚙ Configuración';var b=document.createElement('div');b.id='nsbox';mh.insertAdjacentElement('afterend',b)}
+ panel()}catch(x){}};
+
+/* ---------- buscador de OC (campo desplegable) ---------- */
+function items(){if(document.body.classList.contains('portal')){return (typeof PT!=='undefined'&&PT.pkg&&PT.pkg.ocs)||[]}return get().items}
+function setv(id,v){var e=document.getElementById(id);if(e){e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}}
+var pk=function(s){return norm(s).replace(/[^a-z0-9 ]/g,' ').replace(/\b(inc|llc|corp|co|company|sa|s a|ltd|incorporated)\b/g,' ').replace(/\s+/g,' ').trim()};
+function provName(n){var k=pk(n),m=null;if(!k)return n;(S.pos||[]).forEach(function(p){if(!m&&p.prov&&pk(p.prov)==k)m=p.prov});return m||n}
+function combo(id,onpick){
+ var w=document.createElement('div');w.className='nsc';
+ w.innerHTML='<input id="'+id+'" placeholder="Busca por OC, proveedor o estado… o escribe la OC a mano" autocomplete="off"><div class="nsl"></div><div class="nsx"></div>';
+ var inp=w.querySelector('input'),ls=w.querySelector('.nsl'),ch=w.querySelector('.nsx'),cur=null,hi=-1,L=[];
+ var chip=function(){
+  ch.innerHTML=cur?'<div class="nschip"><span>✔ OC asociada</span><b>'+esc(cur.prov)+'</b><span>'+money(cur.monto)+'</span>'+(cur.fecha?'<span>'+esc(cur.fecha)+'</span>':'')+tagH(cur.estado)+'<a>Quitar</a></div>':(items().length?'':'Aún no hay listado de OC: cárgalo en ⚙ Configuración › Puente NetSuite. Mientras tanto puedes escribir la OC a mano.')};
+ var hide=function(){ls.style.display='none';hi=-1};
+ var show=function(){
+  var q=norm(inp.value).split(/\s+/).filter(Boolean);
+  L=items().filter(function(x){var h=norm(x.oc+' '+x.prov+' '+x.estado+' '+x.monto);return q.every(function(t){return h.indexOf(t)>=0})});
+  var v=norm(inp.value);
+  L=L.map(function(x,i){return{x:x,i:i,r:(CLOSED(x.estado)?2:0)+(v&&norm(x.oc).indexOf(v)===0?-1:0)}}).sort(function(a,b){return a.r-b.r||a.i-b.i}).map(function(o){return o.x}).slice(0,40);
+  ls.innerHTML=L.map(function(x,i){return'<div class="nsi" data-i="'+i+'"><b>'+esc(x.oc)+'</b><span>'+esc(x.prov)+'</span><em>'+money(x.monto)+'</em><div class="nsd">'+tagH(x.estado)+(x.fecha?'<span>'+esc(x.fecha)+'</span>':'')+'</div></div>'}).join('')||'<div class="nsi nse">'+(items().length?'Sin coincidencias · se usará lo que escribas como OC manual':'Aún no hay listado cargado (⚙ Configuración › Puente NetSuite)')+'</div>';
+  ls.style.display='block';hi=-1};
+ var pick=function(it){cur=it;inp.value=it.oc;hide();chip();onpick(it);toast('OC '+it.oc+' asociada · '+it.prov+' · '+money(it.monto))};
+ var mark=function(){[].forEach.call(ls.children,function(e,i){e.classList.toggle('hi',i==hi)});var e=ls.children[hi];if(e&&e.scrollIntoView)e.scrollIntoView({block:'nearest'})};
+ inp.addEventListener('focus',show);
+ inp.addEventListener('input',function(){if(cur&&inp.value.trim().toUpperCase()!==cur.oc){cur=null;chip();onpick(null)}show()});
+ inp.addEventListener('keydown',function(e){
+  if(e.key=='ArrowDown'){e.preventDefault();hi=Math.min(hi+1,L.length-1);mark()}
+  else if(e.key=='ArrowUp'){e.preventDefault();hi=Math.max(hi-1,0);mark()}
+  else if(e.key=='Enter'&&hi>=0&&L[hi]){e.preventDefault();pick(L[hi])}
+  else if(e.key=='Escape')hide()});
+ inp.addEventListener('blur',function(){setTimeout(function(){hide();if(!cur){var it=items().filter(function(x){return x.oc==inp.value.trim().toUpperCase()})[0];if(it)pick(it)}},160)});
+ ls.addEventListener('mousedown',function(e){e.preventDefault();var n=e.target.closest('.nsi');if(n&&L[+n.dataset.i])pick(L[+n.dataset.i])});
+ ch.addEventListener('click',function(e){if(e.target.tagName=='A'){cur=null;inp.value='';chip();onpick(null);inp.focus()}});
+ chip();return{el:w,cur:function(){return cur}}}
+
+/* ---------- método 1 · Nueva OC (Tráfico) ---------- */
+var NSF=null;
+var _of=openForm;
+openForm=function(){_of();try{
+ var fm=document.getElementById('fm');if(!fm||document.getElementById('f_oc'))return;
+ var lb=document.createElement('label');lb.className='w';lb.innerHTML='Orden de compra (NetSuite) <small style="color:var(--mut)">al elegirla se completan proveedor y monto</small>';
+ NSF=combo('f_oc',function(it){if(!it)return;setv('f_prov',provName(it.prov));setv('f_value',it.monto||'')});
+ lb.appendChild(NSF.el);fm.insertBefore(lb,fm.firstChild)}catch(e){}};
+var _sf=saveForm;
+saveForm=function(){
+ var oc=((document.getElementById('f_oc')||{}).value||'').trim().toUpperCase(),it=oc?find(oc):null,n=S.pos.length;
+ _sf();
+ if(oc&&S.pos.length>n){var p=S.pos[S.pos.length-1];p.ocErp=oc;if(it)p.ocNs=stamp(it);save();draw();toast('✔ Registro guardado y asociado a la OC '+oc)}};
+
+/* ---------- método 2 · Portal de compradores: "Agregar compra nueva" ---------- */
+window.NS_PSEL=null;
+window.nsPCur=function(){var i=document.getElementById('n_oc');if(!i)return null;var v=i.value.trim().toUpperCase(),s=window.NS_PSEL;return s&&s.oc==v?stamp(s):null};
+function injectPortal(){
+ var t=document.getElementById('n_tipo');if(!t||document.getElementById('n_oc'))return;
+ var pf=t.closest('.pf');if(!pf)return;
+ var lb=document.createElement('label');lb.className='w';lb.innerHTML='Orden de compra (NetSuite) <small style="color:var(--mut)">opcional · al elegirla se completan proveedor y monto</small>';
+ var c=combo('n_oc',function(it){window.NS_PSEL=it||null;if(!it)return;setv('n_prov',provName(it.prov));setv('n_monto',it.montoOrig||it.monto||'');var m=document.getElementById('n_mon');if(m&&it.mon&&[].some.call(m.options,function(o){return o.text==it.mon}))m.value=it.mon});
+ lb.appendChild(c.el);pf.insertBefore(lb,pf.firstChild)}
+var _dr=draw;
+draw=function(){_dr();try{injectPortal()}catch(e){}};
+
+/* ---------- seguimiento del estado de la OC en pantalla ---------- */
+window.nsTag=function(p){return p&&p.ocNs&&p.ocNs.estado?' <span class="nstg" style="color:var('+COL(p.ocNs.estado)+');margin-left:6px" title="Estado de la OC en NetSuite · actualizado '+esc(p.ocNs.sync||'')+'">'+esc(p.ocNs.estado)+'</span>':''};
+window.nsMini=function(p){return p&&p.ocNs&&p.ocNs.estado?'<span class="nsmini">'+tagH(p.ocNs.estado)+'</span>':''};
+window.nsPortalList=portalList;
+window.nsLoad=load;window.nsClear=clear;window.nsSyncUrl=syncUrl;window.nsPortalTog=portalTog;
+try{syncAll()}catch(e){}
 })();
 </script>
 </body></html>
