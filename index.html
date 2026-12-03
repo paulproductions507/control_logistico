@@ -1991,8 +1991,34 @@ function start(){
   const srv=!s.metadata.fromCache;
   if(srv)cloudMeta=s.exists()?cl(s.data()):null;
   sM=sM||srv;if(!srv&&sM){ready=false;upd();return}
-  if(srv)onCloud()},fail)}
-function stop(){if(unP)unP();if(unM)unM();unP=unM=null;ready=false;sP=sM=false}
+  if(srv)onCloud()},fail);
+ nsListen()}
+function stop(){if(unP)unP();if(unM)unM();unP=unM=null;ready=false;sP=sM=false;nsStop()}
+
+/* ---------- v5.5 · bandeja de OC de NetSuite compartida: Firestore ct_ns/{oc} ---------- */
+const KNP='ct_ns_pend';let unN=null;
+const nsPend=()=>LS.g(KNP,{});
+async function nsFlush(){
+ if(!(db&&user&&F))return;
+ const P=nsPend(),ks=Object.keys(P);if(!ks.length)return;
+ try{
+  for(let i=0;i<ks.length;i+=400){
+   const b=F.writeBatch(db),part=ks.slice(i,i+400);
+   part.forEach(k=>b.set(F.doc(db,'ct_ns',enc(k)),Object.assign({},P[k],{by:user.email||'',at:new Date().toISOString()}),{merge:true}));
+   await b.commit();
+   const cur=nsPend();part.forEach(k=>delete cur[k]);LS.s(KNP,cur)}
+ }catch(e){window.ctNsInfo&&window.ctNsInfo('err',e)}}
+window.ctNsPush=items=>{const P=nsPend();items.forEach(x=>{if(x&&x.oc)P[x.oc]=cl(x)});LS.s(KNP,P);nsFlush()};
+function nsListen(){
+ if(unN)unN();
+ unN=F.onSnapshot(F.collection(db,'ct_ns'),{includeMetadataChanges:true},snap=>{
+  const srv=!snap.metadata.fromCache;
+  if(!srv&&snap.size===0)return;
+  const L=[];snap.forEach(d=>{const o=d.data();if(o&&o.oc)L.push(o)});
+  window.ctNsCloudOn=true;
+  window.ctNsFromCloud&&window.ctNsFromCloud(L,srv);
+  if(srv)nsFlush()},e=>{window.ctNsCloudOn=false;window.ctNsInfo&&window.ctNsInfo('err',e)})}
+function nsStop(){if(unN)unN();unN=null;window.ctNsCloudOn=false}
 
 /* ---------- arranque ---------- */
 async function boot(){
@@ -2012,7 +2038,7 @@ await boot();
 })();
 </script>
 <style>
-/* ===== v5.3 · puente NetSuite ===== */
+/* ===== v5.5 · puente NetSuite + marcador + bandeja compartida (Firestore ct_ns) ===== */
 #tccfg .card{max-height:92vh;overflow:auto}
 #tccfg h4{margin:14px 0 6px;font-size:14px;color:var(--ink)}
 #tccfg .nsp{margin:0 0 8px;font-size:13px;color:var(--ink)}
@@ -2128,6 +2154,7 @@ function load(el){
 var clrT=0;
 function clear(){
  if(Date.now()-clrT>4000){clrT=Date.now();var b=document.getElementById('nsclr');if(b)b.textContent='Toca otra vez para confirmar';return}
+ if(window.ctNsCloudOn){msg('La bandeja es compartida con todos: no se borra desde aquí. Las OC cerradas quedan al final de la lista.',1);return}
  set({items:[],fecha:'',fuente:''});panel();msg('Datos del puente borrados. Los registros conservan su OC y el último estado.');if(typeof draw=='function')draw()}
 function syncUrl(){
  var u=((document.getElementById('nsurl')||{}).value||'').trim();if(!u){msg('Escribe la dirección del conector.',1);return}
@@ -2146,10 +2173,11 @@ function panel(){
  '<p class="nsp">'+(L.length?'<b>'+L.length+'</b> órdenes cargadas · '+esc(d.fecha)+'<br><small style="color:var(--mut)">'+esc(d.fuente)+'</small>':'Sin datos todavía. Carga el listado de órdenes de compra de NetSuite y quedará como buscador al registrar.')+'</p>'+
  (L.length?'<div class="nsch">'+Object.keys(cnt).map(function(k){return tagH(k)+'<small style="color:var(--mut);margin-right:6px">'+cnt[k]+'</small>'}).join('')+'</div>':'')+
  '<div class="tcb"><label class="btn" style="cursor:pointer">Cargar listado (HTML · CSV · JSON)<input type="file" accept=".html,.htm,.csv,.json,.txt" style="display:none" onchange="nsLoad(this)"></label><button class="btn g" id="nsclr" style="color:var(--bad)" onclick="nsClear()">Borrar datos del puente</button></div>'+
+ '<div class="nsbm" style="margin:8px 0;padding:10px;border:1px dashed var(--bd,#888);border-radius:10px"><b>Marcador para NetSuite</b><br><small style="color:var(--mut)">Arrastra este botón a tu barra de favoritos. Luego, en NetSuite, abre el listado de órdenes de compra y tócalo: las OC nuevas se suben solas a la bandeja.</small><div class="tcb" style="margin-top:6px"><a id="nsbm" class="btn" href="#" onclick="event.preventDefault();return false" style="text-decoration:none">⭐ Puente → Connection</a><button class="btn g" onclick="nsBmCopy()">Copiar código del marcador</button><button class="btn g" onclick="nsPaste()">Pegar desde portapapeles</button></div></div>'+
  '<label class="tcck"><input type="checkbox" id="nsup"'+(LSg(KP,1)===0?'':' checked')+' onchange="nsPortalTog(this.checked)"> Incluir el listado en los enlaces del portal de compradores</label>'+
  '<div class="nsurl"><input id="nsurl" placeholder="Conector MCP / API que devuelve JSON (opcional)" value="'+esc(LSg(KU,''))+'"><button class="btn g" onclick="nsSyncUrl()">Sincronizar</button></div>'+
  '<small class="nsm" id="nsmsg"></small>'+
- '<small style="color:var(--mut)">En NetSuite: Transacciones › Compras › Órdenes de compra › Lista. Guarda la página (Ctrl+S) o exporta a CSV y cárgala aquí. Los datos quedan solo en este navegador.</small>'+
+ '<small style="color:var(--mut)">En NetSuite: Transacciones › Compras › Órdenes de compra › Lista. Guarda la página (Ctrl+S) o exporta a CSV y cárgala aquí. La bandeja se comparte con todos los que usan la app (nube); lo que subas con el marcador o con un archivo se suma, no reemplaza.</small>'+
  '<hr class="nshr">'}
 var _tc=tcCfg;
 tcCfg=function(){_tc();try{var e=document.getElementById('tccfg'),c=e&&e.querySelector('.card');
@@ -2219,7 +2247,74 @@ draw=function(){_dr();try{injectPortal()}catch(e){}};
 window.nsTag=function(p){return p&&p.ocNs&&p.ocNs.estado?' <span class="nstg" style="color:var('+COL(p.ocNs.estado)+');margin-left:6px" title="Estado de la OC en NetSuite · actualizado '+esc(p.ocNs.sync||'')+'">'+esc(p.ocNs.estado)+'</span>':''};
 window.nsMini=function(p){return p&&p.ocNs&&p.ocNs.estado?'<span class="nsmini">'+tagH(p.ocNs.estado)+'</span>':''};
 window.nsPortalList=portalList;
-window.nsLoad=load;window.nsClear=clear;window.nsSyncUrl=syncUrl;window.nsPortalTog=portalTog;
+
+/* ---------- v5.4 · MARCADOR: recibe las OC desde NetSuite y las suma a la bandeja ---------- */
+function sigOC(x){return [x.estado,x.monto,x.prov,x.fecha,x.id,x.mon].join('|')}
+function mergeCommit(items,fuente){
+ var d=get(),idx={},L=d.items.slice(),nuevas=0,act=0,ch=[];
+ L.forEach(function(x,i){idx[x.oc]=i});
+ items.forEach(function(x){
+  if(idx[x.oc]==null){idx[x.oc]=L.length;L.push(x);nuevas++;ch.push(x)}
+  else if(sigOC(L[idx[x.oc]])!==sigOC(x)){L[idx[x.oc]]=x;act++;ch.push(x)}
+ });
+ set({items:L,fecha:ntNow(),fuente:fuente});
+ var n=syncAll();panel();
+ var comp='';
+ if(ch.length&&window.ctNsPush){window.ctNsPush(ch);comp=window.ctNsCloudOn?' · compartido con todos':' · se compartirá al iniciar sesión'}
+ var m='✔ '+nuevas+' OC nueva(s) en la bandeja · '+act+' actualizada(s) · total '+L.length+comp+(n?' · '+n+' registro(s) con estado actualizado':'');
+ msg(m);toast(m);if(typeof draw=='function')draw();
+ return m}
+commit=function(items,fuente){mergeCommit(items,fuente)};
+var nsErrT=0;
+window.ctNsInfo=function(k,e){
+ if(k!=='err')return;
+ var c=e&&e.code,t=c==='permission-denied'?'La bandeja compartida no tiene permiso en la nube: falta autorizar la colección ct_ns en las reglas de Firestore.':'Bandeja compartida: error de nube ('+(c||(e&&e.message)||'?')+'). Queda guardada en este equipo y se reintenta.';
+ msg(t,1);if(Date.now()-nsErrT>15000){nsErrT=Date.now();toast(t)}};
+window.ctNsFromCloud=function(L,srv){
+ var loc=get().items,map={},keep=['oc','id','fecha','prov','estado','monto','montoOrig','mon'];
+ L.forEach(function(x){var o={};keep.forEach(function(k){if(x[k]!=null)o[k]=x[k]});map[x.oc]=o});
+ var extra=[];loc.forEach(function(x){if(!map[x.oc]){map[x.oc]=x;extra.push(x)}});
+ if(srv&&extra.length&&window.ctNsPush)window.ctNsPush(extra);
+ var arr=Object.keys(map).map(function(k){return map[k]});
+ var sg=function(a){return a.map(function(x){return x.oc+'#'+sigOC(x)}).sort().join('~')};
+ if(sg(arr)===sg(loc))return;
+ var mx='';L.forEach(function(x){if(x.at&&x.at>mx)mx=x.at});
+ var f=mx?new Date(new Date(mx).getTime()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16).replace('T',' '):(get().fecha||ntNow());
+ set({items:arr,fecha:f,fuente:'Bandeja compartida (nube)'});
+ try{syncAll()}catch(e){}panel();if(typeof draw=='function')draw()};
+function bmCode(){
+ var A=JSON.stringify(location.href.split('#')[0]);
+ var c='(function(){var A='+A+';'+
+ 'var R=[].filter.call(document.querySelectorAll("tr"),function(r){return !r.querySelector("tr")&&/PO-[A-Za-z0-9]+-[0-9]+/.test(r.textContent)}).map(function(r){return r.outerHTML});'+
+ 'if(!R.length){alert("No encontré órdenes PO-… en esta página. Abre el listado de órdenes de compra en NetSuite.");return}'+
+ 'var H="<table>"+R.join("")+"</table>";'+
+ 'if(/^file:/.test(A)){navigator.clipboard.writeText(H).then(function(){alert("Copié "+R.length+" filas. Abre Connection Logistics y toca Pegar desde portapapeles (⚙).")},function(){alert("No pude copiar al portapapeles.")});return}'+
+ 'var w=window.open(A,"ct_app");if(!w){alert("Permite las ventanas emergentes de NetSuite y toca el marcador otra vez.");return}'+
+ 'var n=0,t=setInterval(function(){try{w.postMessage({ctns:1,html:H},"*")}catch(e){}if(++n>60)clearInterval(t)},700);'+
+ 'addEventListener("message",function f(e){if(e.data&&e.data.ctnsAck){clearInterval(t);removeEventListener("message",f);alert(e.data.msg)}});'+
+ '})()';
+ return 'javascript:'+encodeURIComponent(c)}
+function bmSetup(){var a=document.getElementById('nsbm');if(a)a.href=bmCode()}
+function bmCopy(){
+ var c=bmCode();
+ var ok=function(){msg('Código copiado. Crea un favorito nuevo y pega esto como dirección (URL).')};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(c).then(ok,function(){msg('No pude copiar.',1)});else msg('No pude copiar.',1)}
+function paste(){
+ if(!(navigator.clipboard&&navigator.clipboard.readText)){msg('Este navegador no permite leer el portapapeles.',1);return}
+ navigator.clipboard.readText().then(function(t){
+  var it=[];try{t=String(t).trim();it=t.charAt(0)=='<'?fromHTML(t):(t.charAt(0)=='['||t.charAt(0)=='{')?fromJSON(t):fromCSV(t)}catch(e){}
+  if(!it.length){msg('El portapapeles no tiene órdenes PO-… (usa el marcador en NetSuite primero).',1);return}
+  mergeCommit(it,'Marcador NetSuite (portapapeles)')},function(){msg('No pude leer el portapapeles: permite el acceso.',1)})}
+window.addEventListener('message',function(e){
+ var d=e.data;if(!d||d.ctns!==1||typeof d.html!=='string')return;
+ var host='';try{host=new URL(e.origin).hostname}catch(x){}
+ if(!/netsuite\.com$/i.test(host)&&!window._nsOk){if(!confirm('Recibí órdenes de compra desde '+(e.origin||'otro sitio')+'. ¿Aceptarlas?'))return;window._nsOk=1}
+ var it=[];try{it=fromHTML(d.html)}catch(x){}
+ var m=it.length?mergeCommit(it,'Marcador NetSuite · '+ntNow()):'No encontré órdenes PO-… en lo que se envió.';
+ try{e.source.postMessage({ctnsAck:1,msg:m},e.origin&&e.origin!=='null'?e.origin:'*')}catch(x){}
+});
+var _panel=panel;panel=function(){_panel();bmSetup()};
+window.nsLoad=load;window.nsBmCopy=bmCopy;window.nsPaste=paste;window.nsClear=clear;window.nsSyncUrl=syncUrl;window.nsPortalTog=portalTog;
 try{syncAll()}catch(e){}
 })();
 </script>
