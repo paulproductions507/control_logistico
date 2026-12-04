@@ -2656,4 +2656,51 @@ header .sbox{max-width:560px}
  new MutationObserver(function(){if(!raf)raf=requestAnimationFrame(tick)}).observe(document.body,{childList:true,subtree:true});tick();
 })();
 </script>
+<style id="fv62css">
+/* v6.2 · parte 3 · llegada estimada ligada a novedades, progreso, tarjeta de tracking, IMP, OC grande */
+.th .rf{font-size:20px!important;font-weight:700;padding:5px 16px;background:#ffffff38;letter-spacing:.02em}
+.ib.llg{cursor:pointer}
+.ib.llg:hover{filter:brightness(1.12)}
+.ib.llg .nvl{display:block;margin-top:6px;font-size:12px;font-weight:600;background:#ffffff26;border-radius:10px;padding:3px 9px;width:fit-content}
+</style>
+<script id="fv62js">
+/* v6.2 · parte 3 */
+(function(){
+ /* 1 · progreso por fase: ya no se queda en 0 % cuando el contenedor va avanzado */
+ if(typeof prog==='function'&&!prog._v62){var _p=prog;prog=function(p){var k=(faseOf(p)||{}).k;if(p.st==='Entregada'||k==='recibido')return 1;if(k==='patio'||k==='entrega')return .99;if(k==='puerto'||p.st==='En puerto')return .97;var v=_p(p);if(k==='transito'&&v<.03)v=.03;return v};prog._v62=1}
+ /* 2 · tarjeta de tracking para compartir (imagen) */
+ function fdd(d){return d?new Date(d+'T00:00').toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'}).replace(/\./g,''):'—'}
+ function rr(x,a,b,w,h,r){x.beginPath();if(x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h);x.fill()}
+ window.shr=function(){var p=S.pos.find(function(x){return x.id==tsel});if(!p)return;
+  var id=String(p.id).replace(/^EXT-/,'IMP-'),f=faseOf(p),pr=Math.round(prog(p)*100),W=900,H=540,c=document.createElement('canvas'),F='"Open Sans","Segoe UI",Arial,sans-serif';
+  c.width=W;c.height=H;var x=c.getContext('2d'),g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#13233b');g.addColorStop(1,'#0a6ed1');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.fillStyle='#fff';x.font='800 56px '+F;x.fillText(id,48,92);
+  if(p.ocErp){x.fillStyle='#ffd966';x.font='700 36px '+F;x.fillText('OC '+p.ocErp,48,142)}
+  x.fillStyle='#c8d3f5';x.font='600 24px '+F;x.fillText(String(p.route||'').toUpperCase().slice(0,52),48,190);
+  var it=[['LLEGADA ESTIMADA',fdd(p.eta)],['FASE',String(f.c||'—').slice(0,26)],['NAVIERA',p.naviera||'—'],['NAVE',p.vessel||'Por asignar']];
+  it.forEach(function(v,i){var a=48+(i%2)*414,b=220+Math.floor(i/2)*100;x.fillStyle='#ffffff22';rr(x,a,b,396,86,14);x.fillStyle='#c8d3f5';x.font='600 15px '+F;x.fillText(v[0],a+18,b+28);x.fillStyle='#fff';x.font='700 26px '+F;x.fillText(String(v[1]).slice(0,24),a+18,b+64)});
+  x.fillStyle='#c8d3f5';x.font='600 15px '+F;x.fillText('PROGRESO',48,448);x.fillStyle='#fff';x.font='800 34px '+F;x.fillText(pr+' %',W-48-x.measureText(pr+' %').width,456);
+  x.fillStyle='#ffffff33';rr(x,48,470,W-96,16,8);x.fillStyle='#4ade80';rr(x,48,470,Math.max(16,(W-96)*pr/100),16,8);
+  x.fillStyle='#ffffffaa';x.font='400 14px '+F;x.fillText('Connection Logistics · '+fdd(new Date().toISOString().slice(0,10)),48,520);
+  var txt=id+' · '+(p.route||'')+' · ETA '+(p.eta||'—')+' · '+pr+' %';
+  c.toBlob(function(b){var file=new File([b],id+'-tracking.png',{type:'image/png'});
+   if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:id,text:txt}).catch(function(){});
+   else{var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=file.name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);try{navigator.clipboard.writeText(txt)}catch(e){}if(window.okMsg)okMsg('Tarjeta de tracking descargada y resumen copiado')}})};
+ /* 3 · en pantalla los códigos EXT-0001 se ven como IMP-0001 (los datos internos no cambian) */
+ var T1=/\bEXT-\d{4}\b/,T2=/\bEXT-(\d{4})\b/g;
+ function imp(r){if(!r)return;if(r.nodeType===3){if(T1.test(r.nodeValue))r.nodeValue=r.nodeValue.replace(T2,'IMP-$1');return}
+  if(r.nodeType!==1||/^(SCRIPT|STYLE|TEXTAREA)$/.test(r.nodeName))return;
+  var w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT,null),a=[],n;while((n=w.nextNode())){var t=n.parentNode&&n.parentNode.nodeName;if(t!=='SCRIPT'&&t!=='STYLE'&&t!=='TEXTAREA'&&T1.test(n.nodeValue))a.push(n)}
+  a.forEach(function(n){n.nodeValue=n.nodeValue.replace(T2,'IMP-$1')})}
+ /* 4 · tarjeta «Llegada estimada» conectada a Novedades + progreso visible sin mapa */
+ function trk(){var p=typeof tsel!=='undefined'&&S.pos.find(function(x){return x.id==tsel}),th=document.querySelector('.th');if(!p||!th)return;
+  var pc=document.getElementById('pc');if(pc&&!document.getElementById('ship')&&pc.textContent==='0'){var v=Math.round(prog(p)*100);pc.textContent=v;var pb=document.getElementById('pb');if(pb)pb.style.width=v+'%'}
+  [].forEach.call(th.querySelectorAll('.ib'),function(b){var s=b.querySelector('small');if(!s||s.textContent!=='LLEGADA ESTIMADA'||b.classList.contains('llg'))return;b.classList.add('llg');
+   var n=alerts().filter(function(x){return x.m.indexOf(p.id)===0}).length,e=document.createElement('span');e.className='nvl';e.textContent=n?'🔔 '+n+(n>1?' novedades':' novedad')+' · ver':'🔔 Sin novedades · ver';b.title='Ver las novedades de esta orden';b.onclick=function(){ttab='Novedades';draw()};b.appendChild(e)})}
+ var q=[],raf=0;
+ function run(){raf=0;var a=q;q=[];try{a.forEach(function(n){if(n.isConnected!==false)imp(n)});trk()}catch(e){}}
+ new MutationObserver(function(ms){ms.forEach(function(m){[].forEach.call(m.addedNodes,function(n){q.push(n)})});if(!raf)raf=requestAnimationFrame(run)}).observe(document.body,{childList:true,subtree:true});
+ try{imp(document.body);trk()}catch(e){}
+})();
+</script>
 </body></html>
