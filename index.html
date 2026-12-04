@@ -416,7 +416,7 @@ body.portal #svst,body.portal #ctok{display:none!important}
 <aside><div class="logo"><span id="lg" title="Clic para cambiar el logo" onclick="logoPick()"></span><span class="lt">Connection<br>Logistics</span></div><nav id="nav"></nav></aside>
 <main>
 <header><button class="bell" id="bk" onclick="go('dash')" title="Volver al inicio" style="display:none"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="bell" id="mb" onclick="menuT()" title="Mostrar u ocultar el menú"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="sbox"><input id="q" placeholder="Buscar orden, factura, contenedor, BL, proveedor…  ( / )" autocomplete="off"><div id="sg"></div></div><span style="flex:1"></span><span id="dt" style="color:var(--mut)"></span>
-<button class="bell" id="cfgb" onclick="tcCfg()" title="Configuración · puente NetSuite y mapa sin conexión"><svg viewBox="0 0 24 24"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></button><button class="bell" id="thm" onclick="toggleTheme()" title="Cambiar a modo oscuro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button class="bell" onclick="go('al')" title="Alertas"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><b id="nb">0</b></button><button class="btn" onclick="openForm()">Nueva OC</button></header>
+<button class="bell" id="cfgb" onclick="tcCfg()" title="Configuración · puente NetSuite y mapa sin conexión"><svg viewBox="0 0 24 24"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></button><button class="bell" id="thm" onclick="toggleTheme()" title="Cambiar a modo oscuro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button class="bell" onclick="go('al')" title="Alertas"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><b id="nb">0</b></button></header>
 <section id="v"></section></main>
 <div id="modal"><div class="card"><h3>Nueva orden de compra</h3><div class="f" id="fm"></div>
 <div class="row" style="margin:14px 0 0;justify-content:flex-end"><button class="btn g" onclick="closeForm()">Cancelar</button><button class="btn" onclick="saveForm()">Guardar orden</button></div></div></div>
@@ -508,6 +508,9 @@ function go(v){cur=v;draw()}
 function draw(){$('#nav').innerHTML=VIEWS.map(([k,l])=>`<a class="${k==cur?'on':''}" onclick="go('${k}')">${l}</a>`).join('');$('#v').innerHTML=V[cur]();$('#nb').textContent=alerts().filter(x=>x.t!='i').length;$('#dt').textContent=new Date().toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
 function setSt(id,v){S.pos.find(p=>p.id==id).st=v;save();draw()}
 function del(id){if(confirm('¿Eliminar '+id+'?')){S.pos=S.pos.filter(p=>p.id!=id);save();draw()}}
+function delC(m,i){let g;try{g=LASTG[m][i]}catch(e){}if(!g||!g.l||!g.l.length)return;const ids=new Set(g.l.map(p=>String(p.id)));
+ if(!confirm('El contenedor '+(g.nc?'(sin número)':g.k)+' tiene '+ids.size+' facturas:\n\n'+[...ids].join(', ')+'\n\n¿Eliminar el contenedor y TODAS sus facturas?'))return;
+ S.pos=S.pos.filter(p=>!ids.has(String(p.id)));save();draw()}
 function addQ(r,c){const v=+prompt('Tarifa cotizada (USD) para '+r+' · '+c);if(v>0){S.quotes.push({date:T,route:r,cont:c,rate:v});save();draw()}}
 function openForm(){const o=a=>a.map(x=>`<option>${x}</option>`).join('');$('#fm').innerHTML=`<label class="w">Proveedor <i>*</i><input id="f_prov" list="dl_prov" autocomplete="off" placeholder="Elige de la lista o escribe uno nuevo"></label><label>Fase del documento<select id="f_doc">${o(DOCS)}</select></label><label>N.º de documento <i>*</i><input id="f_docnum" placeholder="PRO-1234"></label><label class="w">Ruta (origen → destino) <i>*</i><input id="f_route" list="dl_route" autocomplete="off" placeholder="Elige una ruta o escribe: Ningbo → RODMAN"></label><label>Tipo principal<select id="f_cont">${o(CONT)}</select></label><label>Buque<input id="f_vessel" list="dl_vessel" autocomplete="off"></label><label>Naviera<input id="f_naviera" list="dl_naviera" autocomplete="off"></label><label>ETD <i>*</i><input type="date" id="f_etd" value="${T}"></label><label>ETA <i>*</i><input type="date" id="f_eta" value="${add(T,30)}"></label><label>Flete cotizado (USD, opcional)<input type="number" id="f_freight"></label><label>Monto del documento (USD)<input type="number" id="f_value"></label><div class="w" id="eqbox"></div>${dlists()}<div class="w" style="font-size:12px;color:var(--mut)"><i style="color:var(--bad);font-style:normal">*</i> Campo obligatorio</div>`;$('#modal').classList.add('on');eqInit()}
 function closeForm(){$('#modal').classList.remove('on')}
@@ -878,7 +881,7 @@ function lopen(m,i){const g=LASTG[m][i];if(!g)return;const o=lst[m].open;o.has(g
 function lexp(m,all){const o=lst[m].open;o.clear();if(all)LASTG[m].forEach(g=>o.add(g.k));draw()}
 function gsort(m,k){const L=lst[m];if(L.gk==k)L.gd*=-1;else{L.gk=k;L.gd=1}draw()}
 function recibirC(m,i){const g=LASTG[m][i],e=prompt('¿Dónde se recibió el contenedor '+g.k+'? (CDF / WESTLAND / otro)',g.l[0].destino||g.l[0].recEn||'CDF');if(e===null)return;const d=(e.trim()||'CDF').toUpperCase();g.l.forEach(p=>{p.st='Entregada';p.recEn=d;p.fRec=T;p.estC='RECIBIDO EN '+d});save();draw()}
-const ctl=(m,cont)=>{const L=lst[m];return`<div class="row"><span style="color:var(--mut)">Vista:</span><span class="chip ${cont?'on':''}" onclick="lvista('${m}','cont')">Por contenedor</span><span class="chip ${cont?'':'on'}" onclick="lvista('${m}','fact')">Por factura de proveedor</span><span style="flex:1"></span>${cont?`<button class="ico" onclick="lexp('${m}',1)" title="Desplegar todo" aria-label="Desplegar todo"><svg viewBox="0 0 24 24"><path d="M6 5l6 6 6-6M6 13l6 6 6-6"/></svg></button><button class="ico" onclick="lexp('${m}',0)" title="Contraer todo" aria-label="Contraer todo"><svg viewBox="0 0 24 24"><path d="M6 11l6-6 6 6M6 19l6-6 6 6"/></svg></button>`:''}<span style="color:var(--mut)">Mostrar</span><select onchange="lpp('${m}',this.value)">${[25,50,100,0].map(x=>`<option value="${x}" ${(L.pp||0)==x?'selected':''}>${x||'Todo'}</option>`).join('')}</select></div>`};
+const ctl=(m,cont)=>{const L=lst[m];return`<div class="row"><span style="color:var(--mut)">Vista:</span><span class="chip cvp ${cont?'on':''}" onclick="lvista('${m}','cont')">Por contenedor</span><span class="chip cvp ${cont?'':'on'}" onclick="lvista('${m}','fact')">Por factura de proveedor</span><span style="flex:1"></span>${cont?`<button class="ico" onclick="lexp('${m}',1)" title="Desplegar todo" aria-label="Desplegar todo"><svg viewBox="0 0 24 24"><path d="M6 5l6 6 6-6M6 13l6 6 6-6"/></svg></button><button class="ico" onclick="lexp('${m}',0)" title="Contraer todo" aria-label="Contraer todo"><svg viewBox="0 0 24 24"><path d="M6 11l6-6 6 6M6 19l6-6 6 6"/></svg></button>`:''}<span style="color:var(--mut)">Mostrar</span><select onchange="lpp('${m}',this.value)">${[25,50,100,0].map(x=>`<option value="${x}" ${(L.pp||0)==x?'selected':''}>${x||'Todo'}</option>`).join('')}</select></div>`};
 const _lv=listView;
 listView=function(m){linit(m);const L=lst[m];if(L.vista!='cont')return _lv(m).replace('<details style="margin-bottom:8px">',ctl(m,0)+'<details style="margin-bottom:8px">');return lvCont(m)};
 function clShipView(v){if(!lst.ship) return;lst.ship.estadoVista=v;LSS('ct_ship_estado',v);lst.ship.p=1;if(lst.ship.open&&lst.ship.open.clear)lst.ship.open.clear();draw()}
@@ -889,16 +892,16 @@ function bultosN(p){const n=parseFloat(String(p.bultos==null?'':p.bultos).replac
  G.sort((a,b)=>{if(a.nc!=b.nc)return a.nc?1:-1;const x=gv(a,L.gk),y=gv(b,L.gk);if(x===''||x==null)return y===''||y==null?0:1;if(y===''||y==null)return -1;return(x>y?1:x<y?-1:0)*L.gd});LASTG[m]=G;if(m=='ship'){L.seen=L.seen||new Set();G.forEach(g=>{if(!L.seen.has(g.k)){L.seen.add(g.k);L.open.add(g.k)}})}
  const ruta=g=>{const[a,b]=routeEnds(g.p0);return esc(a||'—')+' → '+esc(b||'—')},
  retC=g=>{const p=g.p0,rv=retVence(p);if(p.fDevol)return'✔ vacío devuelto '+p.fDevol;if(!rv)return'—';if(p.st!='En puerto')return'<span style="color:var(--mut)">~'+rv+'</span>';const d=days(T,rv);return`<span style="color:${d<0?'var(--bad)':d<=2?'var(--warn)':'inherit'}"><b>${rv}</b> <small>${d<0?'vencida '+(-d)+' d':d+' d'}</small></span>`},
- CV=act?[['cont','Contenedor',g=>g.nc?`<span style="color:var(--mut)">Sin contenedor aún</span> <small>${esc(g.k)}</small>`:`<span class="cl-cont-copy"><b>${esc(g.k)}</b><button type="button" class="cl-copy-btn" title="Copiar número de contenedor" aria-label="Copiar contenedor" onclick="event.stopPropagation();clCopyContainer(this,'${esc(g.k)}')">▢</button></span>`],['route','Ruta',ruta],['naviera','Naviera',g=>esc(g.p0.naviera||'—')],['etd','ETD',g=>dv('etd')(g.p0)],['eta','ETA',g=>dv('eta')(g.p0)],['dias','Días',g=>(g.p0.ee||[]).includes('nd')?'—':dTo(g.p0)],['fase','Fase',g=>faseTag(g.p0)],['retr','Retraso',g=>retTag(g.p0)+(adelanto(g.p0)?' <span class="tag Entregada">▲ '+adelanto(g.p0)+' d antes</span>':'')],['ret','Retención',retC],['fact','Facturas',g=>g.l.length],['bultos','Bultos',g=>g.bultos],['fob','FOB',g=>fmt(g.fob)]]
- :[['cont','Contenedor',g=>`<span class="cl-cont-copy"><b>${esc(g.k)}</b><button type="button" class="cl-copy-btn" title="Copiar número de contenedor" aria-label="Copiar contenedor" onclick="event.stopPropagation();clCopyContainer(this,'${esc(g.k)}')">▢</button></span>`],['route','Ruta',ruta],['naviera','Naviera',g=>esc(g.p0.naviera||'—')],['fRec','Recibido',g=>esc(g.p0.fRec||'—')],['recEn','En',g=>esc(g.p0.recEn||'—')],['fact','Facturas',g=>g.l.length],['bultos','Bultos',g=>g.bultos],['fob','FOB',g=>fmt(g.fob)]];
+ CV=act?[['cont','Contenedor',g=>g.nc?`<span style="color:var(--mut)">Sin contenedor aún</span> <small>${esc(g.k)}</small>`:`<span class="cl-cont-copy"><button type="button" class="cl-copy-btn" title="Copiar número de contenedor" aria-label="Copiar contenedor" onclick="event.stopPropagation();clCopyContainer(this,'${esc(g.k)}')"></button><b>${esc(g.k)}</b></span>`],['route','Ruta',ruta],['naviera','Naviera',g=>esc(g.p0.naviera||'—')],['etd','ETD',g=>dv('etd')(g.p0)],['eta','ETA',g=>dv('eta')(g.p0)],['dias','Días',g=>(g.p0.ee||[]).includes('nd')?'—':dTo(g.p0)],['fase','Fase',g=>faseTag(g.p0)],['retr','Retraso',g=>retTag(g.p0)+(adelanto(g.p0)?' <span class="tag Entregada">▲ '+adelanto(g.p0)+' d antes</span>':'')],['ret','Retención',retC],['fact','Facturas',g=>g.l.length],['bultos','Bultos',g=>(+g.bultos||0).toLocaleString('en-US')],['fob','FOB',g=>fmt(g.fob)]]
+ :[['cont','Contenedor',g=>`<span class="cl-cont-copy"><button type="button" class="cl-copy-btn" title="Copiar número de contenedor" aria-label="Copiar contenedor" onclick="event.stopPropagation();clCopyContainer(this,'${esc(g.k)}')"></button><b>${esc(g.k)}</b></span>`],['route','Ruta',ruta],['naviera','Naviera',g=>esc(g.p0.naviera||'—')],['fRec','Recibido',g=>esc(g.p0.fRec||'—')],['recEn','En',g=>esc(g.p0.recEn||'—')],['fact','Facturas',g=>g.l.length],['bultos','Bultos',g=>(+g.bultos||0).toLocaleString('en-US')],['fob','FOB',g=>fmt(g.fob)]];
  const n=Math.max(1,Math.ceil(G.length/PP(L)));L.p=Math.min(L.p,n);const P=G.slice((L.p-1)*PP(L),L.p*PP(L)),off=(L.p-1)*PP(L),nc=CV.length+2;
- const MR=CV.filter(c=>!['cont','fact','fob'].includes(c[0])),nest=g=>{const cs=LC.filter(c=>(L.on||new Set(LC.filter(x=>x[act?2:3]).map(x=>x[0]))).has(c[0])),bt=g.l.reduce((a,p)=>a+bultosN(p),0);return`<tr><td colspan="${nc}" class="nest"><div class="nbh2"><b>${recView?'Facturas recibidas en este contenedor':'Facturas en este contenedor'}</b><span>${g.l.length}</span><span>📦 ${bt} bultos</span></div><table class="vt nv2"><tr>${cs.map(c=>`<th>${c[1]}</th>`).join('')}<th>Acciones</th></tr>${g.l.map(p=>`<tr class="${sel==p.id?'sel':''}" onclick="sel='${p.id}';draw()">${cs.map(c=>`<td>${c[4](p)}</td>`).join('')}<td><button class="ab b" onclick="event.stopPropagation();trk('${p.id}')">Ver ruta</button><button class="ab b" title="Cambiar fase del documento" onclick="event.stopPropagation();docOpen('${p.id}')">📄</button><button class="ab" style="background:#6b52c9" title="Editar equipos" onclick="event.stopPropagation();editEq('${p.id}')">🚛</button><button class="ab y" title="Avanzar estado" onclick="event.stopPropagation();nextSt('${p.id}')">⏭</button><button class="ab r" title="Eliminar" onclick="event.stopPropagation();del('${p.id}')">✕</button></td></tr>`).join('')}<tr class="tot"><td colspan="${cs.length+1}">Valor total de la carga · ${g.l.length} factura(s)${(v=>v>0?' · Landed '+fmt(v):'')(g.l.reduce((a,p)=>a+(p.landed||0),0))} · ${bt} bultos <b style="float:right">${fmt(g.fob)}</b></td></tr></table></td></tr>`};
+ const MR=CV.filter(c=>!['cont','fact','fob'].includes(c[0])),nest=g=>{const cs=LC.filter(c=>(L.on||new Set(LC.filter(x=>x[act?2:3]).map(x=>x[0]))).has(c[0])),bt=g.l.reduce((a,p)=>a+bultosN(p),0);return`<tr><td colspan="${nc}" class="nest"><div class="nbh2"><b>${recView?'Facturas recibidas en este contenedor':'Facturas en este contenedor'}</b><span>${g.l.length}</span><span>📦 ${bt.toLocaleString('en-US')} bultos</span></div><table class="vt nv2"><tr>${cs.map(c=>`<th>${c[1]}</th>`).join('')}<th>Acciones</th></tr>${g.l.map(p=>`<tr class="${sel==p.id?'sel':''}" onclick="sel='${p.id}';draw()">${cs.map(c=>`<td>${c[4](p)}</td>`).join('')}<td><button class="ab b" onclick="event.stopPropagation();trk('${p.id}')">Ver ruta</button><button class="ab b" title="Cambiar fase del documento" onclick="event.stopPropagation();docOpen('${p.id}')">📄</button><button class="ab" style="background:#6b52c9" title="Editar equipos" onclick="event.stopPropagation();editEq('${p.id}')">🚛</button><button class="ab y" title="Avanzar estado" onclick="event.stopPropagation();nextSt('${p.id}')">⏭</button><button class="ab r" title="Eliminar" onclick="event.stopPropagation();del('${p.id}')">✕</button></td></tr>`).join('')}<tr class="tot"><td colspan="${cs.length+1}">Valor total de la carga · ${g.l.length} factura(s)${(v=>v>0?' · Landed '+fmt(v):'')(g.l.reduce((a,p)=>a+(p.landed||0),0))} · ${bt} bultos <b style="float:right">${fmt(g.fob)}</b></td></tr></table></td></tr>`};
  return`<div class="vh"><h2>${m=='ship'?'Embarques en seguimiento':act?'Órdenes en seguimiento':'Recibido'}</h2><span>Dashboard / ${m=='ship'?'Embarques':act?'Órdenes':'Recibido'}</span></div><div class="card">
- <div class="row"><b>${m=='ship'?(recView?'Contenedores recibidos':'Contenedores en tránsito marítimo'):act?'Contenedores pendientes de recibir':'Contenedores ya recibidos'}</b><span style="color:var(--mut)">${G.filter(g=>!g.nc).length} contenedor(es)${G.some(g=>g.nc)?' + '+G.filter(g=>g.nc).length+' sin contenedor':''} · ${R.length} factura(s) · FOB ${fmt(R.reduce((a,p)=>a+(p.value||0),0))}</span><span class="tag" style="background:var(--acc);color:#fff">📦 ${R.reduce((a,p)=>a+bultosN(p),0)} bultos</span><span style="flex:1"></span>${m=='ship'?`<button class="btn ${!recView?'ok':'g'}" onclick="lst.ship.estadoVista='transito';LSS('ct_ship_estado','transito');lst.ship.on=new Set(LC.filter(c=>c[2]).map(c=>c[0]));lst.ship.gk='eta';lst.ship.gd=1;lst.ship.p=1;draw()">🚢 En tránsito</button><button class="btn ${recView?'ok':'g'}" onclick="lst.ship.estadoVista='recibido';LSS('ct_ship_estado','recibido');lst.ship.p=1;lst.ship.open.clear();draw()">✔ Recibidos</button>`:''}<button class="btn g" onclick="csv()">CSV</button>${m=='act'?`<button class="btn g" onclick="bk()">Respaldo</button><button class="btn g" onclick="$('#imp').click()">Importar</button><input id="imp" type="file" accept=".json" hidden onchange="imp(this)"><button class="btn g" onclick="resetX()">Restablecer Excel</button><button class="btn ok" onclick="openForm()">+ Nuevo registro</button>`:''}</div>
+ <div class="row"><b>${m=='ship'?(recView?'Contenedores recibidos':'Contenedores en tránsito marítimo'):act?'Contenedores pendientes de recibir':'Contenedores ya recibidos'}</b><span style="color:var(--mut)">${G.filter(g=>!g.nc).length} contenedor(es)${G.some(g=>g.nc)?' + '+G.filter(g=>g.nc).length+' sin contenedor':''} · ${R.length} factura(s) · FOB ${fmt(R.reduce((a,p)=>a+(p.value||0),0))}</span><span class="tag tbul" style="background:var(--acc);color:#fff">📦 ${R.reduce((a,p)=>a+bultosN(p),0).toLocaleString('en-US')} bultos</span><span style="flex:1"></span>${m=='ship'?`<button class="btn ${!recView?'ok':'g'}" onclick="lst.ship.estadoVista='transito';LSS('ct_ship_estado','transito');lst.ship.on=new Set(LC.filter(c=>c[2]).map(c=>c[0]));lst.ship.gk='eta';lst.ship.gd=1;lst.ship.p=1;draw()">🚢 En tránsito</button><button class="btn ${recView?'ok':'g'}" onclick="lst.ship.estadoVista='recibido';LSS('ct_ship_estado','recibido');lst.ship.p=1;lst.ship.open.clear();draw()">✔ Recibidos</button>`:''}<button class="btn g" onclick="csv()">CSV</button>${m=='act'?`<button class="btn g" onclick="bk()">Respaldo</button><button class="btn g" onclick="$('#imp').click()">Importar</button><input id="imp" type="file" accept=".json" hidden onchange="imp(this)"><button class="btn g" onclick="resetX()">Restablecer Excel</button><button class="btn ok" onclick="openForm()">+ Nuevo registro</button>`:''}</div>
  <div class="row"><input id="lq_${m}" placeholder="Filtrar contenedor, factura, proveedor, bultos…" value="${esc(L.q)}" oninput="lset('${m}','q',this.value)"><select onchange="lset('${m}','f',this.value)"><option value="">Todas las fases</option>${act?`<option value="Retrasada" ${L.f=='Retrasada'?'selected':''}>⚠ Con retraso</option>`:''}${opts.map(o=>`<option ${L.f==o?'selected':''}>${esc(o)}</option>`).join('')}</select></div>
  ${ctl(m,1)}
  <div class="tw"><table class="vt"><tr><th></th>${CV.map(c=>`<th onclick="gsort('${m}','${c[0]}')">${c[1]}${L.gk==c[0]?(L.gd>0?' ▲':' ▼'):''}</th>`).join('')}<th>Acciones</th></tr>
- ${P.map((g,j)=>{const i=off+j,op=L.open.has(g.k),id=g.p0.id;return`<tr class="${op?'op':''}" onclick="lopen('${m}',${i})"><td><span class="car">${op?'▾':'▸'}</span></td>${CV.map(c=>`<td>${c[2](g)}</td>`).join('')}<td><button class="ab b" onclick="event.stopPropagation();trk('${id}')">Ver ruta</button>${g.l.length===1?`<button class="ab r" title="Eliminar este registro" onclick="event.stopPropagation();del('${id}')">✕</button>`:''}${act?`<button class="ab" style="background:#d98e04" title="Actualizar seguimiento del contenedor: fase, fechas, retención" onclick="event.stopPropagation();segOpen('${id}')">🗓</button><button class="ab" style="background:#0f9d8a" title="Registrar fechas y tiempos" onclick="event.stopPropagation();tiOpen('${id}')">⏱</button><button class="ab" style="background:#2e8b57" title="Marcar contenedor como recibido" onclick="event.stopPropagation();recibirC('${m}',${i})">✔</button>`:''}</td></tr>${op?nest(g):''}`}).join('')||`<tr><td colspan="${nc}">Sin resultados.</td></tr>`}</table></div>
+ ${P.map((g,j)=>{const i=off+j,op=L.open.has(g.k),id=g.p0.id;return`<tr class="${op?'op':''}" onclick="lopen('${m}',${i})"><td><span class="car">${op?'▾':'▸'}</span></td>${CV.map(c=>`<td>${c[2](g)}</td>`).join('')}<td><button class="ab b" onclick="event.stopPropagation();trk('${id}')">Ver ruta</button>${g.l.length===1?`<button class="ab r" title="Eliminar este registro" onclick="event.stopPropagation();del('${id}')">✕</button>`:`<button class="ab r" title="Eliminar el contenedor y sus ${g.l.length} facturas" onclick="event.stopPropagation();delC('${m}',${i})">✕</button>`}${act?`<button class="ab" style="background:#d98e04" title="Actualizar seguimiento del contenedor: fase, fechas, retención" onclick="event.stopPropagation();segOpen('${id}')">🗓</button><button class="ab" style="background:#0f9d8a" title="Registrar fechas y tiempos" onclick="event.stopPropagation();tiOpen('${id}')">⏱</button><button class="ab" style="background:#2e8b57" title="Marcar contenedor como recibido" onclick="event.stopPropagation();recibirC('${m}',${i})">✔</button>`:''}</td></tr>${op?nest(g):''}`}).join('')||`<tr><td colspan="${nc}">Sin resultados.</td></tr>`}</table></div>
  <div class="row" style="justify-content:space-between;margin:12px 0 0"><small>Mostrando ${G.length?off+1:0} a ${Math.min(off+PP(L),G.length)} de ${G.length} contenedores</small><span>${pager(m,n,L.p)}</span></div></div>`}
 /* ===== Notificaciones por contenedor (Tráfico y Compras) =====
    La app arma el correo completo (HTML con gráficas + mapa) y lo guarda en un archivo .json.
@@ -2569,13 +2572,13 @@ header .sbox{max-width:560px}
  function inject(){
   document.querySelectorAll('table.cvt').forEach(function(t){
    var rows=t.rows;if(!rows.length||rows[0].querySelector('.vzh0'))return;
-   var h=rows[0],last=h.cells[h.cells.length-1],th=document.createElement('th');th.className='vzh0';th.textContent='Vista';h.insertBefore(th,last);
+   var h=rows[0],ix=-1;for(var k=0;k<h.cells.length;k++){if(/^Retraso/.test(h.cells[k].textContent.trim())){ix=k;break}}if(ix<0)ix=h.cells.length-1;var th=document.createElement('th');th.className='vzh0';th.textContent='Vista';h.insertBefore(th,h.cells[ix]);
    for(var r=1;r<rows.length;r++){
     var tr=rows[r],c0=tr.cells[0];
     if(tr.cells.length==1){c0.colSpan=(c0.colSpan||1)+1;continue}
     var mm=(tr.getAttribute('onclick')||'').match(/lopen\('([^']+)',(\d+)\)/),td=document.createElement('td');td.className='vzc';
     if(mm)td.innerHTML='<button type="button" class="vzb" title="Ver las facturas de este contenedor" data-m="'+mm[1]+'" data-i="'+mm[2]+'" onclick="event.stopPropagation();vzToggle(this)" onmouseenter="if(matchMedia(\'(hover:hover)\').matches)vzShow(this)" onmouseleave="vzLater()">'+EYE+'</button>';
-    tr.insertBefore(td,tr.cells[tr.cells.length-1]);
+    tr.insertBefore(td,tr.cells[ix]||null);
    }
   });
  }
@@ -2805,12 +2808,12 @@ table.vt.nv2 tr:last-child td{border-bottom:0}
  #v{max-width:none}
  .tw{overflow-x:auto}
  .cvt{width:100%}
- .cvt>tbody>tr>th{font-size:12.5px;padding:14px 6px;letter-spacing:0}
- .cvt>tbody>tr>td{padding:14px 6px;font-size:13.5px}
+ .cvt>tbody>tr>th{font-size:13px;padding:16px 8px;letter-spacing:0}
+ .cvt>tbody>tr>td{padding:16px 8px;font-size:14px}
  .vt td.nest{padding:4px 12px 14px 22px!important}
  .vt td.nest>table.vt{position:static!important;left:auto!important;width:100%!important;min-width:0!important;table-layout:auto}
- .vt td.nest>table.vt th{font-size:12px;padding:10px 6px;white-space:normal;letter-spacing:0}
- .vt td.nest>table.vt td{padding:9px 6px;font-size:12.5px;white-space:normal;word-break:break-word}
+ .vt td.nest>table.vt th{font-size:12.5px;padding:11px 8px;white-space:normal;letter-spacing:0}
+ .vt td.nest>table.vt td{padding:10px 8px;font-size:13px;white-space:normal;word-break:break-word}
  .vt td.nest>table.vt td .ab{padding:5px 8px;font-size:11.5px;white-space:nowrap}
  .vt td.nest>table.vt td:last-child{white-space:nowrap}
 }
@@ -2843,6 +2846,37 @@ table.vt.nv2 tr:last-child td{border-bottom:0}
  .k6.kpc .kpd{position:absolute;bottom:36px;left:0;right:0;text-align:center;font-size:12px;color:var(--mut);z-index:20;pointer-events:none}
 }
 @media(prefers-reduced-motion:reduce){.k6.kpc>.tile{transition:none}}
+</style>
+<style id="agregar-fab">
+/* Botón + del Panel general (reemplaza "Nueva OC" del encabezado) */
+.phd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}.phd h2{margin:0}
+.addfab{width:52px;height:52px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:32px;line-height:1;font-weight:300;display:grid;place-items:center;padding:0 0 3px;cursor:pointer;flex:none;box-shadow:0 4px 12px color-mix(in srgb,var(--acc) 45%,transparent);transition:transform .15s,filter .15s}
+.addfab:hover{transform:scale(1.07);filter:brightness(1.08)}.addfab:active{transform:scale(.96)}
+#addm{position:fixed;inset:0;z-index:350;background:#0a1224aa;display:none;align-items:center;justify-content:center;padding:16px}
+#addm.on{display:flex}
+#addm .ac{background:var(--card);color:var(--ink);width:100%;max-width:420px;border-radius:16px;padding:20px;box-shadow:0 20px 50px #0006}
+#addm h3{margin:0 0 4px;font-size:18px}#addm p{margin:0 0 14px;color:var(--mut);font-size:13px}
+#addm .ao{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:14px;margin:0 0 10px;cursor:pointer;font:inherit;transition:border-color .15s,background .15s}
+#addm .ao:hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 7%,var(--card))}
+#addm .ao i{font-style:normal;font-size:24px;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 14%,var(--card));flex:none}
+#addm .ao b{display:block;font-size:15px}#addm .ao small{color:var(--mut);font-size:12.5px}
+#addm .ax{display:block;margin:6px 0 0 auto;border:0;background:none;color:var(--mut);cursor:pointer;font:inherit;padding:6px 10px}
+/* Embarques / Órdenes: chips y filas más altos y amplios */
+@media(min-width:761px) and (max-width:1699px){
+ .cvt>tbody>tr>th{padding:14px 4px;font-size:12.5px}.cvt>tbody>tr>td{padding:14px 4px;font-size:13px}
+ .vt td.nest{padding:4px 8px 12px 16px!important}
+ .vt td.nest>table.vt th{padding:10px 4px;font-size:12px}.vt td.nest>table.vt td{padding:9px 4px;font-size:12.5px}
+ .vt td.nest>table.vt td .ab,.cvt .ab{padding:5px 7px}
+}
+@media(min-width:761px) and (max-width:1450px){
+ .cvt>tbody>tr>th{padding:12px 3px;font-size:12px}.cvt>tbody>tr>td{padding:12px 3px;font-size:12.5px}
+ .vt td.nest>table.vt th{padding:9px 3px;font-size:11.5px}.vt td.nest>table.vt td{padding:8px 3px;font-size:12px}
+ .vt td.nest>table.vt td .ab,.cvt .ab{padding:4px 6px;font-size:11px}
+}
+.nw{white-space:nowrap!important}
+.tag.tbul{padding:8px 16px;font-size:15px;font-weight:700;border-radius:18px;line-height:1.2}
+.chip.cvp{padding:11px 20px;font-size:13.5px;border-radius:22px;margin:2px 8px 2px 0;line-height:1.2}
+#v input[id^="lq_"],#v input[id^="lq_"]+select{height:46px;font-size:14px}
 </style>
 <style id="cl-login-css">
 /* inicio de sesión · modelo Centro de Aplicaciones, fondo logístico */
@@ -2975,8 +3009,10 @@ html.cl-lock,html.cl-lock body{overflow:hidden}
 <style id="cl-container-copy-css">
 .cl-cont-copy{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;cursor:default;user-select:text;-webkit-user-select:text}
 .cl-cont-copy b{cursor:text;user-select:text;-webkit-user-select:text}
-.cl-copy-btn{border:1px solid var(--line);background:var(--card);color:var(--acc);border-radius:6px;padding:3px 7px;line-height:1.1;cursor:pointer;font-size:14px;font-weight:700}
-.cl-copy-btn:hover{background:color-mix(in srgb,var(--acc) 12%,var(--card))}
+.cl-copy-btn{position:relative;flex:none;width:22px;height:12px;border:0;border-radius:6px;padding:0;font-size:0;color:transparent;cursor:pointer;background:color-mix(in srgb,var(--mut) 38%,var(--card));transition:background .2s}
+.cl-copy-btn::after{content:"";position:absolute;top:2px;left:2px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0004;transition:transform .2s}
+.cl-copy-btn:hover{background:color-mix(in srgb,var(--mut) 55%,var(--card))}
+.cl-copy-btn.cp{background:#22c55e}.cl-copy-btn.cp::after{transform:translateX(10px)}
 </style>
 <script id="cl-container-copy-js">
 window.clCopyContainer=async function(btn,value){
@@ -2984,7 +3020,7 @@ window.clCopyContainer=async function(btn,value){
   try{
     if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text)}
     else{var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();var ok=document.execCommand('copy');ta.remove();if(!ok)throw new Error('copy failed')}
-    var old=btn.textContent;btn.textContent='✓';btn.title='Contenedor copiado';setTimeout(function(){btn.textContent=old;btn.title='Copiar número de contenedor'},1100);
+    btn.classList.add('cp');btn.title='Contenedor copiado';setTimeout(function(){btn.classList.remove('cp');btn.title='Copiar número de contenedor'},1100);
   }catch(e){window.prompt('Copia el número de contenedor:',text)}
 };
 </script>
@@ -3011,6 +3047,26 @@ window.clCopyContainer=async function(btn,value){
  function scan(){var gs=document.querySelectorAll('#v .grid.k6');for(var i=0;i<gs.length;i++){var g=gs[i];if(!g.querySelector(':scope>.tile'))continue;mq.matches?on(g):off(g)}}
  var v=document.getElementById('v');if(v)new MutationObserver(function(){scan()}).observe(v,{childList:true});
  (mq.addEventListener?mq.addEventListener('change',scan):mq.addListener(scan));scan();
+})();
+</script>
+<div id="addm" onclick="if(event.target===this)addClose()"><div class="ac" role="dialog" aria-label="Agregar">
+ <h3>¿Qué quieres agregar?</h3><p>Elige qué vas a registrar.</p>
+ <button class="ao" onclick="addClose();openForm()"><i>🛒</i><span><b>Nueva orden de compra</b><small>Registrar una OC nueva</small></span></button>
+ <button class="ao" onclick="addClose();go('fr')"><i>💲</i><span><b>Cotización de flete</b><small>Ir a Fletes e histórico para registrarla</small></span></button>
+ <button class="ax" onclick="addClose()">Cancelar</button></div></div>
+<script id="agregar-js">
+(function(){
+ window.addOpen=function(){var m=document.getElementById('addm');if(m)m.classList.add('on')};
+ window.addClose=function(){var m=document.getElementById('addm');if(m)m.classList.remove('on')};
+ addEventListener('keydown',function(e){if(e.key==='Escape')addClose()});
+ try{var _d=V.dash;V.dash=function(){var h=_d.apply(this,arguments);return h.replace('<h2>Panel general</h2>','<div class="phd"><h2>Panel general</h2><button type="button" class="addfab" title="Agregar" aria-label="Agregar" onclick="addOpen()">+</button></div>')}}catch(e){}
+})();
+</script>
+<script id="nowrap-js">
+(function(){
+ /* celdas cortas (fechas, estados, IDs) nunca se parten en dos líneas; solo el texto largo (proveedor, ruta larga) baja de línea */
+ function fix(){document.querySelectorAll('#v table.vt td').forEach(function(td){if(td.dataset.nw)return;td.dataset.nw=1;if(td.querySelector('table'))return;if(td.textContent.trim().length<=19)td.classList.add('nw')})}
+ var v=document.getElementById('v');if(v){new MutationObserver(function(){fix()}).observe(v,{childList:true,subtree:true});fix()}
 })();
 </script>
 </body></html>
