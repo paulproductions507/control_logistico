@@ -441,14 +441,14 @@ function seed(){let r=7;const rnd=()=>(r=(r*9301+49297)%233280)/233280,quotes=[]
  const ph=['Factura','Pedido','Proforma','Factura'][i%4];p.tipoDoc=ph;p.docNum=({Factura:'FAC-',Pedido:'PED-',Proforma:'PRO-'})[ph]+(20260100+i*7);
  p.hist=ph=='Factura'&&i%8==3?[{tipo:'Proforma',num:'PRO-'+(20250900+i),monto:Math.round(p.value*.93),fecha:add(p.etd,-45),cambio:add(p.etd,-20)}]:[]});
  return{pos,quotes}}
-/* Connection Logistics · respaldo local en IndexedDB (sin consumir la cuota de LocalStorage) */
-const CL_IDB={db:null,opening:null,store:'estado',key:'principal',open(){if(this.db)return Promise.resolve(this.db);if(this.opening)return this.opening;this.opening=new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(new Error('IndexedDB no está disponible'));return}const r=indexedDB.open('connection_logistics_db',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains(this.store))d.createObjectStore(this.store)};r.onsuccess=()=>{this.db=r.result;resolve(this.db)};r.onerror=()=>reject(r.error||new Error('No se pudo abrir IndexedDB'))});return this.opening},async put(value){const d=await this.open();return new Promise((resolve,reject)=>{const tx=d.transaction(this.store,'readwrite');tx.objectStore(this.store).put(value,this.key);tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error||new Error('No se pudo respaldar en IndexedDB'));tx.onabort=()=>reject(tx.error||new Error('Respaldo cancelado'))})},async get(){const d=await this.open();return new Promise((resolve,reject)=>{const r=d.transaction(this.store,'readonly').objectStore(this.store).get(this.key);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error)})}};
+/* Connection Logistics · almacenamiento local principal en IndexedDB */
+const CL_IDB={db:null,opening:null,writeQueue:Promise.resolve(),store:'estado',key:'principal',open(){if(this.db)return Promise.resolve(this.db);if(this.opening)return this.opening;this.opening=new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(new Error('IndexedDB no está disponible'));return}const r=indexedDB.open('connection_logistics_db',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains(this.store))d.createObjectStore(this.store)};r.onsuccess=()=>{this.db=r.result;this.db.onversionchange=()=>{this.db.close();this.db=null};resolve(this.db)};r.onerror=()=>reject(r.error||new Error('No se pudo abrir IndexedDB'))});return this.opening},put(value){const snap=JSON.parse(JSON.stringify(value));this.writeQueue=this.writeQueue.catch(()=>{}).then(async()=>{const d=await this.open();await new Promise((resolve,reject)=>{const tx=d.transaction(this.store,'readwrite');tx.objectStore(this.store).put(snap,this.key);tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error||new Error('No se pudo respaldar en IndexedDB'));tx.onabort=()=>reject(tx.error||new Error('Respaldo cancelado'))})});return this.writeQueue},async get(){const d=await this.open();return new Promise((resolve,reject)=>{const r=d.transaction(this.store,'readonly').objectStore(this.store).get(this.key);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error||new Error('No se pudo leer IndexedDB'))})}};
 window.CL_IDB=CL_IDB;
-let S;try{S=JSON.parse(localStorage.getItem('cargotrack2'))}catch(e){}if(!S||!S.pos)S=seedX();
+let S,CL_HAD_LOCAL_STATE=false;try{const _local=JSON.parse(localStorage.getItem('cargotrack2'));if(_local&&Array.isArray(_local.pos)){S=_local;CL_HAD_LOCAL_STATE=true}}catch(e){}if(!S)S=seedX();
 const DOCS=['Proforma','Pedido','Orden de compra','Factura'];
 function norm(p){p.tipoDoc=p.tipoDoc||'Pedido';p.docNum=p.docNum||'';p.hist=p.hist||[];p.equipos=(p.equipos||[]).map(e=>typeof e=='string'?{n:e,t:p.cont}:e);if(!p.etd||!p.eta){const b=p.fc||T;p.etd=p.etd||b;p.eta=p.eta||add(b,45);p.ee=(p.ee||[]).concat('nd')}p.obs=p.obs||[];p.ee=p.ee||[];p.vessel=p.vessel||''}
 S.pos.forEach(norm);
-const save=()=>{IDXD=1;let ok=1;const snap=JSON.parse(JSON.stringify(S));try{localStorage.setItem('cargotrack2',JSON.stringify(S))}catch(e){ok=0}CL_IDB.put(snap).then(()=>{if(window.ctSaved)window.ctSaved(null,1)}).catch(e=>{console.error('[Connection Logistics] Respaldo IndexedDB:',e);if(window.ctSaved)window.ctSaved(e,0)});if(window.ctSaved)window.ctSaved(null,ok);if(window.ctCloudPush)window.ctCloudPush()};
+const save=()=>{IDXD=1;let ok=1;const snap=JSON.parse(JSON.stringify(S));try{localStorage.setItem('cargotrack2',JSON.stringify(S));CL_HAD_LOCAL_STATE=true}catch(e){ok=0}if(window.ctSaved)window.ctSaved(null,ok);CL_IDB.put(snap).then(()=>{if(window.ctSaved)window.ctSaved(null,1)}).catch(e=>{console.error('[Connection Logistics] Respaldo IndexedDB:',e);if(window.ctSaved)window.ctSaved(e,0)});if(window.ctCloudPush)window.ctCloudPush()};
 const st=p=>(p.st=='En tránsito'||p.st=='En puerto')&&retraso(p)?'Retrasada':p.st;
 const tag=s=>`<span class="tag ${s.replace(' ','-')}">${s}</span>`;
 const avgR=(rt,c)=>mean(S.quotes.filter(q=>q.route==rt&&q.cont==c).map(q=>q.rate));
@@ -1843,7 +1843,7 @@ addEventListener('focus',async()=>{try{if(!window.showOpenFilePicker)return;cons
 <script type="module" id="ctcloud">
 /* ===== Connection Logistics · Firebase: inicio de sesión + sincronización =====
    Firestore:  ct_pos/{orden} (una por orden)  ·  ct_meta/state (cotizaciones)
-   IndexedDB conserva una copia local; Firestore es la fuente compartida.
+   IndexedDB conserva y recupera la copia local; Firestore es la fuente compartida.
    Los cambios pendientes se envían cuando hay sesión y conexión. */
 (async()=>{
 if(document.querySelector('meta[name="ct-portal"]')||/^#c\//.test(location.hash))return;
@@ -1920,7 +1920,7 @@ function scan(){                                   /* marca como pendiente lo qu
  if(hash(canon(metaOf()))!==mbase)dirty.m=1;
  LS.s(KD,dirty)}
 
-function persistLocal(){const snap=JSON.parse(JSON.stringify(S));try{localStorage.setItem('cargotrack2',JSON.stringify(S))}catch(e){}CL_IDB.put(snap).catch(e=>console.error('[Connection Logistics] Respaldo IndexedDB:',e))}
+function persistLocal(){const snap=JSON.parse(JSON.stringify(S));try{localStorage.setItem('cargotrack2',JSON.stringify(S));CL_HAD_LOCAL_STATE=true}catch(e){}CL_IDB.put(snap).catch(e=>console.error('[Connection Logistics] Respaldo IndexedDB:',e))}
 function redraw(){if(typeof draw!=='function')return;
  const a=document.activeElement,busy=(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.id!=='q')||Q('#modal.on')||Q('#m2.on');
  if(busy){setTimeout(redraw,2500);return}try{draw()}catch(e){}}
@@ -2051,7 +2051,18 @@ async function boot(){
   else{try{localStorage.removeItem('ct_ses')}catch(e){}stop();upd();let sk=0;try{sk=sessionStorage.getItem('ct_skip')}catch(e){}if(!sk)showLogin()}});
  addEventListener('online',()=>{upd();push()});addEventListener('offline',upd)}
 addEventListener('online',()=>upd());addEventListener('offline',()=>upd());
+async function restoreIndexedDBIfNeeded(){
+ try{
+  const backup=await CL_IDB.get();
+  if(!backup||!Array.isArray(backup.pos))return false;
+  S=backup;S.pos.forEach(norm);CL_HAD_LOCAL_STATE=true;
+  try{if(typeof draw==='function')draw()}catch(e){console.warn('[Connection Logistics] No se pudo refrescar la vista tras recuperar IndexedDB:',e)}
+  console.info('[Connection Logistics] Datos recuperados desde IndexedDB:',S.pos.length,'órdenes.');
+  return true;
+ }catch(e){console.error('[Connection Logistics] No se pudo recuperar el respaldo IndexedDB:',e);return false}
+}
 bindLogin();upd();
+await restoreIndexedDBIfNeeded();
 await boot();
 })();
 </script>
