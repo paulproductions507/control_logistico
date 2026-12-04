@@ -2703,4 +2703,21 @@ header .sbox{max-width:560px}
  try{imp(document.body);trk()}catch(e){}
 })();
 </script>
+<script id="fv63js">
+/* v6.3 · parte 4 · estados de flete y gastos con «Pendiente», mapeados por factura */
+(function(){
+ var C={PENDIENTE:'#d98e04',SOLICITADO:'#0a6ed1',PREPAGADO:'#6b52c9',PAGADO:'#2e8b57'};
+ try{if(LG_PAGO[0]==='')LG_PAGO[0]='PENDIENTE';else if(LG_PAGO.indexOf('PENDIENTE')<0)LG_PAGO.unshift('PENDIENTE')}catch(e){}
+ function nm(x){return x.charAt(0)+x.slice(1).toLowerCase()}
+ function val(q,f){return String(q[f]||'PENDIENTE').toUpperCase()}
+ function sel(q,f){var v=val(q,f),L=LG_PAGO.indexOf(v)<0?LG_PAGO.concat(v):LG_PAGO;return'<select style="border-left:5px solid '+(C[v]||'#6b7a90')+'" onchange="lgSetP(\''+q.id+'\',\''+f+'\',this.value)">'+L.map(function(x){return'<option value="'+x+'"'+(x==v?' selected':'')+'>'+nm(x)+'</option>'}).join('')+'</select>'}
+ function chips(g,f){var n={};g.forEach(function(q){var v=val(q,f);n[v]=(n[v]||0)+1});return Object.keys(n).map(function(k){return'<span class="tag" style="background:'+(C[k]||'#6b7a90')+';color:#fff;margin-right:6px">'+nm(k)+' · '+n[k]+'</span>'}).join('')}
+ function card(p){var g=fgOf(p);return'<div class="card" style="margin-top:14px"><h3>🧾 Estado de flete y gastos por factura</h3><div style="margin:0 0 10px"><b>Flete:</b> '+chips(g,'estFlete')+' &nbsp; <b>Gastos O/D:</b> '+chips(g,'estGastos')+'</div><div class="tw"><table class="vt"><tr><th>Factura</th><th>Proveedor</th><th>Factura del flete</th><th>Estado del flete</th><th>Estado de gastos O/D</th></tr>'+g.map(function(q){return'<tr'+(q.id==p.id?' style="font-weight:700"':'')+'><td>'+esc(q.docNum||q.id)+'</td><td>'+esc(q.prov||'—')+'</td><td><input value="'+esc(q.fFlete||'')+'" onchange="lgSetP(\''+q.id+'\',\'fFlete\',this.value)"></td><td>'+sel(q,'estFlete')+'</td><td>'+sel(q,'estGastos')+'</td></tr>'}).join('')+'</table></div><small style="color:var(--mut)">Cada factura guarda su propio estado. Los selectores de arriba aplican el mismo estado a todas las facturas del contenedor. Sin dato, el estado es «Pendiente».</small></div>'}
+ if(typeof V!=='undefined'&&V.trk&&!V.trk._v63){var _t=V.trk;V.trk=function(){var h=_t.apply(this,arguments);if(typeof ttab!=='undefined'&&ttab==='Logística'&&typeof h==='string'){var p=S.pos.find(function(x){return x.id==tsel});if(p){h=h.replace('Estado del flete<select','Estado del flete · todas las facturas<select').replace('Estado de gastos origen/destino<select','Estado de gastos O/D · todas las facturas<select');var k=h.lastIndexOf('<div class="row svb">'),c=card(p);h=k>-1?h.slice(0,k)+c+h.slice(k):h+c}}return h};V.trk._v63=1}
+ /* Información: junto a «Estatus flete» se muestra el de gastos */
+ function info(){var p=typeof tsel!=='undefined'&&S.pos.find(function(x){return x.id==tsel});if(!p)return;document.querySelectorAll('.card .f label').forEach(function(l){var f=l.firstChild,nx=l.nextElementSibling;if(!f||f.nodeType!==3||f.nodeValue.trim()!=='Estatus flete'||(nx&&nx.firstChild&&/^Estatus gastos/.test(nx.firstChild.nodeValue||'')))return;var b=l.querySelector('b'),c=l.cloneNode(true);if(b&&b.textContent==='—')b.textContent='PENDIENTE';c.firstChild.nodeValue='Estatus gastos origen/destino';c.querySelector('b').textContent=p.estGastos||'PENDIENTE';l.insertAdjacentElement('afterend',c)})}
+ var raf=0;new MutationObserver(function(){if(!raf)raf=requestAnimationFrame(function(){raf=0;try{info()}catch(e){}})}).observe(document.body,{childList:true,subtree:true});
+ try{info()}catch(e){}
+})();
+</script>
 </body></html>
