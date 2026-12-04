@@ -2850,14 +2850,17 @@ html.cl-lock,html.cl-lock body{overflow:hidden}
 .cl-brand h1{font-size:30px;margin:0 0 8px;max-width:none}
 .cl-brand p,.cl-modes,.cl-brand small{display:none}
 .cl-logo{font-size:20px!important;gap:12px!important}.cl-logo .cl-mark{width:62px!important;height:62px!important}
-.cl-ban{width:calc(100% + 40px);max-width:none;margin:8px -20px 0;height:auto;max-height:42vh;object-fit:cover;object-position:center bottom}
+.cl-ban{width:calc(100% + 40px);max-width:none;margin:8px -20px 0;height:auto;max-height:none;object-fit:contain}
 .cl-form{flex:1 0 auto;display:block;padding:28px 22px 40px}
 .cl-card{margin:0 auto;max-width:420px}
 @media(min-width:861px){
  .cl-brand{padding:22px 48px 0}
  .cl-logo{font-size:26px!important}.cl-logo .cl-mark{width:76px!important;height:76px!important}
  .cl-brand h1{font-size:36px}
- .cl-ban{width:calc(100% + 96px);margin:8px -48px 0;max-height:38vh}
+ .cl-brand{padding-bottom:22px}
+ .cl-ban{width:min(980px,calc(100% - 96px));margin:14px auto 0;max-height:none;object-fit:contain;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%)}
  .cl-form{padding:40px 32px 56px}
 }
 /* "Continuar sin conexión": texto visible (antes salía azul sobre azul, parecía un botón vacío) */
