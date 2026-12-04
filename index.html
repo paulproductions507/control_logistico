@@ -2474,12 +2474,12 @@ html.stable #m2,html.stable #modal{backdrop-filter:none!important}
 .vt td select,.vt td input:not([type=checkbox]){min-height:42px;padding:9px 12px;font-size:14px}
 .vt td select{min-width:230px}
 /* lista de contenedores: celdas que respiran, columna Vista y Acciones siempre visibles a la derecha */
-.cvt th{white-space:nowrap}
-.cvt td{white-space:normal;vertical-align:middle}
-.cvt td:first-child{white-space:nowrap}
-.cvt th:last-child,.cvt td:last-child:not(.nest){position:sticky;right:0;z-index:3;white-space:nowrap}
-.cvt th:last-child{background:#1f3f7a}
-.cvt tr>td:last-child:not(.nest){background:var(--card);box-shadow:-10px 0 12px -10px #0004}
+.cvt>tbody>tr>th{white-space:nowrap}
+.cvt>tbody>tr>td{white-space:normal;vertical-align:middle}
+.cvt>tbody>tr>td:first-child{white-space:nowrap}
+.cvt>tbody>tr>th:last-child,.cvt>tbody>tr>td:last-child:not(.nest){position:sticky;right:0;z-index:3;white-space:nowrap}
+.cvt>tbody>tr>th:last-child{background:#1f3f7a}
+.cvt>tbody>tr>td:last-child:not(.nest){background:var(--card);box-shadow:-10px 0 12px -10px #0004}
 .vzh0,.vzc{text-align:center;width:64px}
 .vzb{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--acc);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
 .vzb:hover,.vzb.on{background:var(--acc);color:#fff;border-color:var(--acc)}
@@ -2505,6 +2505,21 @@ html.stable #m2,html.stable #modal{backdrop-filter:none!important}
 header .sbox{max-width:560px}
 .sbox input,header input{min-height:46px;font-size:15px;padding:10px 14px;border-radius:10px}
 .tile{min-height:196px}
+
+/* v6.0 · contenedor desplegado: ficha del contenedor + tabla de facturas con columnas completas */
+.nfa{display:flex;flex-wrap:wrap;gap:10px 30px;padding:12px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--acc) 5%,var(--card))}
+.nfa span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.nfa em{font-style:normal;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.nfa b{font-size:13.5px;font-weight:600;white-space:nowrap}
+.ntw{overflow-x:auto}
+.nvt{width:100%;border-collapse:collapse}
+.nvt th{padding:12px 9px;text-align:left;font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);white-space:nowrap;background:var(--card);border-bottom:1px solid var(--line)}
+.nvt td{padding:13px 9px;font-size:13.5px;white-space:nowrap;border-bottom:1px solid var(--line);vertical-align:middle;background:var(--card)}
+.nvt tbody tr{cursor:pointer}
+.nvt tbody tr:hover td{background:color-mix(in srgb,var(--acc) 7%,var(--card))}
+.nvt .r{text-align:right}
+.nvt th:last-child,.nvt td:last-child{position:sticky;right:0;z-index:2;box-shadow:-8px 0 10px -8px #0003}
+.nvt td:last-child{display:table-cell}
 </style>
 <script id="fv60js">
 /* v6.0 · columna «Vista» (ojito) en las listas de contenedores: muestra las facturas sin abrir la fila */
@@ -2540,10 +2555,44 @@ header .sbox{max-width:560px}
    }
   });
  }
+
+ function nestFix(){
+  document.querySelectorAll('table.cvt td.nest>.nbx').forEach(function(bx){
+   if(bx.querySelector('.nvt'))return;
+   var tr=bx.closest('tr'),pr=tr&&tr.previousElementSibling;if(!pr)return;
+   var mm=(pr.getAttribute('onclick')||'').match(/lopen\('([^']+)',(\d+)\)/);if(!mm)return;
+   var g;try{g=LASTG[mm[1]][+mm[2]]}catch(e){}if(!g||!g.l)return;
+   var C=function(f){return function(p){try{return f(p)}catch(e){return'—'}}};
+   var cols=[
+    ['ID',C(function(p){return'<b>'+esc(p.id)+'</b>'})],
+    ['Documento',C(function(p){return docTag(p)+' <small>'+esc(p.docNum||'—')+'</small>'})],
+    ['OC',C(function(p){return esc(p.ocErp||'—')})],
+    ['Proveedor',C(function(p){return esc(p.prov||'—')})],
+    ['Depto.',C(function(p){return p.dep?'<span class="idp">'+esc(p.dep)+'</span>':'—'})],
+    ['Comprador',C(function(p){return esc(p.comprador||p.buyer||'—')})],
+    ['FOB',C(function(p){return p.value?fmt(p.value):'—'}),1],
+    ['Flete',C(function(p){var f=fleteProp(p);return f?fmt(f):'—'}),1],
+    ['Landed',C(function(p){return p.landed?fmt(p.landed):'—'}),1],
+    ['Cond. pago',C(function(p){return esc(p.cp||'—')})],
+    ['Est. flete',C(function(p){return esc(p.estFlete||'—')})]
+   ];
+   if(mm[1]!='rec')cols=cols.filter(function(c){return c[0]!='Landed'});
+   var p0=g.p0||g.l[0],ficha=[['Agente',p0.agente],['BL',p0.bl],['Naviera',p0.naviera],['Ruta',p0.route],['ETD',p0.etd],['ETA',p0.eta]];
+   var f=document.createElement('div');f.className='nfa';
+   f.innerHTML=ficha.map(function(x){return'<span><em>'+x[0]+'</em><b>'+esc(x[1]||'—')+'</b></span>'}).join('');
+   var w=document.createElement('div');w.className='ntw';
+   w.innerHTML='<table class="nvt"><thead><tr>'+cols.map(function(c){return'<th'+(c[2]?' class="r"':'')+'>'+c[0]+'</th>'}).join('')+'<th>Acciones</th></tr></thead><tbody>'+
+    g.l.map(function(p){var id=esc(p.id);return'<tr onclick="trk(\''+id+'\')">'+cols.map(function(c){return'<td'+(c[2]?' class="r"':'')+'>'+c[1](p)+'</td>'}).join('')+
+     '<td><button class="ab b" onclick="event.stopPropagation();trk(\''+id+'\')">Detalle</button> <button class="ab b" title="Cambiar fase del documento" onclick="event.stopPropagation();docOpen(\''+id+'\')">📄</button></td></tr>'}).join('')+'</tbody></table>';
+   bx.querySelectorAll('.fvr').forEach(function(e){e.remove()});
+   var nh=bx.querySelector('.nbh');
+   if(nh){nh.after(f);f.after(w)}else{bx.prepend(w);bx.prepend(f)}
+  });
+ }
  addEventListener('scroll',function(){window.vzHide()},true);
  document.addEventListener('click',function(e){if(!e.target.closest||(!e.target.closest('.vzb')&&!e.target.closest('#vzpop')))window.vzHide()});
- try{var _d6=draw;draw=function(){window.vzHide();var r=_d6.apply(this,arguments);try{inject()}catch(x){}return r}}catch(x){}
- try{inject()}catch(x){}
+ try{var _d6=draw;draw=function(){window.vzHide();var r=_d6.apply(this,arguments);try{inject();nestFix()}catch(x){}return r}}catch(x){}
+ try{inject();nestFix()}catch(x){}
 })();
 </script>
 </body></html>
