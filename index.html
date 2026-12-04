@@ -2039,7 +2039,9 @@ async function boot(){
  booted=true;
  const app=A.initializeApp(FB);
  try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){db=F.getFirestore(app)}
- auth=Au.getAuth(app);
+ /* Sesión SOLO en memoria: al abrir, recargar o abrir otra pestaña siempre se pide correo y contraseña */
+ try{auth=Au.initializeAuth(app,{persistence:Au.inMemoryPersistence})}
+ catch(e){auth=Au.getAuth(app);try{await Au.setPersistence(auth,Au.inMemoryPersistence)}catch(x){}try{await Au.signOut(auth)}catch(x){}}
  Au.onAuthStateChanged(auth,u=>{user=u;err='';
   if(u){hideLogin();if(LS.g('ct_cloud_pause',0)){paused=true;upd()}else start()}
   else{stop();upd();let sk=0;try{sk=sessionStorage.getItem('ct_skip')}catch(e){}if(!sk)showLogin()}});
@@ -2841,6 +2843,26 @@ html.cl-lock,html.cl-lock body{overflow:hidden}
 .cl-logo{gap:18px!important;font-size:26px!important;font-weight:700!important;line-height:1.15;letter-spacing:.2px}
 .cl-logo .cl-mark{width:84px!important;height:84px!important}
 @media(max-width:860px){.cl-logo{font-size:20px!important;gap:12px!important}.cl-logo .cl-mark{width:62px!important;height:62px!important}}
+
+/* ===== diseño vertical: banner arriba a todo el ancho, formulario abajo (celular y computadora) ===== */
+#cl-login{display:flex;flex-direction:column;grid-template-columns:none;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.cl-brand{flex:none;width:100%;min-height:0;padding:16px 20px 0;justify-content:flex-start}
+.cl-brand h1{font-size:30px;margin:0 0 8px;max-width:none}
+.cl-brand p,.cl-modes,.cl-brand small{display:none}
+.cl-logo{font-size:20px!important;gap:12px!important}.cl-logo .cl-mark{width:62px!important;height:62px!important}
+.cl-ban{width:calc(100% + 40px);max-width:none;margin:8px -20px 0;height:auto;max-height:42vh;object-fit:cover;object-position:center bottom}
+.cl-form{flex:1 0 auto;display:block;padding:28px 22px 40px}
+.cl-card{margin:0 auto;max-width:420px}
+@media(min-width:861px){
+ .cl-brand{padding:22px 48px 0}
+ .cl-logo{font-size:26px!important}.cl-logo .cl-mark{width:76px!important;height:76px!important}
+ .cl-brand h1{font-size:36px}
+ .cl-ban{width:calc(100% + 96px);margin:8px -48px 0;max-height:38vh}
+ .cl-form{padding:40px 32px 56px}
+}
+/* "Continuar sin conexión": texto visible (antes salía azul sobre azul, parecía un botón vacío) */
+.cl-btn.cl-sec{background:#fff;color:#0b2a6b;border:1px solid #0b2a6b;box-shadow:none}
+.cl-btn.cl-sec:hover{background:#eef3fc}
 </style>
 <section id="cl-login" hidden aria-label="Inicio de sesión">
  <div class="cl-brand">
@@ -2857,9 +2879,9 @@ html.cl-lock,html.cl-lock body{overflow:hidden}
   <h2>Bienvenido</h2>
   <p>Inicia sesión con tu correo para abrir Connection Logistics.</p>
   <div class="cl-wt">Verificando sesión…</div>
-  <form id="cl-f" class="cl-fm">
-   <label>Correo<input id="ctl-e" type="email" autocomplete="username" required></label>
-   <label>Contraseña<input id="ctl-p" type="password" autocomplete="current-password" required></label>
+  <form id="cl-f" class="cl-fm" autocomplete="off">
+   <label>Correo<input id="ctl-e" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
+   <label>Contraseña<input id="ctl-p" type="password" autocomplete="new-password" required></label>
    <div class="cl-m" id="ctl-m" role="alert"></div>
    <button class="cl-btn" type="submit"><svg class="i" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg>Iniciar sesión</button>
    <button class="cl-lnk" type="button" id="ctl-r">Olvidé mi contraseña</button>
