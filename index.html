@@ -1878,10 +1878,10 @@ const CLOUD='<svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0
 function badge(cls,txt,tip){let b=Q('#ctcl');
  if(!b){const dt=Q('#dt');if(!dt||!dt.parentNode)return;b=document.createElement('div');b.id='ctcl';b.setAttribute('role','status');dt.parentNode.insertBefore(b,dt);
   b.onclick=()=>{if(!user)showLogin();else if(paused){paused=false;LS.s('ct_cloud_pause',0);start()}else if(confirm('Sesión iniciada como '+user.email+'\n\n¿Cerrar sesión?'))Au.signOut(auth)}}
- var sg=cls+'|'+txt+'|'+(tip||'');if(b.dataset.sg===sg)return;b.dataset.sg=sg;b.className='svst '+cls;b.title=tip||txt;b.innerHTML=CLOUD+'<span>'+txt+'</span>'}
+ const on=navigator.onLine!==false;var sg=cls+'|'+txt+'|'+(tip||'')+'|'+on;if(b.dataset.sg===sg)return;b.dataset.sg=sg;b.className='svst '+cls+(on?' co':' cx');b.title=(on?'Con conexión · ':'Sin conexión · ')+(tip||txt);b.innerHTML='<i class="cdot"></i><span>'+txt+'</span>'}
 function upd(){
  const n=Object.keys(dirty.p).length+(dirty.m?1:0),on=navigator.onLine!==false;
- if(!Au)return fbFail?badge('','Sin conexión','No se pudo cargar Firebase. La app sigue funcionando en este equipo.'):badge('ing','Cargando…');
+ if(!Au)return fbFail?badge('',on?'Sin sincronizar':'Sin conexión','No se pudo cargar Firebase. La app sigue funcionando en este equipo.'):badge('ing','Cargando…');
  if(!user)return badge('','Sin sincronizar','Toca para iniciar sesión');
  if(paused)return badge('','Sin sincronizar','Toca para activar la sincronización');
  if(err)return badge('err','Error de sincronización',err);
@@ -1897,7 +1897,8 @@ function showLogin(m){const o=Q('#cl-login');if(!o)return;o.hidden=false;o.class
  setTimeout(()=>{const i=Q('#ctl-e');if(i&&!i.value)i.focus()},60)}
 function bindLogin(){const f=Q('#cl-f');if(!f||f.dataset.on)return;f.dataset.on=1;const say=t=>{const e=Q('#ctl-m');if(e)e.textContent=t||''};
  f.onsubmit=async ev=>{ev.preventDefault();say('');if(!Au){say('Sin conexión con el servidor. Revisa tu internet.');return}const b=f.querySelector('.cl-btn');b.disabled=true;
-  try{await Au.signInWithEmailAndPassword(auth,Q('#ctl-e').value.trim(),Q('#ctl-p').value)}
+  try{const rm=Q('#ctl-k');try{await Au.setPersistence(auth,(!rm||rm.checked)?Au.browserLocalPersistence:Au.browserSessionPersistence)}catch(x){}
+   await Au.signInWithEmailAndPassword(auth,Q('#ctl-e').value.trim(),Q('#ctl-p').value)}
   catch(e){say(MSG[e.code]||('No se pudo entrar ('+(e.code||e.message)+')'))}b.disabled=false};
  Q('#ctl-s').onclick=()=>{try{sessionStorage.setItem('ct_skip','1')}catch(e){}hideLogin();upd()};
  Q('#ctl-r').onclick=async()=>{const em=Q('#ctl-e').value.trim();if(!em){say('Escribe tu correo arriba.');return}if(!Au){say('Sin conexión con el servidor.');return}
@@ -2035,17 +2036,18 @@ function nsStop(){if(unN)unN();unN=null;window.ctNsCloudOn=false}
 async function boot(){
  if(booted)return;
  try{[A,F,Au]=await Promise.all([load(CDN+'firebase-app.js'),load(CDN+'firebase-firestore.js'),load(CDN+'firebase-auth.js')])}
- catch(e){A=F=Au=null;fbFail=true;upd();addEventListener('online',boot,{once:true});{let sk=0;try{sk=sessionStorage.getItem('ct_skip')}catch(x){}if(!sk)showLogin('Sin conexión con el servidor.')}return}
+ catch(e){A=F=Au=null;fbFail=true;upd();addEventListener('online',boot,{once:true});{let sk=0,had=0;try{sk=sessionStorage.getItem('ct_skip');had=localStorage.getItem('ct_ses')}catch(x){}if(had){hideLogin()}else if(!sk)showLogin('Sin conexión con el servidor.')}return}
  booted=true;
  const app=A.initializeApp(FB);
  try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){db=F.getFirestore(app)}
- /* Sesión SOLO en memoria: al abrir, recargar o abrir otra pestaña siempre se pide correo y contraseña */
- try{auth=Au.initializeAuth(app,{persistence:Au.inMemoryPersistence})}
- catch(e){auth=Au.getAuth(app);try{await Au.setPersistence(auth,Au.inMemoryPersistence)}catch(x){}try{await Au.signOut(auth)}catch(x){}}
+ /* Sesión GUARDADA en el equipo (localStorage/IndexedDB): se pide contraseña una sola vez, hasta que se cierre sesión */
+ try{auth=Au.initializeAuth(app,{persistence:[Au.indexedDBLocalPersistence,Au.browserLocalPersistence]})}
+ catch(e){auth=Au.getAuth(app);try{await Au.setPersistence(auth,Au.browserLocalPersistence)}catch(x){}}
  Au.onAuthStateChanged(auth,u=>{user=u;err='';
-  if(u){hideLogin();if(LS.g('ct_cloud_pause',0)){paused=true;upd()}else start()}
-  else{stop();upd();let sk=0;try{sk=sessionStorage.getItem('ct_skip')}catch(e){}if(!sk)showLogin()}});
+  if(u){try{localStorage.setItem('ct_ses','1')}catch(e){}hideLogin();if(LS.g('ct_cloud_pause',0)){paused=true;upd()}else start()}
+  else{try{localStorage.removeItem('ct_ses')}catch(e){}stop();upd();let sk=0;try{sk=sessionStorage.getItem('ct_skip')}catch(e){}if(!sk)showLogin()}});
  addEventListener('online',()=>{upd();push()});addEventListener('offline',upd)}
+addEventListener('online',()=>upd());addEventListener('offline',()=>upd());
 bindLogin();upd();
 await boot();
 })();
@@ -2782,6 +2784,30 @@ table.vt.nv2 td,table.vt.nv2 th{white-space:nowrap}
 table.vt.nv2 tr.tot td{background:color-mix(in srgb,var(--acc) 6%,var(--card));font-size:13px;white-space:normal}
 table.vt.nv2 tr:last-child td{border-bottom:0}
 </style>
+<style id="fit-tabla">
+/* Tablas de Embarques/Órdenes/Recibido: que se vean COMPLETAS (sin cortar Vista/Acciones) a cualquier zoom en pantallas de escritorio */
+@media(min-width:761px){
+ #v{max-width:none}
+ .tw{overflow-x:auto}
+ .cvt{width:100%}
+ .cvt>tbody>tr>th{font-size:12.5px;padding:14px 6px;letter-spacing:0}
+ .cvt>tbody>tr>td{padding:14px 6px;font-size:13.5px}
+ .vt td.nest{padding:4px 12px 14px 22px!important}
+ .vt td.nest>table.vt{position:static!important;left:auto!important;width:100%!important;min-width:0!important;table-layout:auto}
+ .vt td.nest>table.vt th{font-size:12px;padding:10px 6px;white-space:normal;letter-spacing:0}
+ .vt td.nest>table.vt td{padding:9px 6px;font-size:12.5px;white-space:normal;word-break:break-word}
+ .vt td.nest>table.vt td .ab{padding:5px 8px;font-size:11.5px;white-space:nowrap}
+ .vt td.nest>table.vt td:last-child{white-space:nowrap}
+}
+</style>
+<style id="cl-dot-css">
+/* Conexión: solo un punto (verde = con internet, rojo = sin internet); en teléfono no hay texto */
+#ctcl .cdot{width:10px;height:10px;border-radius:50%;flex:none;background:#16a34a;box-shadow:0 0 0 3px #16a34a33}
+#ctcl.cx .cdot{background:#dc2626;box-shadow:0 0 0 3px #dc262633;animation:none}
+#ctcl.cx{color:var(--mut);border-color:var(--line);background:none}
+@media(max-width:760px){#ctcl{border:0!important;background:none!important;padding:0 8px!important;min-width:0}#ctcl span{display:none!important}}
+.cl-keep{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-size:13px;cursor:pointer}.cl-keep input{width:auto!important;margin:0}
+</style>
 <style id="cl-login-css">
 /* inicio de sesión · modelo Centro de Aplicaciones, fondo logístico */
 html.cl-need body>*:not(#cl-login){visibility:hidden}
@@ -2854,14 +2880,21 @@ html.cl-lock,html.cl-lock body{overflow:hidden}
 .cl-form{flex:1 0 auto;display:block;padding:28px 22px 40px}
 .cl-card{margin:0 auto;max-width:420px}
 @media(min-width:861px){
- .cl-brand{padding:22px 48px 0}
- .cl-logo{font-size:26px!important}.cl-logo .cl-mark{width:76px!important;height:76px!important}
- .cl-brand h1{font-size:36px}
- .cl-brand{padding-bottom:22px}
- .cl-ban{width:min(980px,calc(100% - 96px));margin:14px auto 0;max-height:none;object-fit:contain;
-  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);
-  mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%)}
- .cl-form{padding:40px 32px 56px}
+ /* computadora: banda compacta; imagen a la izquierda, logo y nombre a la derecha, a la misma altura */
+ .cl-brand{display:grid;grid-template-columns:min(46vw,600px) minmax(0,1fr);grid-template-areas:"ban logo" "ban ttl";grid-template-rows:1fr 1fr;align-items:center;justify-content:start;column-gap:44px;padding:16px 48px}
+ .cl-ban{grid-area:ban;width:100%;margin:0;max-height:none;object-fit:contain;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%),linear-gradient(180deg,#000 82%,transparent 100%);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%),linear-gradient(180deg,#000 82%,transparent 100%);
+  mask-composite:intersect}
+ .cl-logo{grid-area:logo;align-self:end;font-size:22px!important}.cl-logo .cl-mark{width:64px!important;height:64px!important}
+ .cl-brand>div:nth-child(2){grid-area:ttl;align-self:start;padding-top:10px}
+ .cl-brand h1{font-size:32px;margin:0}
+ .cl-form{padding:26px 32px 36px}
+ .cl-card{max-width:360px}
+ .cl-card h2{font-size:22px}
+ .cl-card p{font-size:13px;margin-bottom:16px}
+ .cl-fm input,.cl-btn{height:40px}
 }
 /* "Continuar sin conexión": texto visible (antes salía azul sobre azul, parecía un botón vacío) */
 .cl-btn.cl-sec{background:#fff;color:#0b2a6b;border:1px solid #0b2a6b;box-shadow:none}
@@ -2882,9 +2915,10 @@ html.cl-lock,html.cl-lock body{overflow:hidden}
   <h2>Bienvenido</h2>
   <p>Inicia sesión con tu correo para abrir Connection Logistics.</p>
   <div class="cl-wt">Verificando sesión…</div>
-  <form id="cl-f" class="cl-fm" autocomplete="off">
-   <label>Correo<input id="ctl-e" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
-   <label>Contraseña<input id="ctl-p" type="password" autocomplete="new-password" required></label>
+  <form id="cl-f" class="cl-fm" autocomplete="on">
+   <label>Correo<input id="ctl-e" type="email" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+   <label>Contraseña<input id="ctl-p" type="password" name="password" autocomplete="current-password" required></label>
+   <label class="cl-keep"><input id="ctl-k" type="checkbox" checked> Mantener sesión iniciada</label>
    <div class="cl-m" id="ctl-m" role="alert"></div>
    <button class="cl-btn" type="submit"><svg class="i" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg>Iniciar sesión</button>
    <button class="cl-lnk" type="button" id="ctl-r">Olvidé mi contraseña</button>
