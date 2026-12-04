@@ -2595,4 +2595,65 @@ header .sbox{max-width:560px}
  try{inject();nestFix()}catch(x){}
 })();
 </script>
+<style id="fv61css">
+/* v6.1 · parte 2 · comprador por departamento, listas con buscador, Guardar/Actualizar arriba y abajo, mensaje verde */
+#okmsg{position:fixed;top:16px;left:50%;transform:translate(-50%,-14px);z-index:700;background:#2e8b57;color:#fff;padding:12px 22px;border-radius:12px;font-weight:600;font-size:14px;box-shadow:0 10px 28px #0004;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:92vw;text-align:center}
+#okmsg.on{opacity:1;transform:translate(-50%,0)}
+.ssw{display:block;position:relative}
+.ssb{width:100%;min-height:44px;padding:10px 34px 10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer;position:relative;text-transform:none;letter-spacing:normal;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ssb::after{content:"";position:absolute;right:13px;top:50%;width:7px;height:7px;border:solid var(--mut);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg)}
+.ssb:hover,.ssb:focus{border-color:var(--acc);outline:0}
+.vt td .ssb{min-width:230px}
+#sspop{position:fixed;z-index:800;background:var(--card);color:var(--ink);border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:10px;box-shadow:0 14px 34px #0005;display:none;flex-direction:column;max-height:min(340px,55vh)}
+#sspop.on{display:flex}
+#sspop input{margin:8px;min-height:38px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px}
+#sspop ul{list-style:none;margin:0;padding:0 0 6px;overflow:auto}
+#sspop li{padding:9px 14px;font-size:14px;cursor:pointer}
+#sspop li:hover,#sspop li.h{background:color-mix(in srgb,var(--acc) 12%,var(--card))}
+#sspop li.cur{font-weight:700;color:var(--acc)}
+#sspop li.no{color:var(--mut);cursor:default}
+.ttop{margin:0 0 12px!important;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.svb{margin:0 0 14px;gap:8px;justify-content:flex-end}
+.svb:last-child{margin:14px 0 0}
+</style>
+<script id="fv61js">
+/* v6.1 · parte 2 */
+(function(){
+ var $q=function(s,r){return(r||document).querySelector(s)},okT;
+ /* mensaje verde de confirmación */
+ function okMsg(t){var e=document.getElementById('okmsg');if(!e){e=document.createElement('div');e.id='okmsg';e.setAttribute('role','status');document.body.appendChild(e)}e.textContent='✔ '+t;e.className='on';clearTimeout(okT);okT=setTimeout(function(){e.className=''},3200)}
+ window.okMsg=okMsg;
+ function wrap(n,msg,modal){var f=window[n];if(typeof f!=='function'||f._ok)return;var w=function(){var m=modal&&$q(modal),was=m&&m.classList.contains('on'),r=f.apply(this,arguments),done=function(){if(!modal||(was&&!m.classList.contains('on')))okMsg(msg)};if(r&&r.then)r.then(done);else done();return r};w._ok=1;window[n]=w}
+ wrap('saveForm','Orden guardada correctamente','#modal');wrap('docSave','Cambio guardado correctamente','#m2');wrap('segSave','Seguimiento actualizado correctamente','#m2');wrap('tiSave','Cambios guardados correctamente','#m2');wrap('lgSet','Guardado');wrap('lgSetP','Guardado');
+ /* Guardar / Actualizar también en la pestaña Logística (arriba y abajo) */
+ if(typeof V!=='undefined'&&V.trk&&!V.trk._v61){var _t=V.trk;V.trk=function(){var h=_t.apply(this,arguments);if(typeof ttab!=='undefined'&&ttab==='Logística'&&typeof h==='string'){var bar='<div class="row svb"><button class="btn" onclick="fv61g()">💾 Guardar</button><button class="btn g" onclick="fv61a()">↻ Actualizar</button></div>';h=h.replace(/(<div class="tbs">[\s\S]*?<\/div>)/,'$1'+bar)+bar}return h};V.trk._v61=1}
+ window.fv61g=function(){try{save()}catch(e){}okMsg('Guardado correctamente')};
+ window.fv61a=function(){draw();okMsg('Datos actualizados')};
+ /* listas desplegables con buscador */
+ var pop,pin,pul,cur=null,hi=0;
+ function norm(s){return(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
+ function lab(x){var o=x.s.options[x.s.selectedIndex];x.b.textContent=o?(o.text||'—'):'—';x.b.title=x.b.textContent}
+ function close(){if(pop)pop.classList.remove('on');cur=null}
+ function fill(){var q=norm(pin.value),s=cur.s,x=cur,n=0,li;pul.innerHTML='';hi=0;[].forEach.call(s.options,function(o,i){var t=o.text||'—';if(q&&norm(t).indexOf(q)<0)return;li=document.createElement('li');li.textContent=t;if(i==s.selectedIndex)li.className='cur';li.onclick=function(){s.selectedIndex=i;lab(x);close();s.dispatchEvent(new Event('change',{bubbles:true}))};pul.appendChild(li);n++});if(!n){li=document.createElement('li');li.className='no';li.textContent='Sin resultados';pul.appendChild(li)}var f=pul.querySelector('li:not(.no)');if(f)f.classList.add('h')}
+ function mk(){if(pop)return;pop=document.createElement('div');pop.id='sspop';pin=document.createElement('input');pin.placeholder='Buscar…';pin.setAttribute('autocomplete','off');pul=document.createElement('ul');pop.appendChild(pin);pop.appendChild(pul);document.body.appendChild(pop);
+  pin.oninput=fill;
+  pin.onkeydown=function(e){var li=[].slice.call(pul.querySelectorAll('li:not(.no)'));if(e.key==='Escape'){close();return}if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();hi=Math.max(0,Math.min(li.length-1,hi+(e.key==='ArrowDown'?1:-1)));li.forEach(function(z,i){z.classList.toggle('h',i==hi)});if(li[hi])li[hi].scrollIntoView({block:'nearest'})}else if(e.key==='Enter'){e.preventDefault();if(li[hi])li[hi].onclick()}};
+  document.addEventListener('mousedown',function(e){if(pop.classList.contains('on')&&!pop.contains(e.target)&&!(cur&&cur.b.contains(e.target)))close()},true);
+  window.addEventListener('resize',close);
+  window.addEventListener('scroll',function(e){if(pop.classList.contains('on')&&!pop.contains(e.target))close()},true)}
+ function open(x){mk();cur=x;pin.value='';fill();var r=x.b.getBoundingClientRect(),w=Math.max(r.width,240);pop.style.width=w+'px';pop.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';pop.classList.add('on');var h=pop.offsetHeight;pop.style.top=(r.bottom+h+8>innerHeight&&r.top>h+8?r.top-h-4:r.bottom+4)+'px';pin.focus();var c=pul.querySelector('.cur');if(c)c.scrollIntoView({block:'nearest'})}
+ function enh(s){if(s.dataset.ss||s.multiple||s.options.length<5)return;s.dataset.ss=1;var w=document.createElement('span'),b=document.createElement('button'),x={s:s,b:b};w.className='ssw';b.type='button';b.className='ssb';s.parentNode.insertBefore(w,s);w.appendChild(b);w.appendChild(s);s.style.display='none';lab(x);b.onclick=function(e){e.preventDefault();e.stopPropagation();if(s.disabled)return;if(cur&&cur.s===s&&pop.classList.contains('on'))close();else open(x)}}
+ /* botones Guardar / Actualizar copiados arriba en los formularios emergentes */
+ function top(){['#modal .card','#m2b'].forEach(function(sel){var c=$q(sel);if(!c||$q('.ttop',c))return;var rs=c.querySelectorAll(':scope > .row'),r=rs[rs.length-1];if(!r||!/Guardar|Actualizar/.test(r.textContent))return;var t=r.cloneNode(true),h=$q('h3',c);t.className+=' ttop';if(h)h.insertAdjacentElement('afterend',t);else c.insertBefore(t,c.firstChild)})}
+ /* comprador: sale solo del departamento (se asigna en la configuración de compradores) */
+ function buyerOf(d){var a;try{a=JSON.parse(localStorage.getItem('ct_buyers'))||[]}catch(e){a=[]}var b=a.filter(function(x){return x.active!==false&&(x.depts||[]).indexOf(d)>-1})[0];return b?b.name:''}
+ function comp(){document.querySelectorAll('.card .f label').forEach(function(l){var f=l.firstChild,nx=l.nextElementSibling;if(!f||f.nodeType!==3||f.nodeValue.trim()!=='Departamento'||(nx&&nx.firstChild&&/^Comprador/.test(nx.firstChild.nodeValue||'')))return;var d=(l.querySelector('b')||{}).textContent||'',n=buyerOf(d),c=l.cloneNode(true);c.firstChild.nodeValue='Comprador';c.querySelector('b').textContent=n||(d&&d!=='—'?'Sin comprador asignado (ver Compradores)':'—');l.insertAdjacentElement('afterend',c)})}
+ function map(){var b=$q('button[onclick="cbAdd()"]');if(!b||$q('#cbmap'))return;var a=cbList(),ds=cbDeps(),h='<div class="card" id="cbmap" style="margin:12px 0"><h3>Departamento → comprador</h3><div class="pf" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));max-width:none">';
+  ds.forEach(function(d){var k=a.findIndex(function(x){return x.active!==false&&(x.depts||[]).indexOf(d)>-1});h+='<label>'+esc(d)+'<select data-d="'+esc(d)+'"><option value="">Sin comprador</option>'+a.map(function(x,i){return'<option value="'+i+'"'+(i==k?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select></label>'});
+  h+='</div><small style="color:var(--mut)">Elige a quién pertenece cada departamento: el comprador se muestra solo en cada orden y se usa en los avisos.</small></div>';b.parentNode.insertAdjacentHTML('afterend',h)}
+ document.addEventListener('change',function(e){var s=e.target;if(!s.matches||!s.matches('#cbmap select'))return;var d=s.getAttribute('data-d'),a=cbList();a.forEach(function(x){x.depts=(x.depts||[]).filter(function(y){return y!=d})});if(s.value!=='')a[+s.value].depts.push(d);cbSave(a);okMsg(s.value!==''?d+' asignado a '+a[+s.value].name:d+' sin comprador');draw()});
+ var raf=0;function tick(){raf=0;try{document.querySelectorAll('#modal select,#m2 select,.pf select,.vt td select').forEach(enh);top();comp();map()}catch(e){}}
+ new MutationObserver(function(){if(!raf)raf=requestAnimationFrame(tick)}).observe(document.body,{childList:true,subtree:true});tick();
+})();
+</script>
 </body></html>
