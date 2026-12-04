@@ -2467,4 +2467,83 @@ html.stable #m2,html.stable #modal{backdrop-filter:none!important}
  }catch(x){}};
 })();
 </script>
+<style id="fv60">
+/* v6.0 · parte 1 · orden visual estilo NetSuite (solo presentación; no cambia datos ni lógica) */
+.vt th{padding:15px 12px;font-size:12.5px;line-height:1.3;letter-spacing:.02em}
+.vt td{padding:13px 12px}
+.vt td select,.vt td input:not([type=checkbox]){min-height:42px;padding:9px 12px;font-size:14px}
+.vt td select{min-width:230px}
+/* lista de contenedores: celdas que respiran, columna Vista y Acciones siempre visibles a la derecha */
+.cvt th{white-space:nowrap}
+.cvt td{white-space:normal;vertical-align:middle}
+.cvt td:first-child{white-space:nowrap}
+.cvt th:last-child,.cvt td:last-child:not(.nest){position:sticky;right:0;z-index:3;white-space:nowrap}
+.cvt th:last-child{background:#1f3f7a}
+.cvt tr>td:last-child:not(.nest){background:var(--card);box-shadow:-10px 0 12px -10px #0004}
+.vzh0,.vzc{text-align:center;width:64px}
+.vzb{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--acc);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.vzb:hover,.vzb.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.vzb svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#vzpop{position:fixed;z-index:400;width:min(440px,calc(100vw - 16px));max-height:60vh;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:12px;box-shadow:0 14px 34px #0a1f6b40;opacity:0;pointer-events:none;transform:translateY(4px);transition:opacity .12s,transform .12s}
+#vzpop.on{opacity:1;pointer-events:auto;transform:none}
+#vzpop .vzh{display:flex;justify-content:space-between;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);font-size:13.5px}
+#vzpop .vzh span{color:var(--mut)}
+#vzpop .vzr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px}
+#vzpop .vzr span{color:var(--mut)}
+#vzpop .vzr em{grid-column:1/3;font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vzpop .vzr i{grid-column:3;grid-row:1/3;align-self:center;font-style:normal;font-weight:700}
+#vzpop .vzt{display:flex;justify-content:space-between;padding:11px 14px;font-size:13.5px;background:color-mix(in srgb,var(--acc) 7%,var(--card))}
+/* formularios (Logística, flete, etc.): etiquetas pequeñas arriba, campos altos y separados */
+.pf{grid-template-columns:repeat(2,minmax(0,440px));justify-content:start;gap:22px 34px;margin-top:16px}
+.pf label{gap:7px;font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.pf input,.pf select,.pf textarea{min-height:44px;padding:10px 12px;font-size:14px;text-transform:none;letter-spacing:normal;font-weight:400;border-radius:8px}
+.pf .w{grid-column:1/-1}
+.pf .w input{max-width:900px}
+.card h3{margin-bottom:4px}
+@media(max-width:760px){.pf{grid-template-columns:1fr;gap:16px}}
+/* buscador y tarjetas del panel un poco más altos */
+header .sbox{max-width:560px}
+.sbox input,header input{min-height:46px;font-size:15px;padding:10px 14px;border-radius:10px}
+.tile{min-height:196px}
+</style>
+<script id="fv60js">
+/* v6.0 · columna «Vista» (ojito) en las listas de contenedores: muestra las facturas sin abrir la fila */
+(function(){
+ var EYE='<svg viewBox="0 0 24 24"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',tm=0,cur=null;
+ function pop(){var p=document.getElementById('vzpop');if(!p){p=document.createElement('div');p.id='vzpop';p.onmouseenter=function(){clearTimeout(tm)};p.onmouseleave=function(){vzLater()};document.body.appendChild(p)}return p}
+ window.vzHide=function(){clearTimeout(tm);var p=document.getElementById('vzpop');if(p)p.classList.remove('on');if(cur){cur.classList.remove('on');cur=null}};
+ window.vzLater=function(){clearTimeout(tm);tm=setTimeout(window.vzHide,260)};
+ window.vzShow=function(b){
+  clearTimeout(tm);var g;try{g=LASTG[b.dataset.m][+b.dataset.i]}catch(e){}if(!g)return;
+  if(cur&&cur!==b)cur.classList.remove('on');cur=b;b.classList.add('on');
+  var p=pop();
+  p.innerHTML='<div class="vzh"><b>'+esc(g.nc?'Sin contenedor aún':g.k)+'</b><span>'+g.l.length+' factura(s)</span></div>'+
+   g.l.map(function(q){return'<div class="vzr"><b>'+esc(q.id)+'</b><span>'+esc(q.docNum||'—')+'</span><i>'+(q.value?fmt(q.value):'—')+'</i><em>'+esc(q.prov||'—')+(q.dep?' · '+esc(q.dep):'')+'</em></div>'}).join('')+
+   '<div class="vzt"><span>Valor total de la carga</span><b>'+fmt(g.fob)+'</b></div>';
+  var r=b.getBoundingClientRect(),w=Math.min(440,innerWidth-16);
+  p.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';
+  p.classList.add('on');
+  var h=p.offsetHeight,below=innerHeight-r.bottom-8;
+  p.style.top=(below>=h||below>r.top?r.bottom+6:Math.max(8,r.top-h-6))+'px';
+ };
+ window.vzToggle=function(b){if(b.classList.contains('on'))window.vzHide();else window.vzShow(b)};
+ function inject(){
+  document.querySelectorAll('table.cvt').forEach(function(t){
+   var rows=t.rows;if(!rows.length||rows[0].querySelector('.vzh0'))return;
+   var h=rows[0],last=h.cells[h.cells.length-1],th=document.createElement('th');th.className='vzh0';th.textContent='Vista';h.insertBefore(th,last);
+   for(var r=1;r<rows.length;r++){
+    var tr=rows[r],c0=tr.cells[0];
+    if(tr.cells.length==1){c0.colSpan=(c0.colSpan||1)+1;continue}
+    var mm=(tr.getAttribute('onclick')||'').match(/lopen\('([^']+)',(\d+)\)/),td=document.createElement('td');td.className='vzc';
+    if(mm)td.innerHTML='<button type="button" class="vzb" title="Ver las facturas de este contenedor" data-m="'+mm[1]+'" data-i="'+mm[2]+'" onclick="event.stopPropagation();vzToggle(this)" onmouseenter="if(matchMedia(\'(hover:hover)\').matches)vzShow(this)" onmouseleave="vzLater()">'+EYE+'</button>';
+    tr.insertBefore(td,tr.cells[tr.cells.length-1]);
+   }
+  });
+ }
+ addEventListener('scroll',function(){window.vzHide()},true);
+ document.addEventListener('click',function(e){if(!e.target.closest||(!e.target.closest('.vzb')&&!e.target.closest('#vzpop')))window.vzHide()});
+ try{var _d6=draw;draw=function(){window.vzHide();var r=_d6.apply(this,arguments);try{inject()}catch(x){}return r}}catch(x){}
+ try{inject()}catch(x){}
+})();
+</script>
 </body></html>
