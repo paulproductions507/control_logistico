@@ -2835,16 +2835,19 @@ table.vt.nv2 tr:last-child td{border-bottom:0}
 .tile:hover a{transform:translateX(3px)}
 .tile .ts{margin-bottom:6px!important}
 .tile{min-height:160px!important}
-/* Teléfono: una sola línea, tarjetas sobre una plataforma en media luna que rotan con las flechas */
-.kpn{display:none}
-@media(max-width:760px){
- .k6.kpc{display:block!important;position:relative;height:262px;perspective:900px;overflow:hidden;margin:0 -4px 14px!important;touch-action:pan-y}
- .k6.kpc::before{content:"";position:absolute;left:3%;right:3%;bottom:10px;height:74px;border-radius:0 0 50% 50%/0 0 100% 100%;background:linear-gradient(180deg,color-mix(in srgb,var(--line) 70%,transparent),color-mix(in srgb,var(--line) 20%,transparent));border:1px solid var(--line);border-top:0}
- .k6.kpc>.tile{position:absolute!important;left:50%;top:8px;width:64%;margin-left:-32%;height:172px!important;min-height:0!important;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .35s;will-change:transform}
- .k6.kpc .kpn{display:flex;position:absolute;bottom:22px;z-index:30;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);align-items:center;justify-content:center;font-size:22px;line-height:1;cursor:pointer;padding:0}
- .k6.kpc .kpn.l{left:calc(50% - 74px)}.k6.kpc .kpn.r{right:calc(50% - 74px)}
- .k6.kpc .kpd{position:absolute;bottom:36px;left:0;right:0;text-align:center;font-size:12px;color:var(--mut);z-index:20;pointer-events:none}
-}
+/* Carrusel en arco (estilo menú Sony Ericsson): la tarjeta activa viene al frente y el resto se curva hacia el fondo, con reflejo y sombra */
+.kpt{display:none}
+.k6.kpc{--kw:280px;--kh:170px;display:block!important;position:relative;height:340px;perspective:1100px;perspective-origin:50% 35%;overflow:hidden;margin:0 0 14px!important;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:grab}
+.k6.kpc:active{cursor:grabbing}
+.k6.kpc::before{content:"";position:absolute;left:-10%;right:-10%;bottom:-96px;height:210px;border-radius:50%;z-index:0;background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--ink) 20%,var(--card)) 0,color-mix(in srgb,var(--ink) 9%,var(--card)) 52%,transparent 71%);border-top:2px solid color-mix(in srgb,var(--ink) 16%,transparent)}
+.k6.kpc>.tile{position:absolute!important;left:50%;top:22px;width:var(--kw)!important;height:var(--kh)!important;min-height:0!important;margin:0 0 0 calc(var(--kw) / -2)!important;border-radius:16px;transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .45s,filter .45s;will-change:transform,opacity;backface-visibility:hidden;box-shadow:0 26px 30px -16px rgba(0,0,0,.5),inset 0 1px 0 #ffffff40!important;-webkit-box-reflect:below 3px linear-gradient(transparent 55%,rgba(255,255,255,.2))}
+.k6.kpc>.tile:hover{transform:none}
+.k6.kpc .kpn{display:flex;position:absolute;bottom:14px;z-index:60;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);align-items:center;justify-content:center;font-size:24px;line-height:1;cursor:pointer;padding:0;box-shadow:0 4px 10px #0002}
+.k6.kpc .kpn.l{left:calc(50% - 86px)}.k6.kpc .kpn.r{right:calc(50% - 86px)}
+.k6.kpc .kpd{position:absolute;bottom:26px;left:0;right:0;text-align:center;font-size:12.5px;font-weight:600;color:var(--mut);z-index:50;pointer-events:none}
+@media(max-width:760px){.k6.kpc{--kw:min(68vw,250px);--kh:164px;height:326px;margin-left:-4px!important;margin-right:-4px!important}}
+@media(min-width:761px){.kpt{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--mut);cursor:pointer;padding:0}.kpt:hover{color:var(--acc);border-color:var(--acc)}.kpt svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.phd .kpbox{display:flex;align-items:center;gap:10px}}
+@media(max-width:760px){.phd .kpbox{display:flex;align-items:center;gap:10px}}
 @media(prefers-reduced-motion:reduce){.k6.kpc>.tile{transition:none}}
 </style>
 <style id="agregar-fab">
@@ -3026,25 +3029,36 @@ window.clCopyContainer=async function(btn,value){
 </script>
 <script id="kpi-carrusel">
 (function(){
- var mq=window.matchMedia('(max-width:760px)'),act=0;
+ var mq=window.matchMedia('(max-width:760px)'),act=0,STEP=27;
+ function pref(){try{return localStorage.getItem('ct_kpc')}catch(e){return null}}
+ function want(){var p=pref();return p==='1'||(p!=='0'&&mq.matches)}
  function place(g){var T=[].slice.call(g.querySelectorAll(':scope>.tile')),n=T.length;if(!n)return;if(act>=n)act=0;
-  T.forEach(function(t,i){var d=i-act;if(d>n/2)d-=n;if(d<-n/2)d+=n;var a=Math.abs(d);
-   t.style.transform='translateX('+(d*62)+'%) translateZ('+(-a*140)+'px) rotateY('+(-d*34)+'deg) scale('+(1-Math.min(a,2)*.08)+')';
-   t.style.opacity=a>1?0:(a==1?.55:1);t.style.zIndex=10-a;t.style.pointerEvents=a>1?'none':'auto';t.dataset.kd=d});
+  var kw=T[0].offsetWidth||260;
+  T.forEach(function(t,i){var d=i-act;if(d>n/2)d-=n;if(d<-n/2)d+=n;var a=Math.abs(d),sg=d<0?-1:1;
+   /* anillo: la tarjeta activa viene al frente; las demás se abren en arco y se van al fondo */
+   var x=a?sg*(kw*.60+(a-1)*kw*.34):0,z=a?-(80+a*75):70,y=a?(a*12):-8,ry=a?-sg*(38+a*4):0,sc=a?1:1.06;
+   t.style.transform='translate3d('+x.toFixed(1)+'px,'+y+'px,'+z+'px) rotateY('+ry+'deg) scale('+sc+')';
+   t.style.opacity=a>3?0:[1,1,.9,.55][a];t.style.filter=a?'brightness('+(1-a*.12)+') saturate('+(1-a*.08)+')':'none';
+   t.style.zIndex=30-a;t.style.pointerEvents=a>3?'none':'auto';t.dataset.kd=d});
   var c=g.querySelector('.kpd');if(c)c.textContent=(act+1)+' / '+n}
- function go(g,k){var n=g.querySelectorAll(':scope>.tile').length;act=(act+k+n)%n;place(g)}
- function on(g){if(g.dataset.kpc)return;g.dataset.kpc=1;g.classList.add('kpc');
+ function go(g,k){var n=g.querySelectorAll(':scope>.tile').length;act=((act+k)%n+n)%n;place(g)}
+ function on(g){if(g.dataset.kpc){place(g);return}g.dataset.kpc=1;g.classList.add('kpc');
   var l=document.createElement('button'),r=document.createElement('button'),c=document.createElement('div');
   l.className='kpn l';l.type='button';l.textContent='‹';l.setAttribute('aria-label','Anterior');r.className='kpn r';r.type='button';r.textContent='›';r.setAttribute('aria-label','Siguiente');c.className='kpd';
   l.onclick=function(e){e.stopPropagation();go(g,-1)};r.onclick=function(e){e.stopPropagation();go(g,1)};
   g.appendChild(l);g.appendChild(r);g.appendChild(c);
-  var x0=null;g.addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
-  g.addEventListener('touchend',function(e){if(x0==null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40)go(g,dx<0?1:-1)},{passive:true});
-  /* tocar una tarjeta lateral la trae al centro; tocar la central abre su detalle */
-  g.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('.tile');if(!t||!g.contains(t))return;var d=+t.dataset.kd;if(d){e.stopPropagation();e.preventDefault();go(g,d>0?1:-1)}},true);
+  var x0=null,moved=0;
+  g.addEventListener('pointerdown',function(e){if(e.target.closest('.kpn'))return;x0=e.clientX;moved=0});
+  g.addEventListener('pointermove',function(e){if(x0==null)return;var dx=e.clientX-x0;if(Math.abs(dx)>46){moved=1;x0=e.clientX;go(g,dx<0?1:-1)}});
+  g.addEventListener('pointerup',function(){x0=null});g.addEventListener('pointerleave',function(){x0=null});g.addEventListener('pointercancel',function(){x0=null});
+  /* tocar una tarjeta lateral la trae al frente; tocar la del frente abre su detalle */
+  g.addEventListener('click',function(e){if(moved){moved=0;e.stopPropagation();e.preventDefault();return}var t=e.target.closest&&e.target.closest('.tile');if(!t||!g.contains(t))return;var d=+t.dataset.kd;if(d){e.stopPropagation();e.preventDefault();go(g,d)}},true);
+  addEventListener('resize',function(){if(g.isConnected)place(g)});
   place(g)}
- function off(g){if(!g.dataset.kpc)return;delete g.dataset.kpc;g.classList.remove('kpc');g.querySelectorAll('.kpn,.kpd').forEach(function(e){e.remove()});g.querySelectorAll(':scope>.tile').forEach(function(t){t.style.transform=t.style.opacity=t.style.zIndex=t.style.pointerEvents='';delete t.dataset.kd})}
- function scan(){var gs=document.querySelectorAll('#v .grid.k6');for(var i=0;i<gs.length;i++){var g=gs[i];if(!g.querySelector(':scope>.tile'))continue;mq.matches?on(g):off(g)}}
+ function off(g){if(!g.dataset.kpc)return;delete g.dataset.kpc;g.classList.remove('kpc');g.querySelectorAll('.kpn,.kpd').forEach(function(e){e.remove()});g.querySelectorAll(':scope>.tile').forEach(function(t){t.style.transform=t.style.opacity=t.style.zIndex=t.style.pointerEvents=t.style.filter='';delete t.dataset.kd})}
+ function scan(){var gs=document.querySelectorAll('#v .grid.k6');for(var i=0;i<gs.length;i++){var g=gs[i];if(!g.querySelector(':scope>.tile'))continue;want()?on(g):off(g)}}
+ window.kpcScan=scan;
+ window.kpcToggle=function(){var cur=want();try{localStorage.setItem('ct_kpc',cur?'0':'1')}catch(e){}scan()};
  var v=document.getElementById('v');if(v)new MutationObserver(function(){scan()}).observe(v,{childList:true});
  (mq.addEventListener?mq.addEventListener('change',scan):mq.addListener(scan));scan();
 })();
@@ -3059,7 +3073,7 @@ window.clCopyContainer=async function(btn,value){
  window.addOpen=function(){var m=document.getElementById('addm');if(m)m.classList.add('on')};
  window.addClose=function(){var m=document.getElementById('addm');if(m)m.classList.remove('on')};
  addEventListener('keydown',function(e){if(e.key==='Escape')addClose()});
- try{var _d=V.dash;V.dash=function(){var h=_d.apply(this,arguments);return h.replace('<h2>Panel general</h2>','<div class="phd"><h2>Panel general</h2><button type="button" class="addfab" title="Agregar" aria-label="Agregar" onclick="addOpen()">+</button></div>')}}catch(e){}
+ try{var _d=V.dash;V.dash=function(){var h=_d.apply(this,arguments);return h.replace('<h2>Panel general</h2>','<div class="phd"><h2>Panel general</h2><div class="kpbox"><button type="button" class="kpt" title="Alternar vista: carrusel / cuadrícula" aria-label="Alternar vista de tarjetas" onclick="kpcToggle()"><svg viewBox="0 0 24 24"><path d="M3 14c3-5 15-5 18 0M6 11l2-5h8l2 5M12 14v5"/></svg></button><button type="button" class="addfab" title="Agregar" aria-label="Agregar" onclick="addOpen()">+</button></div></div>')}}catch(e){}
 })();
 </script>
 <script id="nowrap-js">
