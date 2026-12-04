@@ -586,7 +586,7 @@ V.po=()=>{const q=$('#q').value.toLowerCase(),f=window.fst||'',L=S.pos.filter(p=
  <div class="row" style="justify-content:space-between;margin:12px 0 0"><small>Mostrando ${L.length?(pg-1)*10+1:0} a ${Math.min(pg*10,L.length)} de ${L.length} órdenes</small><span>${Array.from({length:n},(_,i)=>`<button class="pgb ${i+1==pg?'on':''}" onclick="pg=${i+1};draw()">${i+1}</button>`).join('')}</span></div></div>`};
 const _ship=V.ship;V.ship=()=>_ship().replace(/<b>(OC-\d{4}-\d{4}|EXT-\d{4})<\/b>/g,`<b>$1</b><button class="ab b" onclick="trk('$1')">🗺 Ver ruta</button>`);
 const _dash=V.dash;V.dash=()=>{const a=S.pos,TL=[['Órdenes',a.length,'#17a2b8','📦','po'],['Proveedores',new Set(a.map(p=>p.prov)).size,'#28a745','🏭','po'],['En tránsito',a.filter(p=>st(p)=='En tránsito').length,'#e0a800','🚢','ship'],['Retrasadas',a.filter(p=>st(p)=='Retrasada').length,'#dc3545','⚠','al'],['Entregadas',a.filter(p=>p.st=='Entregada').length,'#007bff','✔','po'],['Cotizaciones',S.quotes.length,'#e83e8c','💲','fr'],['Valor en tránsito',fmt(a.filter(p=>p.st!='Entregada').reduce((x,p)=>x+p.value,0)),'#6c757d','📈','an']];
- return _dash().replace(/<div class="grid k6">[\s\S]*?(?=\n\s*<div class="grid c2")/,'').replace('<h2>Panel general</h2>','<h2>Panel general</h2><div class="grid k6" style="margin-bottom:14px">'+TL.map(t=>`<div class="tile" style="background:${t[2]}"><em>${IC[t[3]]||t[3]}</em><b>${t[1]}</b>${t[0]}${t[5]?`<small class="ts">${t[5]}</small>`:''}<a onclick="go('${t[4]}')">Más detalles ⓘ</a></div>`).join('')+'</div>')};
+ return _dash().replace(/<div class="grid k6">[\s\S]*?(?=\n\s*<div class="grid c2")/,'').replace('<h2>Panel general</h2>','<h2>Panel general</h2><div class="grid k6" style="margin-bottom:14px">'+TL.map(t=>`<div class="tile" style="background:${t[2]}"><em>${IC[t[3]]||t[3]}</em><b>${t[1]}</b>${t[0]}${t[5]?`<small class="ts">${t[5]}</small>`:''}<a onclick="go('${t[4]}')" title="Ver detalle" aria-label="Ver detalle: ${t[0]}"></a></div>`).join('')+'</div>')};
 V.trk=()=>{const p=S.pos.find(x=>x.id==tsel);if(!p)return'<div class="card">Selecciona una orden en el listado y presiona Ver ruta.</div>';
  const ge=routeGeo(p),rp=(p.route||'').split(' → '),g=ge||{a:rp[0]||'Origen',b:rp[1]||rp[0]||'Destino',A:['','',''],B:['','','']},pr=prog(p),s=st(p),dl=days(T,p.eta),av=avgR(p.route,p.cont),carr=p.naviera||['MSC','Maersk','CMA CGM','Evergreen','ONE','Hapag'].find(c=>(p.vessel||'').startsWith(c))||'—',fd=d=>new Date(d+'T00:00').toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'}).replace(/\./g,'');
  const hdr=`<div class="th"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin:0"><div class="row" style="flex-wrap:nowrap;margin:0"><button class="rb" onclick="go('po')">‹</button><div><div class="ti">${p.id} <span class="rf">${p.ocErp?'OC '+p.ocErp:'Ref '+p.id}</span>${window.nsTag?nsTag(p):''}</div><div class="rt">${[g.a,g.A[2]].filter(Boolean).join(', ')} → ${[g.b,g.B[2]].filter(Boolean).join(', ')}</div></div></div><div class="row" style="margin:0;flex-wrap:nowrap"><button class="rb" onclick="anim()" title="Reproducir recorrido">⟳</button><button class="shr" onclick="shr()">Compartir tracking</button></div></div>
@@ -730,7 +730,7 @@ V.dash=()=>{const a=S.pos,act=a.filter(p=>p.st!='Entregada'),rec=a.filter(p=>p.s
  TL=[['Facturas activas',act.length,'#17a2b8','📦','po','en '+nCont(act)+' contenedores'],['En tránsito marítimo',nCont(tr),'#e0a800','🚢','ship','cont. · '+tr.length+' facturas'],['Con retraso',nCont(lt),'#dc3545','⚠','al','cont. · '+lt.length+' facturas'],['Recibido',nCont(rec),'#28a745','✔','rec','cont. · '+rec.length+' facturas'],['Contenedores',nCont(a),'#007bff','🚛','po','en total · '+nCont(act)+' activos'],['FOB en curso',(v=>v>=1e6?'$'+(v/1e6).toFixed(2).replace('.',',')+' M':fmt(v))(act.reduce((x,p)=>x+(p.value||0),0)),'#6c757d','📈','po','facturas activas'],['Flete promedio',fr.length?fmt(mean(fr.map(p=>p.freight))):'—','#e83e8c','💲','fr','por contenedor']];
  const mon={};rec.forEach(p=>{const k=(p.fRec||'').slice(0,7);if(k)mon[k]=(mon[k]||0)+1});const mk=Object.keys(mon).sort().slice(-12),sr=series(0,0),ec={};act.forEach(p=>{const k=p.estC||'Sin estatus';ec[k]=(ec[k]||0)+1});
  const dn=Object.entries(ec).sort((x,y)=>y[1]-x[1]).slice(0,7).map(([l,n],i)=>({l:l.length>34?l.slice(0,32)+'…':l,n,c:PAL[i]})),al=alerts();
- return`<h2>Panel general</h2><div class="grid k6" style="margin-bottom:14px">${TL.map(t=>`<div class="tile" style="background:${t[2]}"><em>${IC[t[3]]||t[3]}</em><b>${t[1]}</b>${t[0]}${t[5]?`<small class="ts">${t[5]}</small>`:''}<a onclick="go('${t[4]}')">Más detalles</a></div>`).join('')}</div>
+ return`<h2>Panel general</h2><div class="grid k6" style="margin-bottom:14px">${TL.map(t=>`<div class="tile" style="background:${t[2]}"><em>${IC[t[3]]||t[3]}</em><b>${t[1]}</b>${t[0]}${t[5]?`<small class="ts">${t[5]}</small>`:''}<a onclick="go('${t[4]}')" title="Ver detalle" aria-label="Ver detalle: ${t[0]}"></a></div>`).join('')}</div>
  <div class="grid c2"><div class="card"><h3>Facturas de proveedores recibidas por mes</h3>${mk.length?barV(mk.map(k=>mon[k]),mk):'<small>Sin datos</small>'}</div><div class="card"><h3>Dónde está cada factura de proveedor (clic para filtrar)</h3>${embudo(act)}</div>
  <div class="card"><h3>Top proveedores por FOB</h3>${bars(topBy(a,p=>p.prov,p=>p.value||0,8),fmt)}</div><div class="card"><h3>Facturas por origen</h3>${bars(topBy(a,p=>p.origen,()=>1,8),n=>n)}</div>
  <div class="card"><h3>Tendencia mensual de flete (USD)</h3>${sr.pts.length?line(sr.pts,sr.labels):'<small>Sin cotizaciones</small>'}</div><div class="card"><h3>Alertas recientes (${al.length})</h3>${al.slice(0,5).map(x=>`<div class="al ${x.t}">${x.m}</div>`).join('')||'Sin alertas.'}</div></div>`};
@@ -1837,7 +1837,7 @@ window.qxQuick=async function(forcePick){
 {const _a=xApply;xApply=function(){try{LSs('ct_xsheet',XL.sheets[XL.si].name)}catch(e){}return _a()}}
 {const _r=xRender;xRender=function(){_r();const e=document.getElementById('xlm');if(!e||!(XL.st=='pick'||XL.st=='idle'))return;const c=e.querySelector('.card');if(!c||c.querySelector('#qxb'))return;const d=document.createElement('div');d.id='qxb';d.style.cssText='margin:0 0 16px;padding:12px;border:1px solid var(--bd,#cbd5e1);border-radius:10px';d.innerHTML='<div class="row" style="margin:0"><button class="btn" onclick="qxQuick()">⚡ Actualizar desde el cuadro</button><button class="btn g" onclick="qxQuick(true)">Cambiar archivo</button></div><small style="color:var(--mut);display:block;margin-top:8px">La primera vez eliges EXTERIOR_2026.xlsx (la copia sincronizada con OneDrive). Después, un clic lee el archivo, cruza las facturas y te muestra los cambios antes de aplicarlos.</small>';c.insertBefore(d,c.querySelector('.mh').nextSibling)}}
 const c=document.getElementById('cfgb');
-if(c){const b=document.createElement('button');b.className='bell';b.id='qxbtn';b.title='Actualizar desde el cuadro (Excel)';b.onclick=()=>qxQuick();b.innerHTML='<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>';c.parentNode.insertBefore(b,c)}
+/* botón ⚡ del encabezado eliminado: «Actualizar desde el cuadro» sigue en Configuración */
 addEventListener('focus',async()=>{try{if(!window.showOpenFilePicker)return;const h=await qGet('fh');if(!h)return;if(await h.queryPermission({mode:'read'})!=='granted')return;const f=await h.getFile();if(f.lastModified>(+LSg('ct_qx_seen',0)||0)){const b=document.getElementById('qxbtn');if(b){b.classList.add('qxpulse');b.title='El cuadro cambió: pulsa para actualizar'}}}catch(e){}});
 })();
 </script>
@@ -2823,6 +2823,27 @@ table.vt.nv2 tr:last-child td{border-bottom:0}
 @media(max-width:760px){#ctcl{border:0!important;background:none!important;padding:0 8px!important;min-width:0}#ctcl span{display:none!important}}
 .cl-keep{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-size:13px;cursor:pointer}.cl-keep input{width:auto!important;margin:0}
 </style>
+<style id="kpi-limpio">
+/* KPI del Panel general: sin sombra, sin franja "Más detalles"; solo una flecha circular */
+.tile,.tile:hover,.tile:active{box-shadow:none!important}
+.tile a{font-size:0!important;line-height:0;margin:auto 0 14px auto!important;padding:0!important;width:32px;height:32px;border:0!important;border-radius:50%;background:#ffffff33!important;display:flex!important;align-items:center;justify-content:center!important;flex:none;transition:background .15s,transform .15s}
+.tile a:after{content:"›";font-size:22px!important;line-height:1;color:#fff;margin-top:-2px}
+.tile a:hover{background:#ffffff55!important}.tile a:hover:after{transform:none}
+.tile:hover a{transform:translateX(3px)}
+.tile .ts{margin-bottom:6px!important}
+.tile{min-height:160px!important}
+/* Teléfono: una sola línea, tarjetas sobre una plataforma en media luna que rotan con las flechas */
+.kpn{display:none}
+@media(max-width:760px){
+ .k6.kpc{display:block!important;position:relative;height:262px;perspective:900px;overflow:hidden;margin:0 -4px 14px!important;touch-action:pan-y}
+ .k6.kpc::before{content:"";position:absolute;left:3%;right:3%;bottom:10px;height:74px;border-radius:0 0 50% 50%/0 0 100% 100%;background:linear-gradient(180deg,color-mix(in srgb,var(--line) 70%,transparent),color-mix(in srgb,var(--line) 20%,transparent));border:1px solid var(--line);border-top:0}
+ .k6.kpc>.tile{position:absolute!important;left:50%;top:8px;width:64%;margin-left:-32%;height:172px!important;min-height:0!important;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .35s;will-change:transform}
+ .k6.kpc .kpn{display:flex;position:absolute;bottom:22px;z-index:30;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);align-items:center;justify-content:center;font-size:22px;line-height:1;cursor:pointer;padding:0}
+ .k6.kpc .kpn.l{left:calc(50% - 74px)}.k6.kpc .kpn.r{right:calc(50% - 74px)}
+ .k6.kpc .kpd{position:absolute;bottom:36px;left:0;right:0;text-align:center;font-size:12px;color:var(--mut);z-index:20;pointer-events:none}
+}
+@media(prefers-reduced-motion:reduce){.k6.kpc>.tile{transition:none}}
+</style>
 <style id="cl-login-css">
 /* inicio de sesión · modelo Centro de Aplicaciones, fondo logístico */
 html.cl-need body>*:not(#cl-login){visibility:hidden}
@@ -2966,6 +2987,31 @@ window.clCopyContainer=async function(btn,value){
     var old=btn.textContent;btn.textContent='✓';btn.title='Contenedor copiado';setTimeout(function(){btn.textContent=old;btn.title='Copiar número de contenedor'},1100);
   }catch(e){window.prompt('Copia el número de contenedor:',text)}
 };
+</script>
+<script id="kpi-carrusel">
+(function(){
+ var mq=window.matchMedia('(max-width:760px)'),act=0;
+ function place(g){var T=[].slice.call(g.querySelectorAll(':scope>.tile')),n=T.length;if(!n)return;if(act>=n)act=0;
+  T.forEach(function(t,i){var d=i-act;if(d>n/2)d-=n;if(d<-n/2)d+=n;var a=Math.abs(d);
+   t.style.transform='translateX('+(d*62)+'%) translateZ('+(-a*140)+'px) rotateY('+(-d*34)+'deg) scale('+(1-Math.min(a,2)*.08)+')';
+   t.style.opacity=a>1?0:(a==1?.55:1);t.style.zIndex=10-a;t.style.pointerEvents=a>1?'none':'auto';t.dataset.kd=d});
+  var c=g.querySelector('.kpd');if(c)c.textContent=(act+1)+' / '+n}
+ function go(g,k){var n=g.querySelectorAll(':scope>.tile').length;act=(act+k+n)%n;place(g)}
+ function on(g){if(g.dataset.kpc)return;g.dataset.kpc=1;g.classList.add('kpc');
+  var l=document.createElement('button'),r=document.createElement('button'),c=document.createElement('div');
+  l.className='kpn l';l.type='button';l.textContent='‹';l.setAttribute('aria-label','Anterior');r.className='kpn r';r.type='button';r.textContent='›';r.setAttribute('aria-label','Siguiente');c.className='kpd';
+  l.onclick=function(e){e.stopPropagation();go(g,-1)};r.onclick=function(e){e.stopPropagation();go(g,1)};
+  g.appendChild(l);g.appendChild(r);g.appendChild(c);
+  var x0=null;g.addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
+  g.addEventListener('touchend',function(e){if(x0==null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40)go(g,dx<0?1:-1)},{passive:true});
+  /* tocar una tarjeta lateral la trae al centro; tocar la central abre su detalle */
+  g.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('.tile');if(!t||!g.contains(t))return;var d=+t.dataset.kd;if(d){e.stopPropagation();e.preventDefault();go(g,d>0?1:-1)}},true);
+  place(g)}
+ function off(g){if(!g.dataset.kpc)return;delete g.dataset.kpc;g.classList.remove('kpc');g.querySelectorAll('.kpn,.kpd').forEach(function(e){e.remove()});g.querySelectorAll(':scope>.tile').forEach(function(t){t.style.transform=t.style.opacity=t.style.zIndex=t.style.pointerEvents='';delete t.dataset.kd})}
+ function scan(){var gs=document.querySelectorAll('#v .grid.k6');for(var i=0;i<gs.length;i++){var g=gs[i];if(!g.querySelector(':scope>.tile'))continue;mq.matches?on(g):off(g)}}
+ var v=document.getElementById('v');if(v)new MutationObserver(function(){scan()}).observe(v,{childList:true});
+ (mq.addEventListener?mq.addEventListener('change',scan):mq.addListener(scan));scan();
+})();
 </script>
 </body></html>
 
