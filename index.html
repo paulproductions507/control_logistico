@@ -2720,4 +2720,49 @@ header .sbox{max-width:560px}
  try{info()}catch(e){}
 })();
 </script>
+<script id="fv64js">
+/* v6.4 · parte 5 */
+(function(){
+ var $=function(s){return document.querySelector(s)};
+ try{['modo','naviera','almDias','incotermCont','incotermX','fLlegada','incoterm','retDias','fDevol'].forEach(function(k){if(CK.indexOf(k)<0)CK.push(k)})}catch(e){}
+ /* Cargo ready day: un solo campo (se quita «Mercancía recogida») */
+ try{var i=HIT.findIndex(function(x){return x[0]==='fRecogida'});if(i>-1)HIT.splice(i,1);HIT.forEach(function(x){if(x[0]==='crd')x[1]='Cargo ready day (CRD)'});var j=TI.findIndex(function(x){return x[0]==='crd_rec'});if(j>-1)TI.splice(j,1)}catch(e){}
+ var INC=['EXW','FCA','FAS','FOB','CFR','CIF','CPT','CIP','DAP','DPU','DDP'];
+ function cfg(){try{return JSON.parse(localStorage.getItem('ct_navdias'))||{}}catch(e){return{}}}
+ function cur(id){return S.pos.find(function(x){return x.id==id})}
+ function done(m){save();draw();if(window.okMsg)okMsg(m)}
+ window.fv64set=function(id,f,v){var p=cur(id);if(!p)return;fgOf(p).forEach(function(q){if(v===''||v==null)delete q[f];else q[f]=v});done('Guardado')};
+ /* incoterm: se hereda del contenedor a todas sus facturas; una factura puede tener uno propio (texto libre) */
+ window.fv64inc=function(id,v){var p=cur(id);if(!p)return;v=String(v||'').trim().toUpperCase();fgOf(p).forEach(function(q){if(v){q.incotermCont=v;if(!q.incotermX)q.incoterm=v}else delete q.incotermCont});done(v?'Incoterm '+v+' aplicado a las facturas del contenedor':'Incoterm del contenedor quitado')};
+ var _sp=window.lgSetP;if(typeof _sp==='function'&&!_sp._v64){window.lgSetP=function(id,f,v){if(f==='incoterm'){var p=cur(id);if(p){v=String(v||'').trim().toUpperCase();if(!v&&p.incotermCont)v=p.incotermCont;if(v&&p.incotermCont&&v!==p.incotermCont)p.incotermX=1;else delete p.incotermX}}return _sp.call(this,id,f,v)};window.lgSetP._v64=1}
+ /* días libres por naviera */
+ window.fv64nav=function(id,k,v){var p=cur(id);if(!p)return;var n=v===''?'':+v,c=cfg(),nv=p.naviera||'',f=k==='ret'?'retDias':'almDias';if(nv&&n!==''){c[nv]=c[nv]||{};c[nv][k]=n;try{localStorage.setItem('ct_navdias',JSON.stringify(c))}catch(e){}}fgOf(p).forEach(function(q){if(n==='')delete q[f];else q[f]=n});done('Días libres guardados'+(nv?' para '+nv:''))};
+ /* confirmar llegada a puerto */
+ window.fv64arr=function(id){var p=cur(id),d=($('#fv64d')||{}).value;if(!p||!d)return;fgOf(p).forEach(function(q){q.eta=d;q.ee=(q.ee||[]).filter(function(x){return x!=='eta'});q.st='En puerto';q.estC='LLEGÓ A PUERTO';q.fLlegada=d});done('Llegada a puerto confirmada: '+d)};
+ function inh(p){var g=fgOf(p),c=cfg()[p.naviera||''],n={},b='',m=0;if(!p.incotermCont)g.forEach(function(q){if(q.incoterm){n[q.incoterm]=(n[q.incoterm]||0)+1;if(n[q.incoterm]>m){m=n[q.incoterm];b=q.incoterm}}});var cont=p.incotermCont||b;g.forEach(function(q){if(cont&&!q.incoterm)q.incoterm=cont;if(q.retDias==null&&c&&c.ret!=null)q.retDias=c.ret;if(q.almDias==null&&c&&c.alm!=null)q.almDias=c.alm});return cont}
+ function dv(d){if(!d)return'—';var n=days(T,d);return d+(n<0?' · vencido hace '+(-n)+' d':' · en '+n+' d')}
+ function card(p){var id=p.id,cont=inh(p),g=fgOf(p),mo=p.modo||'Marítimo',arr=p.fLlegada||(typeof real==='function'&&real(p,'eta'))||'',rv=retVence(p),av=arr&&p.almDias!=null?add(arr,+p.almDias):'',
+  fa=p.fLlegada?'Llegada confirmada':(p.eta&&T>=p.eta?'Ya pasó la fecha estimada · confirma la llegada':(p.etd&&T>=p.etd?'En tránsito '+mo.toLowerCase():(p.etd?'Esperando salida':'Sin fecha de salida'))),
+  nvs=[];S.pos.forEach(function(q){if(q.naviera&&nvs.indexOf(q.naviera)<0)nvs.push(q.naviera)});
+  var own=g.filter(function(q){return q.incotermX}).map(function(q){return esc((q.docNum||q.id)+': '+q.incoterm)});
+  return'<div class="card" style="margin-top:14px"><h3>🚢 Transporte, incoterm y plazos del contenedor</h3><div class="pf" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr));max-width:none">'
+  +'<label>Modo de transporte<select onchange="fv64set(\''+id+'\',\'modo\',this.value)">'+['Marítimo','Terrestre','Aéreo'].map(function(x){return'<option'+(x==mo?' selected':'')+'>'+x+'</option>'}).join('')+'</select></label>'
+  +'<label>Naviera / transportista<input list="fv64nv" value="'+esc(p.naviera||'')+'" onchange="fv64set(\''+id+'\',\'naviera\',this.value.trim())"><datalist id="fv64nv">'+nvs.map(function(x){return'<option value="'+esc(x)+'">'}).join('')+'</datalist></label>'
+  +'<label>Incoterm del contenedor<input list="fv64dl" value="'+esc(cont||'')+'" placeholder="FOB, CIF… o uno propio" onchange="fv64inc(\''+id+'\',this.value)"><datalist id="fv64dl">'+INC.map(function(x){return'<option value="'+x+'">'}).join('')+'</datalist></label>'
+  +'<label>Días libres de retención<input type="number" min="0" value="'+(p.retDias==null?'':p.retDias)+'" onchange="fv64nav(\''+id+'\',\'ret\',this.value)"></label>'
+  +'<label>Días libres de almacenaje<input type="number" min="0" value="'+(p.almDias==null?'':p.almDias)+'" onchange="fv64nav(\''+id+'\',\'alm\',this.value)"></label>'
+  +'<label>Devolución del vacío<input type="date" value="'+esc(p.fDevol||'')+'" onchange="fv64set(\''+id+'\',\'fDevol\',this.value)"></label></div>'
+  +'<div style="margin:12px 0;display:flex;flex-wrap:wrap;gap:8px"><span class="tag">Fase automática: '+esc(fa)+'</span><span class="tag">Retención vence: '+(p.fDevol?'vacío devuelto '+esc(p.fDevol):dv(rv))+'</span><span class="tag">Almacenaje vence: '+dv(av)+'</span></div>'
+  +'<div class="row" style="gap:8px;align-items:end"><label style="margin:0">Fecha real de llegada<input type="date" id="fv64d" value="'+(p.fLlegada||T)+'"></label><button class="btn" onclick="fv64arr(\''+id+'\')">✔ Confirmar llegada a puerto</button></div>'
+  +'<small style="color:var(--mut);display:block;margin-top:10px">Las facturas heredan el incoterm del contenedor. Para una factura distinta, cámbialo en su fila (acepta cualquier término) y se queda como propio'+(own.length?': '+own.join(' · '):'')+'. Los días libres se recuerdan por naviera.</small></div>'}
+ if(typeof V!=='undefined'&&V.trk&&!V.trk._v64){var _t=V.trk;V.trk=function(){var h=_t.apply(this,arguments);if(typeof ttab!=='undefined'&&ttab==='Logística'&&typeof h==='string'){var p=cur(tsel);if(p){var k=h.lastIndexOf('<div class="row svb">'),c=card(p);h=k>-1?h.slice(0,k)+c+h.slice(k):h+c}}return h};V.trk._v64=1}
+ /* textos: CRD único y fase según el modo de transporte */
+ var RL=[[/TRANSITO MARÍTIMO/g,'TRÁNSITO AÉREO','TRÁNSITO TERRESTRE'],[/ZARPE DE BARCO/g,'DESPEGUE DEL AVIÓN','SALIDA DEL CAMIÓN'],[/LLEGÓ A PUERTO/g,'LLEGÓ AL AEROPUERTO','LLEGÓ A LA TERMINAL'],[/Zarpe/g,'Despegue','Salida'],[/Arribo al puerto/g,'Llegada al aeropuerto','Llegada a la terminal']];
+ function fx(r){if(!r)return;var mo='';try{var p=cur(tsel);if(p&&p.modo&&p.modo!=='Marítimo'&&ttab!=='Logística')mo=p.modo}catch(e){}
+  var ns=[];if(r.nodeType===3)ns.push(r);else if(r.nodeType===1&&!/^(SCRIPT|STYLE|TEXTAREA)$/.test(r.nodeName)){var w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT,null),n;while((n=w.nextNode())){var t=n.parentNode&&n.parentNode.nodeName;if(t!=='SCRIPT'&&t!=='STYLE')ns.push(n)}}
+  ns.forEach(function(n){var o=n.nodeValue,s=o;if(!s||s.length>400)return;if(s.trim()==='Cargo ready')s=s.replace('Cargo ready','CRD');s=s.replace(/Cargo ready \(proveedor\)|Cargo ready day \(carga lista\)/g,'Cargo ready day (CRD)');if(mo)RL.forEach(function(x){s=s.replace(x[0],mo==='Aéreo'?x[1]:x[2])});if(s!==o)n.nodeValue=s})}
+ var q=[],raf=0;new MutationObserver(function(ms){ms.forEach(function(m){[].forEach.call(m.addedNodes,function(n){q.push(n)})});if(!raf)raf=requestAnimationFrame(function(){raf=0;var a=q;q=[];try{a.forEach(function(n){if(n.isConnected!==false)fx(n)})}catch(e){}})}).observe(document.body,{childList:true,subtree:true});
+ try{fx(document.body)}catch(e){}
+})();
+</script>
 </body></html>
