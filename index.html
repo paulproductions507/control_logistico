@@ -1912,10 +1912,26 @@ function hideLogin(){const o=Q('#cl-login');if(o)o.hidden=true;document.document
 function showLogin(m){const o=Q('#cl-login');if(!o)return;o.hidden=false;o.classList.remove('cl-wait');document.documentElement.classList.add('cl-need','cl-lock');
  const e=Q('#ctl-m');if(e)e.textContent=m||'';const off=Q('#ctl-s');if(off)off.hidden=!(fbFail||navigator.onLine===false);
  setTimeout(()=>{const i=Q('#ctl-e');if(i&&!i.value)i.focus()},60)}
+/* ---------- pantalla de carga al iniciar sesión (1,5 s mínimo; espera la primera sincronización, máx. 3,5 s) ---------- */
+function clSplash(){if(Q('#cl-splash'))return;const lg=Q('.cl-mark'),d=document.createElement('div');d.id='cl-splash';
+ d.innerHTML='<div class="cs-in">'+(lg?'<img class="cs-lg" alt="" src="'+lg.src+'">':'')+'<div class="cs-t">Connection Logistics</div><div class="cs-s">Cargando datos…</div><div class="cs-b"><i></i></div></div>';
+ document.body.appendChild(d);requestAnimationFrame(()=>d.classList.add('on'));
+ const t0=Date.now(),fin=()=>{d.classList.remove('on');setTimeout(()=>d.remove(),450)},chk=()=>{const el=Date.now()-t0;if(el>=3500||(el>=1500&&(ready||fbFail)))fin();else setTimeout(chk,150)};setTimeout(chk,1500)}
+(()=>{const st=document.createElement('style');st.id='cl-splash-css';st.textContent=
+'#cl-splash{position:fixed;inset:0;z-index:600;display:flex;align-items:center;justify-content:center;background:radial-gradient(900px 500px at 80% -10%,#0a3a8a 0,transparent 60%),linear-gradient(160deg,#001858 0%,#000f38 100%);opacity:0;transition:opacity .4s ease}'+
+'#cl-splash.on{opacity:1}#cl-splash .cs-in{display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px;text-align:center}'+
+'#cl-splash .cs-lg{width:min(34vw,128px);height:auto;filter:drop-shadow(0 8px 28px rgba(0,0,0,.5));animation:csPulse 1.6s ease-in-out infinite}'+
+'#cl-splash .cs-t{color:#fff;font-size:26px;font-weight:300;letter-spacing:.3px}#cl-splash .cs-s{color:#f6d983;font-size:13px;letter-spacing:.6px}'+
+'#cl-splash .cs-b{width:170px;height:4px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}'+
+'#cl-splash .cs-b i{display:block;height:100%;width:34%;border-radius:4px;background:linear-gradient(90deg,#f6d983,#c9a227);animation:csBar 1.1s ease-in-out infinite}'+
+'@keyframes csBar{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}@keyframes csPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}'+
+'@media(prefers-reduced-motion:reduce){#cl-splash .cs-lg,#cl-splash .cs-b i{animation:none}}';
+document.head.appendChild(st)})();
 function bindLogin(){const f=Q('#cl-f');if(!f||f.dataset.on)return;f.dataset.on=1;const say=t=>{const e=Q('#ctl-m');if(e)e.textContent=t||''};
  f.onsubmit=async ev=>{ev.preventDefault();say('');if(!Au){say('Sin conexión con el servidor. Revisa tu internet.');return}const b=f.querySelector('.cl-btn');b.disabled=true;
-  try{const rm=Q('#ctl-k');try{await Au.setPersistence(auth,(!rm||rm.checked)?Au.browserLocalPersistence:Au.browserSessionPersistence)}catch(x){}
-   await Au.signInWithEmailAndPassword(auth,Q('#ctl-e').value.trim(),Q('#ctl-p').value)}
+  try{const rm=Q('#ctl-k'),want=(!rm||rm.checked)?'local':'session';
+   if(want!==(window.clPers||'local')){try{await Au.setPersistence(auth,want==='local'?Au.browserLocalPersistence:Au.browserSessionPersistence);window.clPers=want}catch(x){}}
+   await Au.signInWithEmailAndPassword(auth,Q('#ctl-e').value.trim(),Q('#ctl-p').value);clSplash()}
   catch(e){say(MSG[e.code]||('No se pudo entrar ('+(e.code||e.message)+')'))}b.disabled=false};
  Q('#ctl-s').onclick=()=>{try{sessionStorage.setItem('ct_skip','1')}catch(e){}hideLogin();upd()};
  Q('#ctl-r').onclick=async()=>{const em=Q('#ctl-e').value.trim();if(!em){say('Escribe tu correo arriba.');return}if(!Au){say('Sin conexión con el servidor.');return}
