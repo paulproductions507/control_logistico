@@ -893,9 +893,12 @@ function cxAddTo(m,k){const g=(LASTG[m]||[]).find(x=>x.k==k);if(!g)return;const 
  const r=document.querySelector('#eqs .row');if(r&&!g.nc){const q=(p.equipos||[]).find(e=>e.n==k);r.querySelector('.eqi').value=k;if(q&&q.t)r.querySelector('.eqt').value=q.t}}
 function addDoc(t){addClose();openForm();const e=document.getElementById('f_doc');if(e)e.value=t}
 function cxDateLike(v){v=String(v||'').trim();if(!v)return false;if(/\d{4}-\d{1,2}-\d{1,2}/.test(v)||/\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}/.test(v))return true;if(/\d{1,2}\s*(ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|SET|OCT|NOV|DIC)/i.test(v))return true;const n=+v;return /^\d{5}$/.test(v)&&n>40000&&n<60000}
-function cxIsCons(g){let no=false;for(const p of g.l){if(p.consolidado===true||p.tipoCarga==='consolidada')return true;if(p.consolidado===false)no=true}if(no)return false;
- return g.l.some(p=>[].concat(p.obs||[]).some(o=>{const m=/FECHA\s+CONSOLIDADOR\s*:\s*(.+)/i.exec(String(o));return !!m&&cxDateLike(m[1])}))}
-function cxBadge(g){return cxIsCons(g)?'<span class="cxb c" title="Contenedor consolidado (tiene fecha de consolidado)">CONSOLIDADO</span>':'<span class="cxb s" title="Contenedor directo desde la fábrica del proveedor">DIRECTO</span>'}
+function cxAg(p){const a=String(p.agente||'').trim();return !!a&&!/DIRECTO|NAVIERA/i.test(a)}
+function cxTipo(g){if(g.l.some(p=>p.consolidado===true||p.tipoCarga==='consolidada'))return'c';
+ if(!g.l.some(cxAg))return'd';
+ if(!g.l.some(p=>p.consolidado===false)&&g.l.length>1&&!g.l.every(p=>String(p.dep||'').trim().toUpperCase()==='LOTE'))return'c';return'a'}
+function cxIsCons(g){return cxTipo(g)==='c'}
+function cxBadge(g){const t=cxTipo(g);return t==='c'?'<span class="cxb c" title="Con agente de carga y más de una factura">CONSOLIDADO</span>':t==='a'?'<span class="cxb a" title="El agente de carga posiciona el booking (una sola factura o departamento LOTE)">CON AGENTE</span>':'<span class="cxb s" title="Directo con la naviera, sin agente de carga">DIRECTO</span>'}
 function cxConsChk(m,g){return`<label class="cxcc" onclick="event.stopPropagation()"><input type="checkbox" ${cxIsCons(g)?'checked':''} onchange="cxSetCons('${m}','${esc(g.k)}',this.checked)"> Consolidado</label>`}
 function cxSetCons(m,k,v){const g=(LASTG[m]||[]).find(x=>x.k==k);if(!g)return;g.l.forEach(p=>{p.consolidado=!!v});save();draw()}
 function cxSolo(g,nc,L,act,recView,m,z){const p=g.l[0],cs=LC.filter(c=>(L.on||new Set(LC.filter(x=>x[act?2:3]).map(x=>x[0]))).has(c[0]));
@@ -3285,6 +3288,27 @@ var _cxal=alerts;alerts=function(){const a=_cxal();try{ccByOrigin().forEach(r=>{
 #cttk.d .tid{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
 #cttk.w .tid{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
 #cttk .tf{display:flex;justify-content:space-between;padding:8px 14px;font-size:12px;color:var(--mut);border-top:1px solid var(--line);background:color-mix(in srgb,var(--ink) 4%,transparent)}
+</style>
+<style id="cx-marco">
+.cxb.a{background:#e2e8f0;color:#334155;border:1px solid #94a3b8}
+/* marco completo y redondeado alrededor de cada contenedor desplegado (encabezado + facturas) */
+#v table.vt tr.op>td{border-top-width:3px}
+#v table.vt tr.op.z0>td{border-top:3px solid #0284c7!important;box-shadow:none!important}
+#v table.vt tr.op.z1>td{border-top:3px solid #f08a24!important;box-shadow:none!important}
+#v table.vt tr.op.z0>td:first-child{border-left:3px solid #0284c7!important;border-top-left-radius:14px}
+#v table.vt tr.op.z1>td:first-child{border-left:3px solid #f08a24!important;border-top-left-radius:14px}
+#v table.vt tr.op.z0>td:last-child{border-right:3px solid #0284c7!important;border-top-right-radius:14px}
+#v table.vt tr.op.z1>td:last-child{border-right:3px solid #f08a24!important;border-top-right-radius:14px}
+#v table.vt td.nest.z0{border:3px solid #0284c7!important;border-top:0!important;border-radius:0 0 14px 14px!important}
+#v table.vt td.nest.z1{border:3px solid #f08a24!important;border-top:0!important;border-radius:0 0 14px 14px!important}
+:root[data-theme=dark] #v table.vt tr.op.z0>td{border-top:3px solid #60a5fa!important;box-shadow:none!important}
+:root[data-theme=dark] #v table.vt tr.op.z1>td{border-top:3px solid #fbbf6a!important;box-shadow:none!important}
+:root[data-theme=dark] #v table.vt tr.op.z0>td:first-child{border-left:3px solid #60a5fa!important;border-top-left-radius:14px}
+:root[data-theme=dark] #v table.vt tr.op.z1>td:first-child{border-left:3px solid #fbbf6a!important;border-top-left-radius:14px}
+:root[data-theme=dark] #v table.vt tr.op.z0>td:last-child{border-right:3px solid #60a5fa!important;border-top-right-radius:14px}
+:root[data-theme=dark] #v table.vt tr.op.z1>td:last-child{border-right:3px solid #fbbf6a!important;border-top-right-radius:14px}
+:root[data-theme=dark] #v table.vt td.nest.z0{border:3px solid #60a5fa!important;border-top:0!important;border-radius:0 0 14px 14px!important}
+:root[data-theme=dark] #v table.vt td.nest.z1{border:3px solid #fbbf6a!important;border-top:0!important;border-radius:0 0 14px 14px!important}
 </style>
 <div id="addm" onclick="if(event.target===this)addClose()"><div class="ac" role="dialog" aria-label="Agregar">
  <h3>¿Qué quieres agregar?</h3><p>Elige qué vas a registrar.</p>
