@@ -3088,11 +3088,13 @@ html.cl-lock,html.cl-lock body{overflow:hidden}
 .clst{font-size:12.5px}.clx{padding:5px 9px;display:inline-flex;align-items:center}
 .tw.cxon,.tw.cxoff{max-height:calc(100vh - 270px);overflow:auto!important}
 .tw .vt>tbody>tr:first-child>th{position:sticky;top:0;z-index:4}
-table.vt.flat td{padding:10px 9px;font-size:14px;white-space:nowrap}
-table.vt.flat tr.cs td:first-child{border-left:5px solid var(--cc)}
-table.vt.flat tr.cs{background:color-mix(in srgb,var(--cc) 11%,var(--card))}
-table.vt.flat tr.cs.top td{border-top:2px solid color-mix(in srgb,var(--cc) 45%,var(--line))}
-table.vt.flat tr.cs:hover{background:color-mix(in srgb,var(--cc) 20%,var(--card))}
+table.vt.flat td{padding:7px 9px;font-size:13.5px;white-space:nowrap;vertical-align:middle}
+table.vt.flat tr.cs td:first-child{border-left:4px solid var(--acc)}
+table.vt.flat tr.cs.a{background:color-mix(in srgb,var(--acc) 9%,var(--card))}
+table.vt.flat tr.cs.b{background:var(--card)}
+table.vt.flat tr.cs.top td{border-top:2px solid color-mix(in srgb,var(--acc) 40%,var(--line))}
+table.vt.flat tr.cs:hover{background:color-mix(in srgb,var(--acc) 16%,var(--card))}
+table.vt.flat .tdoc{display:inline-block;padding:2px 9px;border-radius:12px;font-size:11.5px;font-weight:700;background:color-mix(in srgb,var(--mut) 18%,var(--card));color:var(--ink)}
 table.vt.flat td.ct{font-variant-numeric:tabular-nums;text-align:right}
 #clcp{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(10px);background:#166534;color:#fff;padding:11px 20px;border-radius:22px;font-weight:700;z-index:400;opacity:0;pointer-events:none;transition:.2s;box-shadow:0 10px 26px #0005}
 #clcp.on{opacity:1;transform:translateX(-50%)}
@@ -3109,26 +3111,27 @@ table.vt.flat td.ct{font-variant-numeric:tabular-nums;text-align:right}
  function rutaTxt(p){try{var r=routeEnds(p);return(r[0]||'—')+' → '+(r[1]||'—')}catch(e){return p.route||'—'}}
  function plain(h){var d=document.createElement('div');d.innerHTML=h;return d.textContent.trim()}
  var _p=lvCont;
+ function tdoc(p){return'<span class="tdoc">'+esc(p.tipoDoc||'Factura')+'</span>'}
  lvCont=function(m){var html=_p(m);if(mode()!=='tabla')return html;
   var L=lst[m],G=LASTG[m]||[],recView=m=='rec'||(m=='ship'&&L.estadoVista=='recibido'),P=G.slice((L.p-1)*PP(L),L.p*PP(L));
   var a=html.indexOf('<div class="tw '),b=html.indexOf('\n <div class="row" style="justify-content:space-between;margin:12px 0 0">');if(a<0||b<0)return html;
-  var H=recView?[['cont','Contenedor'],['route','Ruta'],['naviera','Naviera'],['fRec','Recibido'],['recEn','En'],['','Documento'],['','Proveedor'],['','OC'],['','Bultos'],['','FOB'],['','Acciones']]
-   :[['cont','Contenedor'],['route','Ruta'],['naviera','Naviera'],['etd','ETD'],['eta','ETA'],['dias','Días'],['fase','Fase'],['retr','Retraso'],['ret','Retención'],['','Documento'],['','Proveedor'],['','OC'],['','Bultos'],['','FOB'],['','Acciones']];
+  var H=recView?[['cont','Contenedor'],['tipoDoc','Documento'],['docNum','N.º documento'],['prov','Proveedor'],['dep','Depto.'],['fob','FOB'],['bultos','Bultos'],['ocErp','Orden de compra'],['route','Ruta'],['naviera','Naviera'],['fRec','Recibido'],['recEn','En'],['','']]
+   :[['cont','Contenedor'],['tipoDoc','Documento'],['docNum','N.º documento'],['prov','Proveedor'],['dep','Depto.'],['fob','FOB'],['bultos','Bultos'],['ocErp','Orden de compra'],['route','Ruta'],['naviera','Naviera'],['etd','ETD'],['eta','ETA'],['dias','Días'],['fase','Fase'],['retr','Retraso'],['ret','Retención'],['','']];
   var th=H.map(function(c){return'<th'+(c[0]?' onclick="gsort(\''+m+'\',\''+c[0]+'\')"':'')+'>'+c[1]+(c[0]&&L.gk==c[0]?(L.gd>0?' ▲':' ▼'):'')+'</th>'}).join('');
-  var rows=P.map(function(g,j){var col=CC[j%CC.length];
+  var rows=P.map(function(g,j){
    return g.l.map(function(p,i){
     var c0='<td>'+(g.nc?'<span class="cxb w">EN COORDINACIÓN</span>':'<span class="cl-cont-copy"><button type="button" class="cl-copy-btn" title="Copiar número de contenedor" aria-label="Copiar contenedor" onclick="event.stopPropagation();clCopyContainer(this,\''+esc(g.k)+'\')"></button><b>'+esc(g.k)+'</b></span>')+(i==0?cxBadge(g):'')+'</td>';
-    var cells=recView?[c0,'<td>'+rutaTxt(p)+'</td>','<td>'+esc(p.naviera||'—')+'</td>','<td>'+esc(p.fRec||'—')+'</td>','<td>'+esc(p.recEn||'—')+'</td>']
-     :[c0,'<td>'+rutaTxt(p)+'</td>','<td>'+esc(p.naviera||'—')+'</td>','<td>'+dv('etd')(p)+'</td>','<td>'+dv('eta')(p)+'</td>','<td>'+((p.ee||[]).includes('nd')?'—':dTo(p))+'</td>','<td>'+faseTag(p)+'</td>','<td>'+retTag(p)+'</td>','<td>'+(retVence(p)||'—')+'</td>'];
-    cells.push('<td>'+docTag(p)+' <small>'+esc(p.docNum||'—')+'</small></td>','<td>'+esc(p.prov||'—')+'</td>','<td>'+esc(p.ocErp||'—')+'</td>','<td class="ct">'+bultosN(p).toLocaleString('en-US')+'</td>','<td class="ct">'+fmt(p.value||0)+'</td>',
-     '<td><button class="ab b" onclick="event.stopPropagation();trk(\''+p.id+'\')">Ver ruta</button>'+(CXE?'<button class="ab r" title="Eliminar" onclick="event.stopPropagation();del(\''+p.id+'\')">✕</button>':'')+'</td>');
-    return'<tr class="cs'+(i==0?' top':'')+'" style="--cc:'+col+'">'+cells.join('')+'</tr>'}).join('')}).join('')||'<tr><td colspan="'+H.length+'">'+(clLocCard(L.q)||'Sin resultados.')+'</td></tr>';
+    var cells=[c0,'<td>'+tdoc(p)+'</td>','<td><b>'+esc(p.docNum||'—')+'</b></td>','<td>'+esc(p.prov||'—')+'</td>','<td>'+esc(p.dep||'—')+'</td>','<td class="ct">'+fmt(p.value||0)+'</td>','<td class="ct">'+bultosN(p).toLocaleString('en-US')+'</td>','<td>'+esc(p.ocErp||'—')+'</td>','<td>'+rutaTxt(p)+'</td>','<td>'+esc(p.naviera||'—')+'</td>'];
+    if(recView)cells.push('<td>'+esc(p.fRec||'—')+'</td>','<td>'+esc(p.recEn||'—')+'</td>');
+    else cells.push('<td>'+dv('etd')(p)+'</td>','<td>'+dv('eta')(p)+'</td>','<td>'+((p.ee||[]).includes('nd')?'—':dTo(p))+'</td>','<td>'+faseTag(p)+'</td>','<td>'+retTag(p)+'</td>','<td>'+(retVence(p)||'—')+'</td>');
+    cells.push('<td><button class="ab b" onclick="event.stopPropagation();trk(\''+p.id+'\')">Ver ruta</button>'+(CXE?'<button class="ab r" title="Eliminar" onclick="event.stopPropagation();del(\''+p.id+'\')">✕</button>':'')+'</td>');
+    return'<tr class="cs '+(j%2?'b':'a')+(i==0?' top':'')+'">'+cells.join('')+'</tr>'}).join('')}).join('')||'<tr><td colspan="'+H.length+'">'+(clLocCard(L.q)||'Sin resultados.')+'</td></tr>';
   return html.slice(0,a)+'<div class="tw cxoff"><table class="vt flat"><tr>'+th+'</tr>'+rows+'</table></div>'+html.slice(b)};
  function dataRows(m){var L=lst[m],recView=m=='rec'||(m=='ship'&&L.estadoVista=='recibido'),G=LASTG[m]||[],out=[];
-  var head=recView?['Contenedor','Ruta','Naviera','Recibido','En','Documento','N.º documento','Proveedor','OC','Bultos','FOB']:['Contenedor','Ruta','Naviera','ETD','ETA','Fase','Documento','N.º documento','Proveedor','OC','Bultos','FOB'];
-  G.forEach(function(g,gi){g.l.forEach(function(p){var base=[g.nc?'Sin contenedor':g.k,rutaTxt(p),p.naviera||''];
-   var mid=recView?[p.fRec||'',p.recEn||'']:[p.etd||'',p.eta||'',p.estC||plain(faseTag(p))];
-   out.push({g:gi,v:base.concat(mid,[p.tipoDoc||'',p.docNum||'',p.prov||'',p.ocErp||'',bultosN(p),+p.value||0])})})});
+  var head=['Contenedor','Documento','N.º documento','Proveedor','Depto.','FOB','Bultos','Orden de compra','Ruta','Naviera'].concat(recView?['Recibido','En']:['ETD','ETA','Fase']);
+  G.forEach(function(g,gi){g.l.forEach(function(p){
+   var tail=recView?[p.fRec||'',p.recEn||'']:[p.etd||'',p.eta||'',p.estC||plain(faseTag(p))];
+   out.push({g:gi,v:[g.nc?'Sin contenedor':g.k,p.tipoDoc||'Factura',p.docNum||'',p.prov||'',p.dep||'',+p.value||0,bultosN(p),p.ocErp||'',rutaTxt(p),p.naviera||''].concat(tail)})})});
   return{head:head,rows:out,rec:recView}}
  function dl2(name,txt,type){var b=new Blob([txt],{type:type}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}
  window.clExport=function(m){var o=document.getElementById('clxm');if(o)o.remove();o=document.createElement('div');o.id='clxm';
@@ -3136,7 +3139,7 @@ table.vt.flat td.ct{font-variant-numeric:tabular-nums;text-align:right}
   document.body.appendChild(o);o.onclick=function(e){if(e.target===o)o.remove()};
   document.getElementById('clx0').onclick=function(){o.remove()};
   document.getElementById('clx2').onclick=function(){var d=dataRows(m);dl2('embarques_'+T+'.csv','\ufeff'+[d.head].concat(d.rows.map(function(r){return r.v})).map(function(r){return r.map(function(c){return'"'+String(c).replace(/"/g,'""')+'"'}).join(',')}).join('\n'),'text/csv;charset=utf-8');o.remove()};
-  document.getElementById('clx1').onclick=function(){var d=dataRows(m),n=d.head.length,money=n-1,qty=n-2;
+  document.getElementById('clx1').onclick=function(){var d=dataRows(m),n=d.head.length,money=5,qty=6;
    var soft=['#E8F0FE','#E6F4EA','#FEF3E0','#F3E8FD','#E0F5F3','#FDE8EC','#E1F1FB','#EEF6DD'];
    var h='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><style>td,th{font-family:Calibri,Arial;font-size:11pt;border:.5pt solid #B8C4DC;padding:4px 8px;white-space:nowrap}th{background:#1D4189;color:#fff;font-weight:bold;text-align:center}.t{font-size:16pt;font-weight:bold;color:#1D4189;border:none}.s{color:#555;border:none}.n{mso-number-format:"#,##0"}.m{mso-number-format:"\\$#,##0.00"}</style></head><body><table>';
    h+='<tr><td class="t" colspan="'+n+'">Connection Logistics · '+(d.rec?'Contenedores recibidos':'Embarques en seguimiento')+'</td></tr><tr><td class="s" colspan="'+n+'">Grupo Primavera Holding, S.A. · Departamento de Tráfico · '+T+'</td></tr><tr>'+d.head.map(function(x){return'<th>'+esc(x)+'</th>'}).join('')+'</tr>';
