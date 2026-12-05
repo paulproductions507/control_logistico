@@ -894,7 +894,9 @@ function cxAddTo(m,k){const g=(LASTG[m]||[]).find(x=>x.k==k);if(!g)return;const 
 function addDoc(t){addClose();openForm();const e=document.getElementById('f_doc');if(e)e.value=t}
 function cxDateLike(v){v=String(v||'').trim();if(!v)return false;if(/\d{4}-\d{1,2}-\d{1,2}/.test(v)||/\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}/.test(v))return true;if(/\d{1,2}\s*(ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|SET|OCT|NOV|DIC)/i.test(v))return true;const n=+v;return /^\d{5}$/.test(v)&&n>40000&&n<60000}
 function cxAg(p){const a=String(p.agente||'').trim();return !!a&&!/DIRECTO|NAVIERA/i.test(a)}
+function cxFechaCons(p){return [].concat(p.obs||[]).some(o=>{const m=/FECHA\s+CONSOLIDADOR\s*:\s*(.+)/i.exec(String(o));return !!m&&cxDateLike(m[1])})}
 function cxTipo(g){if(g.l.some(p=>p.consolidado===true||p.tipoCarga==='consolidada'))return'c';
+ if(!g.l.some(p=>p.consolidado===false)&&g.l.some(cxFechaCons))return'c';
  if(!g.l.some(cxAg))return'd';
  if(!g.l.some(p=>p.consolidado===false)&&g.l.length>1&&!g.l.every(p=>String(p.dep||'').trim().toUpperCase()==='LOTE'))return'c';return'a'}
 function cxIsCons(g){return cxTipo(g)==='c'}
@@ -3225,6 +3227,25 @@ saveForm=function(){if(!CXTIPO){_cxsf();return}const g=i=>{const e=document.getE
  _cxsf();
  if(S.pos.length>n){const p=S.pos[S.pos.length-1];p.tipoCarga=CXTIPO;p.directo=dir;if(D.pais)p.pais=D.pais;if(D.cb!=null)p.cbm=+D.cb.toFixed(3);if(D.pe!=null)p.peso=+D.pe.toFixed(1);if(pl!=null)p.palets=pl;if(bu!=null)p.bultos=bu;
   if(dir){if(D.bk)p.booking=D.bk}else{p.equipos=[];if(D.consol)p.consol=D.consol;if(D.wr)p.wr=D.wr;if(D.pick){p.pickup=true;if(pkm!=null)p.pickupMonto=pkm}}save();draw()}};
+
+/* ---------- Configuración: secciones alineadas ---------- */
+function cfgPolish(){const k=document.querySelector('#tccfg .card');if(!k||k.dataset.pol)return;k.dataset.pol='1';k.style.width='';k.classList.add('cfg2');
+ const mk=(ic,t,sub)=>{const s=document.createElement('section');s.className='cfs';s.innerHTML='<header><i></i><div><h4></h4><small></small></div></header><div class="cfb"></div>';s.querySelector('i').textContent=ic;s.querySelector('h4').textContent=t;const sm=s.querySelector('small');if(sub)sm.textContent=sub;else sm.remove();return s};
+ const kids=[...k.children],mh=kids.shift(),out=[mh];
+ const box=(el,ic,t,sub,own)=>{if(!el)return;const s=mk(ic,t,sub),b=s.querySelector('.cfb');if(own){const h=el.querySelector(':scope>h4');if(h)h.remove()}el.querySelectorAll('hr.nshr').forEach(x=>x.remove());[...el.childNodes].forEach(n=>{if(n.nodeType===1||(n.textContent||'').trim())b.appendChild(n)});out.push(s)};
+ const pst=k.querySelector('#cx-pst');if(pst){const l=pst.querySelector('.cbl');if(l)l.remove();box(pst,'🎨','Apariencia','Estilo del Panel general',false)}
+ box(k.querySelector('#nsbox'),'🧾','Puente NetSuite','Órdenes de compra',true);
+ const ns=k.querySelector('.nsbm');
+ box(k.querySelector('#tkbox'),'🔔','Notificaciones flotantes','Resumen de alertas en pantalla',true);
+ box(k.querySelector('#stbox'),'📱','Estabilidad en iPhone / iPad','Para equipos con poca memoria',true);
+ const rest=kids.filter(n=>!n.id||!['cx-pst','nsbox','tkbox','stbox'].includes(n.id));let cur=null;const IC={'Datos':'📊','Tramitadores':'🤝','Mapa sin conexión':'🗺️'};
+ rest.forEach(n=>{if(n.nodeType!==1)return;if(n.classList.contains('cbl')){const t=n.textContent.trim();cur=mk(IC[t]||'⚙',t,'');out.push(cur);n.remove();return}if(cur)cur.querySelector('.cfb').appendChild(n)});
+ const rw=k.querySelector('#tkmin');if(rw&&rw.parentElement){rw.parentElement.className='cfrow';rw.parentElement.removeAttribute('style')}
+ k.querySelectorAll('.cfs [style]').forEach(e=>{if(e.matches('input[type=file]'))return;e.style.margin='';e.style.padding=e.matches('.btn')?'':e.style.padding;e.style.border='';e.style.borderRadius=''});
+ k.querySelectorAll('.nsbm').forEach(e=>e.removeAttribute('style'));
+ k.querySelectorAll('.nsbm>br').forEach(e=>e.remove());
+ k.textContent='';out.forEach(e=>k.appendChild(e))}
+var _cfp=tcCfg;tcCfg=function(){const r=_cfp.apply(this,arguments);try{cfgPolish()}catch(e){}return r};
 /* alerta de cubicaje por origen */
 var _cxal=alerts;alerts=function(){const a=_cxal();try{ccByOrigin().forEach(r=>{const lv=ccLvl(r.cbm);if(lv)a.push({t:'w',m:`Origen ${r.o}: ${r.l.length} carga(s) acumulan ${r.cbm.toFixed(1)} m³. Ya se puede ir armando un contenedor de ${lv}.`})})}catch(e){}return a.sort((x,y)=>'dwi'.indexOf(x.t)-'dwi'.indexOf(y.t))};
 </script>
@@ -3309,6 +3330,39 @@ var _cxal=alerts;alerts=function(){const a=_cxal();try{ccByOrigin().forEach(r=>{
 :root[data-theme=dark] #v table.vt tr.op.z1>td:last-child{border-right:3px solid #fbbf6a!important;border-top-right-radius:14px}
 :root[data-theme=dark] #v table.vt td.nest.z0{border:3px solid #60a5fa!important;border-top:0!important;border-radius:0 0 14px 14px!important}
 :root[data-theme=dark] #v table.vt td.nest.z1{border:3px solid #fbbf6a!important;border-top:0!important;border-radius:0 0 14px 14px!important}
+</style>
+<style id="cfg2-css">
+#tccfg .card.cfg2{max-width:620px;width:calc(100% - 24px);padding:0 16px 8px;max-height:92vh;overflow:auto}
+.cfg2 .mh{position:sticky;top:0;z-index:3;background:var(--card);margin:0 -16px 12px;padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.cfg2 .mh h3{margin:0;font-size:18px}
+.cfg2 .mh .btn{width:auto;min-width:42px;flex:none}
+.cfg2 .mh h3{white-space:nowrap}
+.cfg2 .cfs{border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--ink) 3%,var(--card));margin:0 0 14px;overflow:hidden}
+.cfg2 .cfs>header{display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--acc) 7%,var(--card))}
+.cfg2 .cfs>header i{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:color-mix(in srgb,var(--acc) 16%,transparent);font-style:normal;font-size:18px;flex:none}
+.cfg2 .cfs h4{margin:0;font-size:15px;font-weight:800;color:var(--ink);line-height:1.2}
+.cfg2 .cfs>header small{display:block;margin-top:2px;color:var(--mut);font-size:12px}
+.cfg2 .cfb{padding:14px;display:flex;flex-direction:column;gap:12px}
+.cfg2 .cfb p,.cfg2 .cfb small{margin:0!important;color:var(--mut);font-size:12.5px;line-height:1.5}
+.cfg2 .tcb{display:grid;grid-template-columns:1fr;gap:8px;margin:0!important}
+@media(min-width:560px){.cfg2 .tcb{grid-template-columns:1fr 1fr}}
+.cfg2 .btn{box-sizing:border-box;width:100%;min-height:42px;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 14px;border-radius:10px;font-size:14px;margin:0}
+.cfg2 .tcck{display:flex;gap:10px;align-items:flex-start;line-height:1.4;font-size:14px;cursor:pointer;margin:0;color:var(--ink)}
+.cfg2 .tcck input{width:20px;height:20px;flex:none;margin:0}
+.cfg2 select,.cfg2 input[type=text],.cfg2 input:not([type]),.cfg2 .cbi{box-sizing:border-box;height:42px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 12px;font-size:14px}
+.cfg2 #cx-pst select{width:100%}
+.cfg2 .cfrow{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
+.cfg2 .nsurl,.cfg2 .row{display:flex;gap:8px;margin:0!important}
+.cfg2 .nsurl input,.cfg2 .row input{flex:1;min-width:0;width:auto}
+.cfg2 .nsurl .btn,.cfg2 .row .btn{width:auto;flex:none}
+.cfg2 .nsbm{display:flex;flex-direction:column;gap:8px;margin:0!important;padding:14px!important;border:1px dashed color-mix(in srgb,var(--acc) 50%,var(--line))!important;border-radius:12px!important;background:var(--card)}
+.cfg2 .nsbm b{font-size:14px;display:block}.cfg2 .nsbm small{display:block;margin:0!important}
+.cfg2 .cbc{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+.cfg2 .as{display:inline-flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-radius:999px;background:color-mix(in srgb,var(--acc) 12%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 30%,var(--line));font-weight:700;font-size:13px;color:var(--ink)}
+.cfg2 .as b{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad);font-size:12px;cursor:pointer}
+.cfg2 .tcpb{height:8px;border-radius:6px;overflow:hidden;background:color-mix(in srgb,var(--ink) 12%,transparent);margin:0}
+.cfg2 .tcpb i{display:block;height:100%;background:var(--acc)}
+.cfg2 .cfs hr{display:none}
 </style>
 <div id="addm" onclick="if(event.target===this)addClose()"><div class="ac" role="dialog" aria-label="Agregar">
  <h3>¿Qué quieres agregar?</h3><p>Elige qué vas a registrar.</p>
