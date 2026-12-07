@@ -3135,7 +3135,7 @@ table.vt.flat tr.arm td{cursor:copy}table.vt.flat tr.arm{outline:2px solid #22c5
  function tdoc(p){return'<span class="tdoc">'+esc(p.tipoDoc||'Factura')+'</span>'}
  function rparts(p){var o=String(p.origen||''),i=o.indexOf(' - '),pais=(i>=0?o.slice(0,i):o).trim(),zona=i>=0?o.slice(i+3).trim():'',e=routeEnds(p);return{pais:pais||'—',ciudad:zona||e[0]||'—',pori:e[0]||'—',pdes:e[1]||'—'}}
  var COLS={
-  ver:{l:'',k:'',r:function(p){return'<button class="ab b" onclick="event.stopPropagation();trk(\''+p.id+'\')">Ver ruta</button>'+(CXE?'<button class="ab r" title="Eliminar" onclick="event.stopPropagation();del(\''+p.id+'\')">✕</button>':'')}},
+  ver:{l:'Ruta',k:'',r:function(p){return'<button class="ab b" title="Ver la ruta en el mapa" onclick="event.stopPropagation();trk(\''+p.id+'\')">Abrir</button>'+(CXE?'<button class="ab r" title="Eliminar" onclick="event.stopPropagation();del(\''+p.id+'\')">✕</button>':'')}},
   dep:{l:'Depto.',k:'dep',r:function(p){return esc(p.dep||'—')}},
   tipoDoc:{l:'Documento',k:'tipoDoc',r:tdoc},
   docNum:{l:'N.º documento',k:'docNum',r:function(p){return'<b>'+esc(p.docNum||'—')+'</b>'}},
@@ -3748,6 +3748,73 @@ function panel(){const c=cfg(),w=win(),bs=cbList().filter(x=>x.active!==false&&x
   <div style="max-height:360px;overflow:auto"><table style="width:100%;font-size:12.5px"><tr><th align="left">Dep.</th><th align="left">Factura</th><th align="left">Proveedor</th><th align="left">Archivo estándar</th><th></th></tr>${act.map(p=>`<tr><td>${esc(p.dep||'')}</td><td>${esc(p.docNum||p.id)}</td><td>${esc(p.prov||'')}</td><td style="font-size:11px;color:var(--mut)">${esc(rsDocName(p))}</td><td style="white-space:nowrap">${ds[p.id]?'✔ ':''}<button class="btn g" onclick="rsPick('${esc(p.id)}')">Subir PDF</button></td></tr>`).join('')||'<tr><td colspan="5" style="color:var(--mut)">Sin facturas en curso.</td></tr>'}</table></div></div>`}
 const o=V.cmp;V.cmp=function(){return o.apply(this,arguments)+panel()};
 window.rsBuild=build;
+})();
+</script>
+<style id="cl-v7-css">
+/* v7 · login compacto: imagen al centro, nombre a la derecha, degradados que unen */
+@media(min-width:861px){
+ #cl-login .cl-brand{--bh:clamp(210px,28vh,290px)!important;height:var(--bh)!important;padding:16px 40px 0!important}
+ #cl-login .cl-ban-w{left:50%!important;transform:translateX(-50%);width:calc(var(--bh)*.9624)!important;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%)!important;mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%)!important}
+ #cl-login .cl-brand>div:not(.cl-logo):not(.cl-fill):not(.cl-fx):not(.cl-ban-w){left:calc(50% + var(--bh)*.48 + 18px)!important;right:32px!important;top:50%;transform:translateY(-50%)!important}
+ #cl-login .cl-brand h1{font-size:clamp(22px,2.3vw,34px)!important;line-height:1.1;margin:0 0 6px!important}
+ #cl-login .cl-brand p{font-size:13px;max-width:none;margin:0 0 8px}
+ #cl-login .cl-modes{display:none!important}
+ #cl-login .cl-net{display:block!important;width:100%!important;opacity:.9}
+ #cl-login .cl-fill{background:radial-gradient(ellipse at 50% 55%,rgba(90,170,255,.55) 0,transparent 48%),radial-gradient(ellipse at 6% 0,rgba(246,217,131,.20) 0,transparent 42%),linear-gradient(90deg,#001858 0%,#0a3796 30%,#0b4aa8 50%,#0a3796 72%,#001858 100%)!important}
+ #cl-login .cl-brand::after{display:block!important;content:"";position:absolute;left:0;right:0;bottom:0;height:3px;z-index:6;background:linear-gradient(90deg,transparent,#f6d983,#7cc4ff,transparent)}
+ #cl-login .cl-brand>small{display:none}
+}
+@media(max-width:860px){#cl-login .cl-ban-w{aspect-ratio:auto!important;height:170px}}
+.fd .fdc .cart,.cart-pill{background:#f6d98333;color:#b45309;font-weight:800;border-radius:999px;padding:1px 9px}
+.cart-pill{display:inline-block;margin:8px 0 0;font-size:15px;background:#ffffff26;color:#fff}
+.nts.dlx .dlt{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-left:6px;vertical-align:middle}
+.dlt button{border:0;background:transparent;color:var(--mut);font:700 11px inherit;padding:3px 9px;cursor:pointer}
+.dlt button.on{background:var(--acc);color:#fff}
+.dlh{display:block;font-size:11.5px;color:var(--mut);margin-top:3px;font-weight:600}
+.nb.go{background:#f59e0b;color:#111;font-weight:800}
+.flash{animation:flsh 1.6s ease 2}@keyframes flsh{50%{box-shadow:0 0 0 4px #f59e0b99}}
+</style>
+<script id="cl-v7-js">
+(function(){
+ const $$=(s,r)=>[].slice.call((r||document).querySelectorAll(s));
+ const num=v=>{const n=parseFloat(String(v==null?'':v).replace(/[^\d.]/g,''));return isNaN(n)?0:n};
+ const byId=id=>{try{return S.pos.find(x=>x.id==id)}catch(e){return null}};
+ const G=p=>{try{return fgOf(p)}catch(e){}try{const k=contNums(p)[0];if(k)return S.pos.filter(q=>contNums(q)[0]==k)}catch(e){}return[p]};
+ const cart=p=>G(p).reduce((s,q)=>s+num(q.bultos),0);
+ const fN=n=>n.toLocaleString('en-US');
+ const D=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/864e5);
+ const A=(d,n)=>{const x=new Date(Date.parse(d+'T00:00:00Z'));x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+ const arr=p=>p.fLlegada||p.eta||'';
+ try{['retFecha','almFecha','diasModo','reten'].forEach(k=>{if(CK.indexOf(k)<0)CK.push(k)})}catch(e){}
+ const pOf=a=>{const m=/^\s*([A-Z]{2,4}-[\w-]+)/.exec(String(a&&a.m||'').replace(/<[^>]*>/g,''));return m?byId(m[1]):null};
+
+ /* 1 · cartones en la tarjeta de alerta */
+ function cards(){$$('.fd[onclick^="alOpen("]').forEach(c=>{if(c.dataset.ct)return;const i=+/alOpen\((\d+)\)/.exec(c.getAttribute('onclick'))[1],p=pOf((window.ALS||[])[i]);c.dataset.ct=1;if(!p)return;const n=cart(p);if(!n)return;const r=c.querySelector('.fdc');const s='<span class="cart">📦 '+fN(n)+' cartones</span>';if(r)r.insertAdjacentHTML('afterbegin',s);else{const pp=c.querySelector('.fdb p');if(pp)pp.insertAdjacentHTML('afterend','<div class="fdc">'+s+'</div>')}})}
+
+ /* 2 · cartones grandes en el modal azul + botón puente a fechas */
+ function modal(){const o=document.getElementById('ntm');if(!o||o.dataset.v7)return;const sp=window.NTSP;if(!sp||!sp.p)return;o.dataset.v7=1;const p=sp.p,n=cart(p);
+  const t=o.querySelector('.th .ti');if(t&&n)t.insertAdjacentHTML('afterend','<span class="cart-pill">📦 '+fN(n)+' cartones</span>');
+  const ic=o.querySelector('.ic');if(ic&&n)ic.insertAdjacentHTML('afterbegin','<div class="ib w2"><small>CARTONES (BULTOS)</small><b style="font-size:30px">'+fN(n)+'</b></div>');
+  const f=o.querySelector('.ntf .nb.p');const pend=/puerto/i.test(o.textContent)&&(!p.fLlegada||p.retDias==null&&!p.retFecha||p.almDias==null&&!p.almFecha);
+  if(f)f.insertAdjacentHTML('beforebegin','<button class="nb go" onclick="ntClose();clFechas(\''+p.id+'\')">📅 '+(pend?'Registrar fechas':'Ver fechas')+'</button>')}
+ window.clFechas=function(id){tsel=id;ttab='Logística';go('trk');let k=0;const t=setInterval(()=>{const h=$$('#v h3').find(x=>/Transporte, incoterm/.test(x.textContent));if(h||++k>20){clearInterval(t);if(h){const c=h.closest('.card')||h;c.scrollIntoView({behavior:'smooth',block:'start'});c.classList.add('flash')}}},120)};
+
+ /* 3 · días libres: fecha (por defecto) o días */
+ function dlBox(p,key,title){const fk=key+'Fecha',dk=key+'Dias',a=arr(p),m=p.diasModo||'fecha',d=p[dk]!=null&&p[dk]!==''?+p[dk]:(p[fk]&&a?D(a,p[fk]):''),f=p[fk]||(a&&d!==''?A(a,d):'');
+  const sw='<span class="dlt"><button type="button" class="'+(m=='fecha'?'on':'')+'" onclick="dlMode(\''+p.id+'\',\'fecha\')">Fecha</button><button type="button" class="'+(m=='dias'?'on':'')+'" onclick="dlMode(\''+p.id+'\',\'dias\')">Días</button></span>';
+  const inp=m=='fecha'?'<input type="date" value="'+f+'" onchange="dlSet(\''+p.id+'\',\''+key+'\',this.value)">':'<input type="number" min="0" value="'+d+'" onchange="dlSet(\''+p.id+'\',\''+key+'\',this.value)">';
+  const h=m=='fecha'?(d!==''?'= '+d+' días desde la llegada':(a?'':'Los días se calculan al tener fecha de llegada')):(f?'Vence el '+f:'');
+  return'<label class="dlx" data-dl="'+key+'">'+title+sw+inp+'<span class="dlh">'+h+'</span></label>'}
+ function dias(){const p=byId(tsel);if(!p)return;$$('#v .pf label').forEach(l=>{if(l.dataset.dl)return;const t=l.firstChild&&l.firstChild.nodeValue||'';if(/^Días libres de retención/.test(t))l.outerHTML=dlBox(p,'ret','Días libres de retención');else if(/^Días libres de almacenaje/.test(t))l.outerHTML=dlBox(p,'alm','Días libres de almacenaje')})}
+ window.dlMode=function(id,m){const p=byId(id);if(!p)return;G(p).forEach(q=>q.diasModo=m);save();draw()};
+ window.dlSet=function(id,key,v){const p=byId(id);if(!p)return;const m=p.diasModo||'fecha',a=arr(p),fk=key+'Fecha',dk=key+'Dias';
+  G(p).forEach(q=>{if(v===''){delete q[fk];delete q[dk];if(key=='ret')delete q.reten;return}
+   if(m=='fecha'){q[fk]=v;if(a)q[dk]=Math.max(0,D(a,v));if(key=='ret')q.reten=v}else{q[dk]=+v;delete q[fk];if(key=='ret')delete q.reten}});save();draw();if(window.okMsg)okMsg('Guardado')};
+ /* al confirmar la llegada real, recalcula los días desde las fechas guardadas */
+ if(window.fv64arr&&!window.fv64arr._v7){const o=window.fv64arr;window.fv64arr=function(id){const p=byId(id),e=document.getElementById('fv64d'),d=e&&e.value;if(p&&d)G(p).forEach(q=>{if(q.retFecha)q.retDias=Math.max(0,D(d,q.retFecha));if(q.almFecha)q.almDias=Math.max(0,D(d,q.almFecha))});return o.apply(this,arguments)};window.fv64arr._v7=1}
+
+ let raf=0;new MutationObserver(()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;try{cards();modal();dias()}catch(e){}})}).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 </body></html>
