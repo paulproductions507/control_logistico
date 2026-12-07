@@ -442,13 +442,14 @@ function seed(){let r=7;const rnd=()=>(r=(r*9301+49297)%233280)/233280,quotes=[]
  p.hist=ph=='Factura'&&i%8==3?[{tipo:'Proforma',num:'PRO-'+(20250900+i),monto:Math.round(p.value*.93),fecha:add(p.etd,-45),cambio:add(p.etd,-20)}]:[]});
  return{pos,quotes}}
 /* Connection Logistics · almacenamiento local principal en IndexedDB */
-const CL_IDB={db:null,opening:null,writeQueue:Promise.resolve(),store:'estado',key:'principal',open(){if(this.db)return Promise.resolve(this.db);if(this.opening)return this.opening;this.opening=new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(new Error('IndexedDB no está disponible'));return}const r=indexedDB.open('connection_logistics_db',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains(this.store))d.createObjectStore(this.store)};r.onsuccess=()=>{this.db=r.result;this.db.onversionchange=()=>{this.db.close();this.db=null};resolve(this.db)};r.onerror=()=>reject(r.error||new Error('No se pudo abrir IndexedDB'))});return this.opening},put(value){const snap=JSON.parse(JSON.stringify(value));this.writeQueue=this.writeQueue.catch(()=>{}).then(async()=>{const d=await this.open();await new Promise((resolve,reject)=>{const tx=d.transaction(this.store,'readwrite');tx.objectStore(this.store).put(snap,this.key);tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error||new Error('No se pudo respaldar en IndexedDB'));tx.onabort=()=>reject(tx.error||new Error('Respaldo cancelado'))})});return this.writeQueue},async get(){const d=await this.open();return new Promise((resolve,reject)=>{const r=d.transaction(this.store,'readonly').objectStore(this.store).get(this.key);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error||new Error('No se pudo leer IndexedDB'))})}};
+const CL_IDB={db:null,opening:null,writeQueue:Promise.resolve(),store:'estado',key:'principal',open(){if(this.db)return Promise.resolve(this.db);if(this.opening)return this.opening;this.opening=new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(new Error('IndexedDB no está disponible'));return}const r=indexedDB.open('connection_logistics_db',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains(this.store))d.createObjectStore(this.store)};r.onsuccess=()=>{this.db=r.result;this.db.onversionchange=()=>{this.db.close();this.db=null};resolve(this.db)};r.onerror=()=>reject(r.error||new Error('No se pudo abrir IndexedDB'))});return this.opening},put(value,force){if(!force&&!window.CL_RESTORED&&!CL_HAD_LOCAL_STATE)return Promise.resolve(false);const snap=JSON.parse(JSON.stringify(value));this.writeQueue=this.writeQueue.catch(()=>{}).then(async()=>{const d=await this.open();await new Promise((resolve,reject)=>{const tx=d.transaction(this.store,'readwrite');tx.objectStore(this.store).put(snap,this.key);tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error||new Error('No se pudo respaldar en IndexedDB'));tx.onabort=()=>reject(tx.error||new Error('Respaldo cancelado'))})});return this.writeQueue},async get(){const d=await this.open();return new Promise((resolve,reject)=>{const r=d.transaction(this.store,'readonly').objectStore(this.store).get(this.key);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error||new Error('No se pudo leer IndexedDB'))})}};
 window.CL_IDB=CL_IDB;
+window.clLsState=function(o){try{const j=JSON.stringify(o);if(j.length>800000){localStorage.removeItem('cargotrack2');return false}localStorage.setItem('cargotrack2',j);return true}catch(e){try{localStorage.removeItem('cargotrack2')}catch(x){}return false}};
 let S,CL_HAD_LOCAL_STATE=false;try{const _local=JSON.parse(localStorage.getItem('cargotrack2'));if(_local&&Array.isArray(_local.pos)){S=_local;CL_HAD_LOCAL_STATE=true}}catch(e){}if(!S)S=seedX();
 const DOCS=['Proforma','Pedido','Orden de compra','Factura'];
 function norm(p){p.tipoDoc=p.tipoDoc||'Pedido';p.docNum=p.docNum||'';p.hist=p.hist||[];p.equipos=(p.equipos||[]).map(e=>typeof e=='string'?{n:e,t:p.cont}:e);if(!p.etd||!p.eta){const b=p.fc||T;p.etd=p.etd||b;p.eta=p.eta||add(b,45);p.ee=(p.ee||[]).concat('nd')}p.obs=p.obs||[];p.ee=p.ee||[];p.vessel=p.vessel||''}
 S.pos.forEach(norm);
-const save=()=>{IDXD=1;let ok=1;const snap=JSON.parse(JSON.stringify(S));try{localStorage.setItem('cargotrack2',JSON.stringify(S));CL_HAD_LOCAL_STATE=true}catch(e){ok=0}if(window.ctSaved)window.ctSaved(null,ok);CL_IDB.put(snap).then(()=>{if(window.ctSaved)window.ctSaved(null,1)}).catch(e=>{console.error('[Connection Logistics] Respaldo IndexedDB:',e);if(window.ctSaved)window.ctSaved(e,0)});if(window.ctCloudPush)window.ctCloudPush()};
+const save=()=>{IDXD=1;let ok=1;const snap=JSON.parse(JSON.stringify(S));try{if(clLsState(S))CL_HAD_LOCAL_STATE=true}catch(e){ok=0}if(window.ctSaved)window.ctSaved(null,ok);CL_IDB.put(snap).then(()=>{if(window.ctSaved)window.ctSaved(null,1)}).catch(e=>{console.error('[Connection Logistics] Respaldo IndexedDB:',e);if(window.ctSaved)window.ctSaved(e,0)});if(window.ctCloudPush)window.ctCloudPush()};
 const st=p=>(p.st=='En tránsito'||p.st=='En puerto')&&retraso(p)?'Retrasada':p.st;
 const tag=s=>`<span class="tag ${s.replace(' ','-')}">${s}</span>`;
 const avgR=(rt,c)=>mean(S.quotes.filter(q=>q.route==rt&&q.cont==c).map(q=>q.rate));
@@ -1976,7 +1977,7 @@ function scan(){                                   /* marca como pendiente lo qu
  if(hash(canon(metaOf()))!==mbase)dirty.m=1;
  LS.s(KD,dirty)}
 
-function persistLocal(){const snap=JSON.parse(JSON.stringify(S));try{localStorage.setItem('cargotrack2',JSON.stringify(S));CL_HAD_LOCAL_STATE=true}catch(e){}CL_IDB.put(snap).catch(e=>console.error('[Connection Logistics] Respaldo IndexedDB:',e))}
+function persistLocal(){const snap=JSON.parse(JSON.stringify(S));try{if(clLsState(S))CL_HAD_LOCAL_STATE=true}catch(e){}CL_IDB.put(snap).catch(e=>console.error('[Connection Logistics] Respaldo IndexedDB:',e))}
 function redraw(){if(typeof draw!=='function')return;
  const a=document.activeElement,busy=(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.id!=='q')||Q('#modal.on')||Q('#m2.on');
  if(busy){setTimeout(redraw,2500);return}try{draw()}catch(e){}}
@@ -2044,7 +2045,7 @@ function firstLink(){
   if(!confirm('La nube está vacía.\n\n¿Subir las '+n+' órdenes de este equipo como datos iniciales?')){paused=true;stop();upd();return}
   base={};mbase='';dirty={p:{},m:1};S.pos.forEach(p=>{if(p&&p.id!=null&&p.id!=='')dirty.p[String(p.id)]=1})}
  else{                                                  /* la nube manda; se guarda una copia de lo local */
-  try{localStorage.setItem('cargotrack2_antes_de_nube',JSON.stringify(S))}catch(e){}
+  try{localStorage.removeItem('cargotrack2_antes_de_nube')}catch(e){}
   base={};mbase='';dirty={p:{},m:0};reconcile(cloudPos,cloudMeta,true)}
  LS.s(KB,base);LS.s(KD,dirty);LS.s(KM,mbase);LS.s(KL,1);linked=true;ready=true;err='';push();upd()}
 function start(){
@@ -2094,11 +2095,12 @@ function nsStop(){if(unN)unN();unN=null;window.ctNsCloudOn=false}
 /* ---------- arranque ---------- */
 async function boot(){
  if(booted)return;
+ try{localStorage.removeItem('cargotrack2_antes_de_nube')}catch(e){}
  try{[A,F,Au]=await Promise.all([load(CDN+'firebase-app.js'),load(CDN+'firebase-firestore.js'),load(CDN+'firebase-auth.js')])}
  catch(e){A=F=Au=null;fbFail=true;upd();addEventListener('online',boot,{once:true});{let sk=0,had=0;try{sk=sessionStorage.getItem('ct_skip');had=localStorage.getItem('ct_ses')}catch(x){}if(had){hideLogin()}else if(!sk)showLogin('Sin conexión con el servidor.')}return}
  booted=true;
  const app=A.initializeApp(FB);
- try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){db=F.getFirestore(app)}
+ try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentSingleTabManager()})})}catch(e){db=F.getFirestore(app)}
  /* Sesión GUARDADA en el equipo (localStorage/IndexedDB): se pide contraseña una sola vez, hasta que se cierre sesión */
  try{auth=Au.initializeAuth(app,{persistence:[Au.browserSessionPersistence]})}
  catch(e){auth=Au.getAuth(app);try{await Au.setPersistence(auth,Au.browserSessionPersistence)}catch(x){}}
@@ -2107,7 +2109,8 @@ async function boot(){
   else{try{localStorage.removeItem('ct_ses')}catch(e){}stop();upd();let sk=0;try{sk=sessionStorage.getItem('ct_skip')}catch(e){}if(!sk)showLogin()}});
  addEventListener('online',()=>{upd();push()});addEventListener('offline',upd)}
 addEventListener('online',()=>upd());addEventListener('offline',()=>upd());
-async function restoreIndexedDBIfNeeded(){
+async function restoreIndexedDBIfNeeded(){try{return await _restoreIDB()}finally{window.CL_RESTORED=true}}
+async function _restoreIDB(){
  try{
   const backup=await CL_IDB.get();
   if(!backup||!Array.isArray(backup.pos))return false;
@@ -2118,6 +2121,7 @@ async function restoreIndexedDBIfNeeded(){
  }catch(e){console.error('[Connection Logistics] No se pudo recuperar el respaldo IndexedDB:',e);return false}
 }
 bindLogin();upd();
+try{if(CL_HAD_LOCAL_STATE){await CL_IDB.put(S,true);clLsState(S)}}catch(e){console.error('[Connection Logistics] Migración a IndexedDB:',e)}
 await restoreIndexedDBIfNeeded();
 await boot();
 })();
@@ -3135,7 +3139,7 @@ table.vt.flat tr.arm td{cursor:copy}table.vt.flat tr.arm{outline:2px solid #22c5
   dep:{l:'Depto.',k:'dep',r:function(p){return esc(p.dep||'—')}},
   tipoDoc:{l:'Documento',k:'tipoDoc',r:tdoc},
   docNum:{l:'N.º documento',k:'docNum',r:function(p){return'<b>'+esc(p.docNum||'—')+'</b>'}},
-  ocErp:{l:'Orden de compra',k:'ocErp',r:function(p){return esc(p.ocErp||'—')}},
+  ocErp:{l:'Orden de compra',k:'ocErp',r:function(p){return p.ocErp?esc(p.ocErp):'<span class="cxb w">Pendiente</span>'}},
   prov:{l:'Proveedor',k:'prov',r:function(p){return esc(p.prov||'—')}},
   fob:{l:'FOB',k:'fob',c:'ct',r:function(p){return fmt(p.value||0)}},
   bultos:{l:'Bultos',k:'bultos',c:'ct',r:function(p){return bultosN(p).toLocaleString('en-US')}},
@@ -3155,13 +3159,13 @@ table.vt.flat tr.arm td{cursor:copy}table.vt.flat tr.arm{outline:2px solid #22c5
   ret:{l:'Retención',k:'ret',r:function(p){return retVence(p)||'—'}},
   fRec:{l:'Recibido',k:'fRec',r:function(p){return esc(p.fRec||'—')}},
   recEn:{l:'En',k:'recEn',r:function(p){return esc(p.recEn||'—')}}};
- var DEF_T=['ver','dep','tipoDoc','docNum','ocErp','prov','fob','bultos','cont','copy','pais','ciudad','pori','pdes','naviera','etd','eta','dias','fase','carga','retr','ret'],
-     DEF_R=['ver','dep','tipoDoc','docNum','ocErp','prov','fob','bultos','cont','copy','pais','ciudad','pori','pdes','naviera','fRec','recEn'];
+ var DEF_T=['copy','ver','dep','tipoDoc','docNum','ocErp','prov','fob','bultos','cont','pais','ciudad','pori','pdes','naviera','etd','eta','dias','fase','carga','retr','ret'],
+     DEF_R=['copy','ver','dep','tipoDoc','docNum','ocErp','prov','fob','bultos','cont','pais','ciudad','pori','pdes','naviera','fRec','recEn'];
  function nm(){try{return JSON.parse(localStorage.getItem('ct_fnames')||'{}')||{}}catch(e){return{}}}
  function lab(id,N){N=N||nm();return Object.prototype.hasOwnProperty.call(N,id)?N[id]:COLS[id].l}
  window.clRen=function(id,v){var N=nm();v=String(v||'').trim();if(!v||v===COLS[id].l)delete N[id];else N[id]=v;try{localStorage.setItem('ct_fnames',JSON.stringify(N))}catch(_){}};
  function ord(rec){var d=rec?DEF_R:DEF_T,sv=[];try{sv=JSON.parse(localStorage.getItem('ct_fcols_'+(rec?'r':'t'))||'[]')}catch(e){}
-  var o=sv.filter(function(x){return d.indexOf(x)>=0});d.forEach(function(x){if(o.indexOf(x)<0)o.push(x)});return o}
+  var o=sv.filter(function(x){return d.indexOf(x)>=0});d.forEach(function(x){if(o.indexOf(x)<0)o.push(x)});var ci=o.indexOf('copy');if(ci>0){o.splice(ci,1);o.unshift('copy')}return o}
  var dragId=null;
  window.clDS=function(e){dragId=e.currentTarget.dataset.c;try{e.dataTransfer.setData('text/plain',dragId);e.dataTransfer.effectAllowed='move'}catch(_){}};
  window.clDP=function(e){e.preventDefault();var to=e.currentTarget.dataset.c,from=dragId;if(!from||from===to)return;var L=lst[window.clCurM||'ship'],rec=L&&L.estadoVista=='recibido'||window.clCurM=='rec',o=ord(rec);o.splice(o.indexOf(from),1);o.splice(o.indexOf(to),0,from);try{localStorage.setItem('ct_fcols_'+(rec?'r':'t'),JSON.stringify(o))}catch(_){}dragId=null;draw()};
