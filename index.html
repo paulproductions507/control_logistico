@@ -3963,6 +3963,71 @@ td.oc-p{cursor:pointer}
  new MutationObserver(()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;try{tag()}catch(e){}})}).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
+<style id="cl-v11-css">
+/* pantalla de carga: el logo sin el cuadro azul alrededor (solo el círculo dorado) */
+.cs-lg{border-radius:50%!important;clip-path:circle(44.5% at 50% 50%)!important;filter:none!important;object-fit:cover}
+</style>
+<script id="cl-v11-js">
+(function(){
+ /* un solo departamento por nombre (LOTE y Lote pasan a ser uno), en facturas y en compradores */
+ function normDeps(){let ch=0;try{S.pos.forEach(p=>{if(p.dep){const n=String(p.dep).trim().replace(/\s+/g,' ').toUpperCase();if(n!==p.dep){p.dep=n;ch++}}});
+  (Array.isArray(S.buyers)?S.buyers:[]).forEach(b=>{if(Array.isArray(b.depts)){const u=[...new Set(b.depts.map(d=>String(d).trim().replace(/\s+/g,' ').toUpperCase()).filter(Boolean))];if(u.join('|')!=b.depts.join('|')){b.depts=u;ch++}}})}catch(e){}return ch}
+ if(typeof save=='function'&&!save._v11){const o=save;window.save=function(){try{normDeps()}catch(e){}return o.apply(this,arguments)};window.save._v11=1}
+ setTimeout(()=>{try{if(normDeps()){save();draw()}}catch(e){}},3500);
+})();
+</script>
+<style id="cl-v12-css">
+#ccalert{position:fixed;right:18px;bottom:18px;z-index:8800;max-width:min(380px,92vw);background:#0b2a6b;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 14px 36px #0007;cursor:pointer;border-left:5px solid #f6d983;font-size:13.5px;line-height:1.35}
+#ccalert b{display:block;margin-bottom:3px}#ccalert small{opacity:.8}
+</style>
+<script id="cl-v12-js">
+(function(){
+ const INC=['EXW','FCA','FAS','FOB','CFR','CIF','CPT','CIP','DAP','DPU','DDP'];
+ let editId=null;
+ function inject(){const fm=document.getElementById('fm');if(!fm||document.getElementById('f_incw'))return;const dn=fm.querySelector('#f_docnum'),an=dn&&dn.closest('label');
+  const d=document.createElement('div');d.id='f_incw';d.style.cssText='grid-column:1/-1;margin:6px 0';
+  d.innerHTML='<button type="button" class="btn" id="f_incb">+ Agregar incoterm (opcional)</button><div id="f_incbox" style="display:none"><label>Incoterm <small>(solo informativo)</small><span class="cxu"><input id="f_inc" list="dl_inc" placeholder="EXW, FCA, FOB…" autocomplete="off"><button type="button" class="ab y" id="f_incx" title="Quitar incoterm">✕</button></span></label><datalist id="dl_inc">'+INC.map(x=>'<option value="'+x+'">').join('')+'</datalist></div>';
+  (an&&an.parentNode)?an.parentNode.insertBefore(d,an.nextSibling):fm.appendChild(d);
+  const b=d.querySelector('#f_incb'),bx=d.querySelector('#f_incbox'),i=d.querySelector('#f_inc'),x=d.querySelector('#f_incx');
+  b.onclick=()=>{bx.style.display='';b.style.display='none';i.focus()};x.onclick=()=>{i.value='';bx.style.display='none';b.style.display=''};
+  try{const p=editId&&S.pos.find(q=>q.id==editId);if(p&&p.incoterm){i.value=p.incoterm;bx.style.display='';b.style.display='none'}}catch(e){}}
+ if(typeof openForm=='function'&&!openForm._v12){const o=openForm;window.openForm=function(id){editId=(typeof id=='string'||typeof id=='number')?id:null;const r=o.apply(this,arguments);setTimeout(inject,80);return r};window.openForm._v12=1}
+ if(typeof saveForm=='function'&&!saveForm._v12){const o=saveForm;window.saveForm=function(){const e=document.getElementById('f_inc'),v=e?e.value.trim().toUpperCase():null,n=S.pos.length,id=editId;const r=o.apply(this,arguments);
+  try{if(v!==null){const p=S.pos.length>n?S.pos[S.pos.length-1]:(id?S.pos.find(q=>q.id==id):null);if(p){if(v)p.incoterm=v;else delete p.incoterm;save()}}}catch(x){}return r};window.saveForm._v12=1}
+ /* aviso: ya hay carga suficiente para armar un contenedor (por consolidador / origen) */
+ function ccAlert(){try{if(typeof ccByOrigin!='function'||typeof ccLvl!='function')return;const k=JSON.parse(localStorage.getItem('ct_cc_ali')||'{}'),msg=[];
+  ccByOrigin().forEach(r=>{const lv=ccLvl(r.cbm);if(!lv){delete k[r.o];return}if(k[r.o]!==lv){k[r.o]=lv;msg.push('<b>'+String(r.o).replace(/</g,'&lt;')+'</b> '+r.cbm.toFixed(1)+' m³ · alcanza un '+lv+' ('+r.l.length+' carga(s))')}});
+  localStorage.setItem('ct_cc_ali',JSON.stringify(k));if(!msg.length)return;const old=document.getElementById('ccalert');if(old)old.remove();
+  const d=document.createElement('div');d.id='ccalert';d.innerHTML='<b>📦 Ya hay carga para consolidar</b>'+msg.join('<br>')+'<br><small>Toca para ir a Cargas en coordinación</small>';d.onclick=()=>{d.remove();try{go('cc')}catch(e){}};document.body.appendChild(d);setTimeout(()=>{d.remove()},15000)}catch(e){}}
+ setTimeout(ccAlert,6000);
+ if(typeof save=='function'&&!save._v12){const o=save;let t=0;window.save=function(){const r=o.apply(this,arguments);clearTimeout(t);t=setTimeout(ccAlert,1500);return r};window.save._v12=1}
+})();
+</script>
+<script id="cl-v13-js">
+(function(){
+ /* agentes / consolidadores sugeridos */
+ try{['Legend Express','CIF Express','Eternity Group','Quantum','GLF Logística','LX Pantos'].forEach(n=>{if(!CX_CONSOL.some(x=>String(x).toLowerCase()==n.toLowerCase()))CX_CONSOL.push(n)})}catch(e){}
+ const MOD={propia:'Consolidación propia',suelta:'Carga suelta'};
+ let editId=null;
+ const kg=p=>{const n=parseFloat(p&&p.peso);return isNaN(n)?0:n},fk=n=>Math.round(n).toLocaleString('en-US')+' kg';
+ const byId=id=>{try{return S.pos.find(x=>x.id==id)}catch(e){return null}};
+ /* modalidad dentro de "Carga consolidada" */
+ function injMod(){const c=document.getElementById('cx_cons');if(!c||document.getElementById('f_modal'))return;
+  const l=document.createElement('label');l.style.gridColumn='1/-1';l.innerHTML='Modalidad<select id="f_modal"><option value="">— elegir —</option><option value="propia">Consolidación propia · el contenedor es nuestro (varias compras)</option><option value="suelta">Carga suelta · compartida con otros clientes del agente</option></select>';c.insertBefore(l,c.firstChild);
+  try{const p=editId&&byId(editId);if(p&&p.modCons)l.querySelector('select').value=p.modCons}catch(e){}}
+ if(typeof openForm=='function'&&!openForm._v13){const o=openForm;window.openForm=function(id){editId=(typeof id=='string'||typeof id=='number')?id:null;const r=o.apply(this,arguments);setTimeout(injMod,120);return r};window.openForm._v13=1}
+ if(typeof saveForm=='function'&&!saveForm._v13){const o=saveForm;window.saveForm=function(){const e=document.getElementById('f_modal'),v=e?e.value:null,n=S.pos.length,id=editId;const r=o.apply(this,arguments);
+  try{if(v!==null){const p=S.pos.length>n?S.pos[S.pos.length-1]:(id?byId(id):null);if(p){if(v)p.modCons=v;else delete p.modCons;save()}}}catch(x){}return r};window.saveForm._v13=1}
+ /* Cargas en coordinación: peso total y modalidad */
+ function cc(){const v=document.getElementById('v');if(!v||typeof ccByOrigin!='function')return;
+  v.querySelectorAll('.ccc').forEach(c=>{if(c.dataset.pk)return;c.dataset.pk=1;const o=(c.querySelector('.cch b')||{}).textContent,r=ccByOrigin().find(x=>x.o===o);if(!r)return;const t=r.l.reduce((a,p)=>a+kg(p),0),s=r.l.filter(p=>!kg(p)).length,f=c.querySelector('.ccf');if(f)f.insertAdjacentHTML('beforeend',' · <b>'+fk(t)+'</b>'+(s?' <small>('+s+' sin peso)</small>':''))});
+  v.querySelectorAll('table.vt').forEach(tb=>{const h=tb.rows[0];if(!h||tb.dataset.pk)return;const ic=[].findIndex.call(h.cells,c=>/Cubicaje/i.test(c.textContent)),ik=[].findIndex.call(h.cells,c=>/^\s*Consolidador\s*$/i.test(c.textContent));if(ic<0)return;tb.dataset.pk=1;
+   h.cells[ic].insertAdjacentHTML('afterend','<th>Peso kg</th>');[].forEach.call(tb.rows,(tr,i)=>{if(!i)return;const m=/ccTog\('([^']+)'/.exec(tr.innerHTML),p=m&&byId(m[1]);const t=document.createElement('td');t.textContent=p&&kg(p)?Math.round(kg(p)).toLocaleString('en-US'):'—';tr.cells[ic].after(t);
+    if(ik>=0&&p&&p.modCons){const cell=tr.cells[ik];cell.insertAdjacentHTML('beforeend','<br><small>'+MOD[p.modCons]+'</small>')}})});
+  const b=v.querySelector('.ccbar span');if(b&&!b.dataset.pk){b.dataset.pk=1;try{const t=[...CCSEL].map(byId).filter(Boolean).reduce((a,p)=>a+kg(p),0);if(t)b.insertAdjacentHTML('beforeend',' · '+fk(t))}catch(e){}}}
+ let raf=0;new MutationObserver(()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;try{cc()}catch(e){}})}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </body></html>
 
 <style id="cl-ship-tabs-css">
