@@ -3889,16 +3889,19 @@ td.oc-p{cursor:pointer}
   btns.forEach(b=>{const x=document.createElement('button');x.type='button';x.textContent=b.t;if(b.c)x.className=b.c;x.onclick=()=>b.f(o);r.appendChild(x)});
   o.addEventListener('keydown',e=>{if(e.key=='Escape')o.remove()});return o}
  /* ---------- OC: la vista agrega la primera vez (y corrige hasta 1 min); luego solo en el formulario, con huella ---------- */
- const sh={};
- const snap=()=>{try{S.pos.forEach(p=>{if(sh[p.id]===undefined)sh[p.id]=p.ocErp||''})}catch(e){}};
- if(typeof save=='function'&&!save._v9){const o=save;window.save=function(){try{snap();S.pos.forEach(p=>{const c=p.ocErp||'',old=sh[p.id];if(old!==undefined&&old!==c&&old&&!/^pendiente$/i.test(old)){(p.ocHist=p.ocHist||[]).push({de:old,a:c,t:new Date().toISOString(),u:who()});p.ocEd=1}sh[p.id]=c})}catch(e){}return o.apply(this,arguments)};window.save._v9=1}
+ const sh={},GR=180000,FL=['ocErp','gastosMonto','fFlete'];
+ const snap=()=>{try{S.pos.forEach(p=>FL.forEach(f=>{if(sh[p.id+'|'+f]===undefined)sh[p.id+'|'+f]=p[f]==null?'':String(p[f])}))}catch(e){}};
+ if(typeof save=='function'&&!save._v9){const o=save;window.save=function(){try{snap();S.pos.forEach(p=>FL.forEach(f=>{const k=p.id+'|'+f,c=p[f]==null?'':String(p[f]),old=sh[k];
+   if(old!==undefined&&old!==c){const pend=!old||/^pendiente$/i.test(old);p.hts=p.hts||{};
+    if(pend){p.hts[f]=Date.now()}else if(Date.now()-(p.hts[f]||(f=='ocErp'?p.ocAt:0)||0)<GR){}else{const h={f:f,de:old,a:c,t:new Date().toISOString(),u:who()};(p.hist=p.hist||[]).push(h);if(f=='ocErp'){(p.ocHist=p.ocHist||[]).push(h);p.ocEd=1}}}
+   sh[k]=c}))}catch(e){}return o.apply(this,arguments)};window.save._v9=1}
  setTimeout(snap,1500);
  function rowP(tr){const h=tr.outerHTML,re=/['"&;(]([A-Za-z]{2,5}-\d{3,6})['"&;)\\]/g;let m;while((m=re.exec(h))){const p=byId(m[1]);if(p)return p}return null}
  function ocCell(e){const td=e.target.closest&&e.target.closest('td');if(!td||e.target.closest('button,a,input,select'))return null;const tb=td.closest('table');if(!tb||!tb.rows[0])return null;const th=tb.rows[0].cells[td.cellIndex];if(!th||!/^\s*(oc|orden de compra)\s*$/i.test(th.textContent))return null;const tr=td.closest('tr'),p=tr&&rowP(tr);return p?{td:td,p:p}:null}
- function ocDlg(p,fix){const left=Math.max(1,Math.round((60000-(Date.now()-(p.ocAt||0)))/1000));
-  const o=modal('<h3>Orden de compra · '+E(p.docNum||p.id)+'</h3><label>N.º de orden de compra</label><input id="oc_v" value="'+(fix?E(p.ocErp):'')+'" placeholder="Ej. 223286">'+(fix?'<div class="hn">⏱ Puedes corregirla desde aquí durante 1 minuto (te quedan ~'+left+' s). Después solo se edita en el formulario y queda registrada la edición.</div>':'<div class="hn">Desde la vista solo se agrega la primera vez; podrás corregir un error de dedo durante 1 minuto.</div>'),[{t:'Cancelar',f:o=>o.remove()},{t:'Guardar',c:'ok',f:o=>{const v=o.querySelector('#oc_v').value.trim();if(!v)return;if(fix&&Date.now()-p.ocAt>65000){o.remove();return}p.ocErp=v;if(!fix)p.ocAt=Date.now();sh[p.id]=v;save();draw();o.remove()}}]);const i=o.querySelector('#oc_v');i.focus();i.addEventListener('keydown',e=>{if(e.key=='Enter')o.querySelector('.ok').click()})}
+ function ocDlg(p,fix){const left=Math.max(1,Math.round((180000-(Date.now()-(p.ocAt||0)))/1000));
+  const o=modal('<h3>Orden de compra · '+E(p.docNum||p.id)+'</h3><label>N.º de orden de compra</label><input id="oc_v" value="'+(fix?E(p.ocErp):'')+'" placeholder="Ej. 223286">'+(fix?'<div class="hn">⏱ Puedes corregirla desde aquí durante 3 minutos (te quedan ~'+left+' s). Después solo se edita en el formulario y queda registrada la edición.</div>':'<div class="hn">Desde la vista solo se agrega la primera vez; podrás corregir un error de dedo durante 3 minutos.</div>'),[{t:'Cancelar',f:o=>o.remove()},{t:'Guardar',c:'ok',f:o=>{const v=o.querySelector('#oc_v').value.trim();if(!v)return;if(fix&&Date.now()-p.ocAt>185000){o.remove();return}p.ocErp=v;if(!fix)p.ocAt=Date.now();sh[p.id+'|ocErp']=v;save();draw();o.remove()}}]);const i=o.querySelector('#oc_v');i.focus();i.addEventListener('keydown',e=>{if(e.key=='Enter')o.querySelector('.ok').click()})}
  document.addEventListener('click',function(e){const c=ocCell(e);if(!c)return;const p=c.p,v=p.ocErp;const pend=!v||/^(pendiente|—|-)$/i.test(String(v).trim());
-  if(pend){e.stopPropagation();e.preventDefault();ocDlg(p,false)}else if(p.ocAt&&!p.ocEd&&Date.now()-p.ocAt<60000){e.stopPropagation();e.preventDefault();ocDlg(p,true)}},true);
+  if(pend){e.stopPropagation();e.preventDefault();ocDlg(p,false)}else if(p.ocAt&&!p.ocEd&&Date.now()-p.ocAt<180000){e.stopPropagation();e.preventDefault();ocDlg(p,true)}},true);
  function marks(){$$('table').forEach(tb=>{const r0=tb.rows[0];if(!r0)return;const ix=[].findIndex.call(r0.cells,c=>/^\s*(oc|orden de compra)\s*$/i.test(c.textContent));if(ix<0)return;[].forEach.call(tb.rows,(tr,i)=>{if(!i)return;const td=tr.cells[ix];if(!td||td.querySelector('.oced'))return;const p=rowP(tr);if(p&&p.ocEd){const h=(p.ocHist||[]).map(x=>x.de+' → '+x.a+' · '+(x.t||'').slice(0,16).replace('T',' ')+' · '+x.u).join('\n');td.insertAdjacentHTML('beforeend','<span class="oced" title="Editada:\n'+E(h)+'">✎</span>')}})})}
  /* ---------- asistente campo por campo ---------- */
  function wizard(id){const p=byId(id);if(!p)return;const g=grp(p);const arr0=p.fLlegada||p.eta||'';
@@ -3939,6 +3942,25 @@ td.oc-p{cursor:pointer}
  if(window.clFechas&&!window.clFechas._v9){const o=window.clFechas;window.clFechas=function(id){o(id);setTimeout(()=>wizard(id),500)};window.clFechas._v9=1}
  function btn(){const p=byId(window.tsel);if(!p)return;const h=$$('#v h3').find(x=>/Transporte, incoterm/.test(x.textContent));if(!h)return;const c=h.closest('.card')||h;if(c.querySelector('.wzgo'))return;const b=document.createElement('button');b.type='button';b.className='wzgo';b.textContent='🧭 Llenar paso a paso';b.onclick=()=>wizard(p.id);c.insertBefore(b,c.firstChild)}
  let raf=0;new MutationObserver(()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;try{marks();btn()}catch(e){}})}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+<style id="cl-v10-css">
+/* v10 · login: foto a la derecha, nombre y título arriba a la izquierda */
+#cl-login .cl-ban-w{left:auto!important;right:0!important;transform:none!important;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 38%,#000 100%)!important;mask-image:linear-gradient(90deg,transparent 0,#000 38%,#000 100%)!important}
+#cl-login .cl-brand>div:not(.cl-logo):not(.cl-fill):not(.cl-fx):not(.cl-ban-w){top:84px!important;bottom:auto!important;left:28px!important;right:auto!important;text-align:left!important}
+#cl-login .cl-brand h1{font-size:clamp(26px,3.2vw,46px)!important;line-height:1.05}
+@media(min-width:861px){#cl-login .cl-form{place-items:center start!important;padding-left:clamp(24px,8vw,150px)!important;padding-bottom:40px!important}}
+@media(max-width:860px){#cl-login .cl-ban-w{opacity:.5}#cl-login .cl-form{place-items:start center!important;padding-top:150px!important}#cl-login .cl-brand h1{font-size:28px!important}}
+/* tipografía tipo NetSuite en tablas y pestañas; solo el contenedor va en negrita */
+.tw table,.tw td,.tw th,.cl-ship-tab{font-family:"Open Sans","Oracle Sans","Segoe UI",system-ui,sans-serif!important}
+.tw td,.tw td b,.tw td strong{font-weight:400!important}
+.tw td.ctcol,.tw td.ctcol *{font-weight:700!important}
+</style>
+<script id="cl-v10-js">
+(function(){
+ try{const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap';document.head.appendChild(l)}catch(e){}
+ let raf=0;function tag(){document.querySelectorAll('.tw table').forEach(tb=>{const r=tb.rows[0];if(!r)return;const ix=[].findIndex.call(r.cells,c=>/^\s*contenedor\s*$/i.test(c.textContent));if(ix<0)return;[].forEach.call(tb.rows,(tr,i)=>{if(i&&tr.cells[ix]&&!tr.cells[ix].classList.contains('ctcol'))tr.cells[ix].classList.add('ctcol')})})}
+ new MutationObserver(()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;try{tag()}catch(e){}})}).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 </body></html>
