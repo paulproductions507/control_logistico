@@ -4034,6 +4034,15 @@ td.oc-p{cursor:pointer}
  #cl-login .cl-card{position:absolute!important;left:clamp(24px,5vw,96px)!important;right:auto!important;top:56%!important;transform:translateY(-50%)!important;margin:0!important;width:min(400px,34vw)!important;min-width:320px}
 }
 </style>
+<style id="cl-v15-css">
+/* v15 · tarjeta termina donde pidió (≈52% del ancho), título más abajo, "Uso interno" en el azul de la esquina */
+#cl-login .cl-brand>div:not(.cl-logo):not(.cl-fill):not(.cl-fx):not(.cl-ban-w){top:124px!important}
+#cl-login .cl-brand>small{display:block!important;position:absolute!important;right:22px!important;bottom:12px!important;left:auto!important;top:auto!important;z-index:4;color:#fff!important;font-size:12.5px;text-shadow:0 1px 6px #000c;opacity:.95}
+@media(min-width:861px){
+ #cl-login .cl-card{--cw:max(320px,min(400px,34vw));width:var(--cw)!important;left:max(24px,calc(52vw - var(--cw)))!important;right:auto!important}
+}
+@media(max-width:860px){#cl-login .cl-brand>div:not(.cl-logo):not(.cl-fill):not(.cl-fx):not(.cl-ban-w){top:84px!important}}
+</style>
 </body></html>
 
 <style id="cl-ship-tabs-css">
