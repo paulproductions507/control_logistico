@@ -2893,18 +2893,25 @@ table.vt.nv2 tr:last-child td{border-bottom:0}
 .tile{min-height:160px!important}
 /* Carrusel en arco (estilo menú Sony Ericsson): la tarjeta activa viene al frente y el resto se curva hacia el fondo, con reflejo y sombra */
 .kpt{display:none}
-.k6.kpc{--kw:280px;--kh:170px;display:block!important;position:relative;height:340px;perspective:1100px;perspective-origin:50% 35%;overflow:hidden;margin:0 0 14px!important;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:grab}
+.k6.kpc{--kw:320px;--kh:194px;display:block!important;position:relative;height:364px;perspective:1100px;perspective-origin:50% 35%;overflow:hidden;margin:0 0 14px!important;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:grab}
 .k6.kpc:active{cursor:grabbing}
 .k6.kpc::before{content:"";position:absolute;left:-10%;right:-10%;bottom:-96px;height:210px;border-radius:50%;z-index:0;background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--ink) 20%,var(--card)) 0,color-mix(in srgb,var(--ink) 9%,var(--card)) 52%,transparent 71%);border-top:2px solid color-mix(in srgb,var(--ink) 16%,transparent)}
-.k6.kpc>.tile{position:absolute!important;left:50%;top:22px;width:var(--kw)!important;height:var(--kh)!important;min-height:0!important;margin:0 0 0 calc(var(--kw) / -2)!important;border-radius:16px;transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .45s,filter .45s;will-change:transform,opacity;backface-visibility:hidden;box-shadow:0 26px 30px -16px rgba(0,0,0,.5),inset 0 1px 0 #ffffff40!important;-webkit-box-reflect:below 3px linear-gradient(transparent 55%,rgba(255,255,255,.2))}
+.k6.kpc>.tile{position:absolute!important;left:50%;top:22px;width:var(--kw)!important;height:var(--kh)!important;min-height:0!important;margin:0 0 0 calc(var(--kw) / -2)!important;border-radius:16px;transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .45s,filter .45s;box-shadow:0 26px 30px -16px rgba(0,0,0,.5),inset 0 1px 0 #ffffff40!important;-webkit-box-reflect:below 3px linear-gradient(transparent 55%,rgba(255,255,255,.2))}
 .k6.kpc>.tile:hover{transform:none}
 .k6.kpc .kpn{display:flex;position:absolute;bottom:14px;z-index:60;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);align-items:center;justify-content:center;font-size:24px;line-height:1;cursor:pointer;padding:0;box-shadow:0 4px 10px #0002}
 .k6.kpc .kpn.l{left:calc(50% - 86px)}.k6.kpc .kpn.r{right:calc(50% - 86px)}
 .k6.kpc .kpd{position:absolute;bottom:26px;left:0;right:0;text-align:center;font-size:12.5px;font-weight:600;color:var(--mut);z-index:50;pointer-events:none}
-@media(max-width:760px){.k6.kpc{--kw:min(68vw,250px);--kh:164px;height:326px;margin-left:-4px!important;margin-right:-4px!important}}
+@media(max-width:760px){.k6.kpc{--kw:min(76vw,280px);--kh:184px;height:346px;margin-left:-4px!important;margin-right:-4px!important}}
 @media(min-width:761px){.kpt{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--mut);cursor:pointer;padding:0}.kpt:hover{color:var(--acc);border-color:var(--acc)}.kpt svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.phd .kpbox{display:flex;align-items:center;gap:10px}}
 @media(max-width:760px){.phd .kpbox{display:flex;align-items:center;gap:10px}}
 @media(prefers-reduced-motion:reduce){.k6.kpc>.tile{transition:none}}
+</style>
+<style id="kpi-hd">
+/* Carrusel en alta nitidez */
+.k6.kpc>.tile{-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision;font-size:17px;padding:20px 20px 0}
+.k6.kpc>.tile b{font-size:34px}
+.k6.kpc>.tile .ts{font-size:14.5px;opacity:1}
+.k6.kpc>.tile em svg{width:62px!important;height:62px!important;shape-rendering:geometricPrecision}
 </style>
 <style id="agregar-fab">
 /* Botón + del Panel general (reemplaza "Nueva OC" del encabezado) */
@@ -3242,8 +3249,9 @@ window.clCopyContainer=async function(btn,value){
   var kw=T[0].offsetWidth||260;
   T.forEach(function(t,i){var d=i-act;if(d>n/2)d-=n;if(d<-n/2)d+=n;var a=Math.abs(d),sg=d<0?-1:1;
    /* anillo: la tarjeta activa viene al frente; las demás se abren en arco y se van al fondo */
-   var x=a?sg*(kw*.60+(a-1)*kw*.34):0,z=a?-(80+a*75):70,y=a?(a*12):-8,ry=a?-sg*(38+a*4):0,sc=a?1:1.06;
-   t.style.transform='translate3d('+x.toFixed(1)+'px,'+y+'px,'+z+'px) rotateY('+ry+'deg) scale('+sc+')';
+   var x=a?sg*(kw*.55+(a-1)*kw*.31):0,z=-(80+a*75),y=a*12,ry=a?-sg*(38+a*4):0;
+   /* la del frente va sin 3D ni escala: así el texto se dibuja nítido, a tamaño real */
+   t.style.transform=a?'translate3d('+x.toFixed(1)+'px,'+y+'px,'+z+'px) rotateY('+ry+'deg)':'none';
    t.style.opacity=a>3?0:[1,1,.9,.55][a];t.style.filter=a?'brightness('+(1-a*.12)+') saturate('+(1-a*.08)+')':'none';
    t.style.zIndex=30-a;t.style.pointerEvents=a>3?'none':'auto';t.dataset.kd=d});
   var c=g.querySelector('.kpd');if(c)c.textContent=(act+1)+' / '+n}
