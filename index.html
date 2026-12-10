@@ -3853,7 +3853,7 @@ td.oc-p{cursor:pointer}
  /* recibir: lugar + fecha, a todas las facturas del contenedor */
  function recv(list,title){const p=list[0];dlg(title,'<label>¿Dónde se recibió?</label><select id="rv_p"><option>CDF</option><option>WESTLAND</option><option value="otro">Otro…</option></select><input id="rv_o" placeholder="Nombre del lugar" style="display:none;margin-top:6px"><label>Fecha de llegada</label><input type="date" id="rv_d" value="'+today()+'">',o=>{
   let pl=o.querySelector('#rv_p').value;if(pl=='otro')pl=(o.querySelector('#rv_o').value||'CDF').trim();pl=pl.toUpperCase();const d=o.querySelector('#rv_d').value||today();
-  list.forEach(q=>{q.st='Entregada';q.recEn=pl;q.fRec=d;q.etaCdf=q.etaCdf||d;q.estC='RECIBIDO EN '+pl});save();draw()});
+  list.forEach(q=>{q.st='Entregada';q.recEn=pl;q.fRec=d;q.etaCdf=q.etaCdf||d;q.estC='RECIBIDO EN '+pl});save();draw();window.clDone&&clDone('Recepción registrada','',[['Lugar',pl],['Fecha',d],['Facturas',list.length]])});
   const s=document.querySelector('#cldlg #rv_p');if(s){s.value=(p.recEn||'CDF').toUpperCase()=='WESTLAND'?'WESTLAND':'CDF';s.onchange=()=>{document.querySelector('#rv_o').style.display=s.value=='otro'?'block':'none'}}}
  window.recibir=function(id){const p=byId(id);if(!p)return;let l=[p];try{const k=(contNums(p)||[])[0];if(k)l=S.pos.filter(q=>(contNums(q)||[])[0]==k)}catch(e){}recv(l,'Recibir '+(l.length>1?'contenedor ('+l.length+' facturas)':'factura'))};
  window.recibirC=function(m,i){try{recv(LASTG[m][i].l,'Recibir contenedor '+LASTG[m][i].k)}catch(e){}};
@@ -3899,7 +3899,7 @@ td.oc-p{cursor:pointer}
  function rowP(tr){const h=tr.outerHTML,re=/['"&;(]([A-Za-z]{2,5}-\d{3,6})['"&;)\\]/g;let m;while((m=re.exec(h))){const p=byId(m[1]);if(p)return p}return null}
  function ocCell(e){const td=e.target.closest&&e.target.closest('td');if(!td||e.target.closest('button,a,input,select'))return null;const tb=td.closest('table');if(!tb||!tb.rows[0])return null;const th=tb.rows[0].cells[td.cellIndex];if(!th||!/^\s*(oc|orden de compra)\s*$/i.test(th.textContent))return null;const tr=td.closest('tr'),p=tr&&rowP(tr);return p?{td:td,p:p}:null}
  function ocDlg(p,fix){const left=Math.max(1,Math.round((180000-(Date.now()-(p.ocAt||0)))/1000));
-  const o=modal('<h3>Orden de compra · '+E(p.docNum||p.id)+'</h3><label>N.º de orden de compra</label><input id="oc_v" value="'+(fix?E(p.ocErp):'')+'" placeholder="Ej. 223286">'+(fix?'<div class="hn">⏱ Puedes corregirla desde aquí durante 3 minutos (te quedan ~'+left+' s). Después solo se edita en el formulario y queda registrada la edición.</div>':'<div class="hn">Desde la vista solo se agrega la primera vez; podrás corregir un error de dedo durante 3 minutos.</div>'),[{t:'Cancelar',f:o=>o.remove()},{t:'Guardar',c:'ok',f:o=>{const v=o.querySelector('#oc_v').value.trim();if(!v)return;if(fix&&Date.now()-p.ocAt>185000){o.remove();return}p.ocErp=v;if(!fix)p.ocAt=Date.now();sh[p.id+'|ocErp']=v;save();draw();o.remove()}}]);const i=o.querySelector('#oc_v');i.focus();i.addEventListener('keydown',e=>{if(e.key=='Enter')o.querySelector('.ok').click()})}
+  const o=modal('<h3>Orden de compra · '+E(p.docNum||p.id)+'</h3><label>N.º de orden de compra</label><input id="oc_v" value="'+(fix?E(p.ocErp):'')+'" placeholder="Ej. 223286">'+(fix?'<div class="hn">⏱ Puedes corregirla desde aquí durante 3 minutos (te quedan ~'+left+' s). Después solo se edita en el formulario y queda registrada la edición.</div>':'<div class="hn">Desde la vista solo se agrega la primera vez; podrás corregir un error de dedo durante 3 minutos.</div>'),[{t:'Cancelar',f:o=>o.remove()},{t:'Guardar',c:'ok',f:o=>{const v=o.querySelector('#oc_v').value.trim();if(!v)return;if(fix&&Date.now()-p.ocAt>185000){o.remove();return}p.ocErp=v;if(!fix)p.ocAt=Date.now();sh[p.id+'|ocErp']=v;save();draw();o.remove();(function(){let k='';try{k=(contNums(p)||[])[0]||''}catch(e){}window.clDone&&clDone(fix?'Orden de compra corregida':'Orden de compra guardada','',[['Documento',p.docNum||p.id],['Orden de compra',v],['Contenedor',k||'—']],{t:'Ver contenedor',f:()=>{try{trk(p.id)}catch(e){}}})})()}}]);const i=o.querySelector('#oc_v');i.focus();i.addEventListener('keydown',e=>{if(e.key=='Enter')o.querySelector('.ok').click()})}
  document.addEventListener('click',function(e){const c=ocCell(e);if(!c)return;const p=c.p,v=p.ocErp;const pend=!v||/^(pendiente|—|-)$/i.test(String(v).trim());
   if(pend){e.stopPropagation();e.preventDefault();ocDlg(p,false)}else if(p.ocAt&&!p.ocEd&&Date.now()-p.ocAt<180000){e.stopPropagation();e.preventDefault();ocDlg(p,true)}},true);
  function marks(){$$('table').forEach(tb=>{const r0=tb.rows[0];if(!r0)return;const ix=[].findIndex.call(r0.cells,c=>/^\s*(oc|orden de compra)\s*$/i.test(c.textContent));if(ix<0)return;[].forEach.call(tb.rows,(tr,i)=>{if(!i)return;const td=tr.cells[ix];if(!td||td.querySelector('.oced'))return;const p=rowP(tr);if(p&&p.ocEd){const h=(p.ocHist||[]).map(x=>x.de+' → '+x.a+' · '+(x.t||'').slice(0,16).replace('T',' ')+' · '+x.u).join('\n');td.insertAdjacentHTML('beforeend','<span class="oced" title="Editada:\n'+E(h)+'">✎</span>')}})})}
@@ -3927,7 +3927,7 @@ td.oc-p{cursor:pointer}
    const add=box.querySelector('[data-add]');if(add)add.onclick=()=>{take();W.fl.push('');draw2()};
    $$('[data-m]',box).forEach(b=>b.onclick=()=>{take();W.mode=b.getAttribute('data-m');W.ret='';W.alm='';draw2()});
    const f=box.querySelector('input,select');f&&f.focus();box.querySelector('input')&&box.querySelectorAll('input').forEach(x=>x.addEventListener('keydown',e=>{if(e.key=='Enter'&&i<steps.length-1){e.preventDefault();take();i++;draw2()}}))}
-  function apply(){const a=W.arr||p.fLlegada||p.eta||'';
+  function apply(){const a=W.arr||p.fLlegada||p.eta||'';const done=()=>{let k='';try{k=(contNums(p)||[])[0]||''}catch(e){}window.clDone&&clDone('Contenedor '+(k||p.id)+' actualizado','Los datos se aplicaron a todas las facturas del contenedor.',[['Facturas',g.length],['Llegada a puerto',W.arr||'—'],['Factura(s) del flete',W.fl.filter(Boolean).join(', ')||'—'],['Gastos',W.gm!==''?'$'+W.gm:'—'],['Devolución del vacío',W.dv||'—']],{t:'Ver ruta',f:()=>{try{trk(p.id)}catch(e){}}})};
    g.forEach(q=>{if(W.arr)q.fLlegada=W.arr;if(W.nav)q.naviera=W.nav;if(W.inc){q.incotermCont=W.inc;if(!q.incotermX)q.incoterm=W.inc}if(W.dv)q.fDevol=W.dv;
     q.fFleteL=W.fl.filter(Boolean);q.fFlete=q.fFleteL.join(', ');if(W.gm!==''){q.gastosMonto=+W.gm}
     q.diasModo=W.mode;[['ret',W.ret],['alm',W.alm]].forEach(x=>{const k=x[0],v=x[1];if(v===''){return}
@@ -3935,8 +3935,8 @@ td.oc-p{cursor:pointer}
     if(q.fFleteL.length&&String(q.estFlete||'PENDIENTE').toUpperCase()=='PENDIENTE')q.estFlete='SOLICITADO';
     if(+q.gastosMonto>0&&String(q.estGastos||'PENDIENTE').toUpperCase()=='PENDIENTE')q.estGastos='SOLICITADO';
     if(W.oc[q.id]!==undefined&&W.oc[q.id]!==''&&W.oc[q.id]!==q.ocErp)q.ocErp=W.oc[q.id]});
-   try{if(W.arr){const e=document.getElementById('fv64d');if(e&&window.fv64arr){e.value=W.arr;window.fv64arr(p.id);return}}}catch(e){}
-   save();draw();if(window.okMsg)okMsg('Guardado')}
+   try{if(W.arr){const e=document.getElementById('fv64d');if(e&&window.fv64arr){e.value=W.arr;window.fv64arr(p.id);done();return}}}catch(e){}
+   save();draw();done()}
   box=modal('',[]);draw2()}
  window.clWizard=wizard;
  if(window.clFechas&&!window.clFechas._v9){const o=window.clFechas;window.clFechas=function(id){o(id);setTimeout(()=>wizard(id),500)};window.clFechas._v9=1}
@@ -4043,6 +4043,115 @@ td.oc-p{cursor:pointer}
 }
 @media(max-width:860px){#cl-login .cl-brand>div:not(.cl-logo):not(.cl-fill):not(.cl-fx):not(.cl-ban-w){top:84px!important}}
 </style>
+<style id="cl-v16-css">
+/* v16 · modales estilo SAP: tarjeta blanca, fondo desenfocado, icono ✓, tabla de datos y botones azul / contorno */
+#cldlg{background:rgba(28,38,52,.55)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#cldlg .b{background:#fff!important;color:#2b3340!important;border-radius:18px!important;padding:26px 28px 22px!important;width:min(460px,94vw)!important;box-shadow:0 24px 70px rgba(0,0,0,.38)!important;animation:dnIn .18s ease-out}
+@keyframes dnIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+#cldlg h3{font-size:21px!important;font-weight:800;margin:0 0 12px!important}
+#cldlg label{color:#667085!important}
+#cldlg input,#cldlg select{background:#fff!important;color:#2b3340!important;border:1px solid #cfd6df!important;border-radius:10px!important;padding:11px 12px!important}
+#cldlg input:focus,#cldlg select:focus{outline:2px solid #2f80d8;border-color:transparent!important}
+#cldlg .r{justify-content:center!important;gap:10px!important;margin-top:20px!important}
+#cldlg .r button{padding:12px 24px!important;border-radius:8px!important;border:1px solid #d3d9e1!important;background:#fff!important;color:#2b3340!important;font-weight:700;font-size:15px;min-width:92px}
+#cldlg .r button.ok{background:#2f80d8!important;border-color:#2f80d8!important;color:#fff!important}
+#cldlg .b.dn{text-align:center}
+#cldlg .dn-ic{width:84px;height:84px;border-radius:50%;border:3px solid #cfe9dc;color:#2f9e6e;font-size:46px;line-height:78px;margin:0 auto 14px;animation:dnPop .35s ease-out}
+@keyframes dnPop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+#cldlg .dn-sub{color:#555d6b;font-size:15px;margin:2px 0 16px;line-height:1.35}
+#cldlg table.dn-t{width:100%;border-collapse:collapse;text-align:left}
+#cldlg .dn-t td{padding:11px 2px;border-top:1px solid #e6e9ee;font-size:15px;color:#667085}
+#cldlg .dn-t tr:last-child td{border-bottom:1px solid #e6e9ee}
+#cldlg .dn-t td:last-child{text-align:right;font-weight:800;color:#2b3340}
+</style>
+<script id="cl-v16-js">
+(function(){
+ const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ window.clDone=function(title,sub,rows,more){const old=document.getElementById('cldlg');if(old)old.remove();
+  const o=document.createElement('div');o.id='cldlg';o.innerHTML='<div class="b dn"><div class="dn-ic">✓</div><h3>'+E(title)+'</h3>'+(sub?'<div class="dn-sub">'+E(sub)+'</div>':'')+'<table class="dn-t">'+(rows||[]).map(r=>'<tr><td>'+E(r[0])+'</td><td>'+E(r[1])+'</td></tr>').join('')+'</table><div class="r"></div></div>';document.body.appendChild(o);
+  const r=o.querySelector('.r'),mk=(t,c,f)=>{const x=document.createElement('button');x.type='button';x.textContent=t;if(c)x.className=c;x.onclick=()=>{o.remove();f&&f()};r.appendChild(x);return x};
+  const ok=mk('OK','ok');if(more)mk(more.t,'',more.f);o.addEventListener('mousedown',e=>{if(e.target===o)o.remove()});o.addEventListener('keydown',e=>{if(e.key=='Escape'||e.key=='Enter')o.remove()});ok.focus()};
+})();
+</script>
+<style id="cl-v17-css">
+#cldlg .afq{font-size:16px!important;padding:13px 14px!important}
+#cldlg .afl{max-height:300px;overflow:auto;margin-top:10px;text-align:left}
+#cldlg .afi{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid #eef0f4;background:transparent;padding:11px 6px;cursor:pointer;font:600 15px inherit;color:#2b3340}
+#cldlg .afi:hover,#cldlg .afi.on{background:#eef5fd}#cldlg .afi small{color:#8a94a3;font-weight:600}
+.afgo{background:#fff;color:#1769b0;border:1px dashed #1769b0;border-radius:10px;padding:9px 16px;font-weight:800;cursor:pointer;margin:0 8px 12px 0}
+.afchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.afchips span{background:#e8f1fb;color:#1a4f8a;border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:700}.afchips b{cursor:pointer;margin-left:6px}
+</style>
+<script id="cl-v17-js">
+(function(){
+ const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const N=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const byId=id=>{try{return S.pos.find(x=>x.id==id)}catch(e){return null}};
+ const grp=p=>{let l=[p];try{const k=(contNums(p)||[])[0];if(k)l=S.pos.filter(q=>(contNums(q)||[])[0]==k)}catch(e){}return l};
+ const INC=['EXW','FCA','FAS','FOB','CFR','CIF','CPT','CIP','DAP','DPU','DDP'];
+ const CAT=[
+  {k:'fp',l:'Fecha de pago',t:'date',s:'i',w:'pago pagar credito vencimiento'},
+  {k:'credDias',l:'Crédito (días de plazo)',t:'number',s:'i',w:'credito plazo pago dias'},
+  {k:'incoterm',l:'Incoterm',t:'inc',s:'i',w:'termino exw fob fca cif'},
+  {k:'crd',l:'Cargo ready (listo en proveedor)',t:'date',s:'i',w:'crd listo proveedor fabrica'},
+  {k:'etd',l:'Fecha de salida (ETD)',t:'date',s:'c',w:'zarpe zarpa salida etd barco'},
+  {k:'eta',l:'Llegada estimada a puerto (ETA)',t:'date',s:'c',w:'eta puerto llegada estimada'},
+  {k:'fcons',l:'Fecha de consolidación',t:'date',s:'c',w:'consolidada consolidar consolidador bodega',x:{k:'wr',l:'N.º de recibo (warehouse)',t:'text'}},
+  {k:'wr',l:'N.º de recibo (warehouse)',t:'text',s:'i',w:'warehouse recibo consolidador wr'},
+  {k:'consol',l:'Consolidador / agente',t:'text',s:'i',w:'agente consolidador legend'},
+  {k:'fLlegada',l:'Llegada real a puerto',t:'date',s:'c',w:'puerto llegada real arribo llego'},
+  {k:'fRetiro',l:'Retiro del puerto',t:'date',s:'c',w:'retiro sacar contenedor puerto patio'},
+  {k:'fEntrega',l:'Fecha programada de entrega',t:'date',s:'c',w:'entrega programada coordinar recogida'},
+  {k:'etaCdf',l:'Llegada a bodega (CDF / Westland)',t:'date',s:'c',w:'cdf westland bodega recibido'},
+  {k:'fDevol',l:'Devolución del vacío',t:'date',s:'c',w:'vacio contenedor devolucion'},
+  {k:'fFlete',l:'Factura del flete',t:'text',s:'c',w:'flete agente factura'},
+  {k:'bl',l:'BL (conocimiento de embarque)',t:'text',s:'c',w:'bl embarque conocimiento'},
+  {k:'cbm',l:'Cubicaje (CBM)',t:'number',s:'i',w:'cbm m3 volumen cubicaje'},
+  {k:'peso',l:'Peso (kg)',t:'number',s:'i',w:'peso kilos kg'}];
+ function put(p,it,val){const L=it.s=='c'?grp(p):[p];L.forEach(q=>{let v=val;if(it.t=='inc')v=String(v).trim().toUpperCase();if(it.t=='number')v=+v;
+   if(it.k=='etd'||it.k=='eta'){const ee=new Set(q.ee||[]);ee.delete(it.k);ee.delete('nd');q.ee=[...ee];if(it.k=='eta'&&typeof etaTrack=='function'){try{etaTrack(q,v)}catch(e){}}}
+   q[it.k]=v;if(it.k=='fcons')q.consolidada=true;if(it.k=='incoterm'&&it.s=='c')q.incotermCont=v})}
+ let PEND={},formEdit=null;
+ function chips(){const c=document.getElementById('f_afc');if(!c)return;c.innerHTML=Object.keys(PEND).map(k=>'<span>'+E(PEND[k].it.l)+': '+E(PEND[k].val)+'<b data-k="'+k+'">✕</b></span>').join('');c.querySelectorAll('b').forEach(b=>b.onclick=()=>{delete PEND[b.dataset.k];chips()})}
+ function openAF(id){const p=id?byId(id):null;const o=document.createElement('div');o.id='cldlg';document.body.appendChild(o);const close=()=>o.remove();
+  o.addEventListener('mousedown',e=>{if(e.target===o)close()});o.addEventListener('keydown',e=>{if(e.key=='Escape')close()});
+  function s1(){o.innerHTML='<div class="b"><h3>Agregar campo</h3><input class="afq" id="af_q" placeholder="Escribe: puerto, pago, retiro, entrega…" autocomplete="off"><div class="afl" id="af_l"></div><div class="r"><button type="button" class="c">Cerrar</button></div></div>';
+   o.querySelector('.c').onclick=close;const q=o.querySelector('#af_q'),l=o.querySelector('#af_l');
+   const rend=()=>{const t=N(q.value).split(/\s+/).filter(Boolean);const r=CAT.filter(it=>{const h=N(it.l+' '+it.w);return t.every(x=>h.includes(x))}).slice(0,9);
+    l.innerHTML=r.length?r.map(it=>'<button type="button" class="afi" data-k="'+it.k+'"><span>'+E(it.l)+'</span><small>'+(it.t=='date'?'fecha':it.t=='number'?'número':'texto')+'</small></button>').join(''):'<div class="dn-sub">Sin resultados</div>';
+    l.querySelectorAll('.afi').forEach(b=>b.onclick=()=>s2(CAT.find(x=>x.k==b.dataset.k)));};
+   q.oninput=rend;q.onkeydown=e=>{if(e.key=='Enter'){const f=l.querySelector('.afi');if(f)f.click()}};rend();q.focus()}
+  function s2(it){const cur=p&&p[it.k]!=null?p[it.k]:'';const fld=(x,v)=>x.t=='inc'?'<input id="af_v" list="af_inc" value="'+E(v)+'" placeholder="EXW, FCA, FOB…"><datalist id="af_inc">'+INC.map(i=>'<option value="'+i+'">').join('')+'</datalist>':'<input id="af_v" type="'+(x.t=='date'?'date':x.t=='number'?'number':'text')+'" value="'+E(v)+'">';
+   o.innerHTML='<div class="b"><h3>'+E(it.l)+'</h3><label>'+E(it.l)+'</label>'+fld(it,cur)+(it.x?'<label>'+E(it.x.l)+' <small>(opcional)</small></label><input id="af_x" type="text" value="'+E(p&&p[it.x.k]||'')+'">':'')+'<div class="r"><button type="button" class="c">Atrás</button><button type="button" class="ok">Guardar</button></div></div>';
+   o.querySelector('.c').onclick=s1;const v=o.querySelector('#af_v');v.focus();
+   const go=()=>{const val=v.value.trim();if(!val)return;const xv=(o.querySelector('#af_x')||{}).value;
+    if(p){put(p,it,val);if(it.x&&xv)put(p,it.x,xv);save();draw();close();window.clDone&&clDone('Campo agregado','',[[it.l,val]].concat(it.x&&xv?[[it.x.l,xv]]:[]),{t:'Agregar otro',f:()=>openAF(id)})}
+    else{PEND[it.k]={it:it,val:val};if(it.x&&xv)PEND[it.x.k]={it:it.x,val:xv};close();chips()}};
+   o.querySelector('.ok').onclick=go;v.onkeydown=e=>{if(e.key=='Enter')go()}}
+  s1()}
+ window.clAddField=openAF;
+ /* en el formulario de registro: botón + chips */
+ function injForm(){const fm=document.getElementById('fm');if(!fm||document.getElementById('f_afw'))return;const d=document.createElement('div');d.id='f_afw';d.style.cssText='grid-column:1/-1;margin:6px 0';d.innerHTML='<button type="button" class="afgo">🔎 + Agregar campo</button><div class="afchips" id="f_afc"></div>';
+  const ref=document.getElementById('f_incw');(ref&&ref.parentNode)?ref.parentNode.insertBefore(d,ref.nextSibling):fm.appendChild(d);d.querySelector('.afgo').onclick=()=>openAF(null);chips()}
+ if(typeof openForm=='function'&&!openForm._v17){const o=openForm;window.openForm=function(id){formEdit=(typeof id=='string'||typeof id=='number')?id:null;PEND={};const r=o.apply(this,arguments);setTimeout(injForm,200);return r};window.openForm._v17=1}
+ if(typeof saveForm=='function'&&!saveForm._v17){const o=saveForm;window.saveForm=function(){const n=S.pos.length,id=formEdit,pe=PEND;const r=o.apply(this,arguments);
+  try{if(Object.keys(pe).length){const p=S.pos.length>n?S.pos[S.pos.length-1]:(id?byId(id):null);if(p){Object.keys(pe).forEach(k=>put(p,pe[k].it,pe[k].val));save();draw()}PEND={}}}catch(x){}return r};window.saveForm._v17=1}
+ /* en la pestaña Logística de un contenedor */
+ function btn(){const p=byId(window.tsel);if(!p)return;const h=[...document.querySelectorAll('#v h3')].find(x=>/Transporte, incoterm/.test(x.textContent));if(!h)return;const c=h.closest('.card')||h;if(c.querySelector('.afgo'))return;const b=document.createElement('button');b.type='button';b.className='afgo';b.textContent='🔎 + Agregar campo';b.onclick=()=>openAF(p.id);const w=c.querySelector('.wzgo');w?w.after(b):c.insertBefore(b,c.firstChild)}
+ /* ---------- motor de estatus: avanza solo según las fechas registradas ---------- */
+ const tgt=p=>{const ee=p.ee||[],okD=p.etd&&!ee.includes('etd')&&!ee.includes('nd'),okA=p.eta&&!ee.includes('eta')&&!ee.includes('nd');
+  if(p.fRec)return'recibido';if(p.fEntrega)return'entrega';if(p.fRetiro&&p.fRetiro<=T)return'patio';if(p.fLlegada&&p.fLlegada<=T)return'puerto';
+  if(okD&&p.etd<=T)return(okA&&p.eta<=T)?'puerto':'transito';if(p.fcons)return'consolid';return null};
+ function eng(){let ch=0;try{const rk={};FASES.forEach((f,i)=>rk[f.k]=i);const G=new Map();
+  S.pos.forEach(p=>{let k='';try{k=(contNums(p)||[])[0]||''}catch(e){}const key=k||('#'+p.id);if(!G.has(key))G.set(key,[]);G.get(key).push(p)});
+  G.forEach(l=>{let best=-1,src=null;l.forEach(p=>{if(p.st=='Entregada')return;const t=tgt(p);if(t&&rk[t]>best){best=rk[t];src=p}});if(best<0)return;const f=FASES[best];
+   l.forEach(p=>{const cur=p.st=='Entregada'?rk.recibido:(rk[faseOf(p).k]===undefined?-1:rk[faseOf(p).k]);if(cur>=best)return;
+    if(f.k=='recibido'){const d=String(p.recEn||src.recEn||p.destino||'CDF').toUpperCase();p.recEn=d;p.fRec=p.fRec||src.fRec;p.estC='RECIBIDO EN '+d;p.st='Entregada'}else{p.estC=f.e;p.st=f.s}
+    p.auto='eng';ch++})})}catch(e){}return ch}
+ if(typeof save=='function'&&!save._v17){const o=save;window.save=function(){try{eng()}catch(e){}return o.apply(this,arguments)};window.save._v17=1}
+ setTimeout(()=>{try{if(eng()){save();draw()}}catch(e){}},4500);
+ let raf=0;new MutationObserver(()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;try{btn()}catch(e){}})}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </body></html>
 
 <style id="cl-ship-tabs-css">
