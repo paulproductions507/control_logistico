@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head>
-<script id="cl-pre">try{var e=false;try{e=self!==top}catch(x){e=true}if(!e&&!/^#c\//.test(location.hash)&&!sessionStorage.getItem("ct_skip"))document.documentElement.classList.add("cl-need","cl-lock")}catch(x){}</script>
+<script id="cl-pre">try{var e=false;try{e=self!==top}catch(x){e=true}if(!e&&!/^#[cr]\//.test(location.hash)&&!sessionStorage.getItem("ct_skip"))document.documentElement.classList.add("cl-need","cl-lock")}catch(x){}</script>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("ct_theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1521,10 +1521,10 @@ V.cmp=()=>{cbMotSync();const bs=cbList(),deps=cbDeps(),owner={};bs.forEach(b=>b.
  return`<div class="vh"><h2>Compras</h2><span>Sistema / Compras</span></div>${tabs}${body}`};
 function cbCfSet(k,v){cbCfgSet(k,v.trim());draw()}
 /* ---------- portal del comprador ---------- */
-const isPortal=()=>/^#c\//.test(location.hash)||!!document.querySelector('meta[name="ct-portal"]');
+const isPortal=()=>/^#[cr]\//.test(location.hash)||!!document.querySelector('meta[name="ct-portal"]');
 const ptParse=()=>{const m=location.hash.match(/^#c\/([a-z0-9]+)(?:\/(.+))?$/i);return{code:m?m[1]:'',id:m&&m[2]?decodeURIComponent(m[2]):''}};
 let PT={st:'load',pkg:null,id:'',f:'act',add:false,msg:'',code:''};
-async function ptBoot(){const h=ptParse();PT.id=h.id;PT.code=h.code;if(!h.code){PT.st='bad';draw();return}let pkg=null;try{const r=await fetch('data/'+h.code+'.json',{cache:'no-store'});if(r.ok)pkg=await r.json()}catch(e){}if(!pkg){const b=cbList().find(x=>x.code==h.code);if(b)pkg=cbPackage(b)}
+async function ptBoot(){if(/^#r\//.test(location.hash)){PT.st='load';return}const h=ptParse();PT.id=h.id;PT.code=h.code;if(!h.code){PT.st='bad';draw();return}let pkg=null;try{const r=await fetch('data/'+h.code+'.json',{cache:'no-store'});if(r.ok)pkg=await r.json()}catch(e){}if(!pkg){const b=cbList().find(x=>x.code==h.code);if(b)pkg=cbPackage(b)}
  if(!pkg){PT.st='bad';draw();return}PT.pkg=pkg;PT.st='ok';S.pos=pkg.pos;draw()}
 function ptOpen(id){location.hash='#c/'+ptParse().code+(id?'/'+encodeURIComponent(id):'')}
 addEventListener('hashchange',()=>{if(document.body.classList.contains('portal')){PT.id=ptParse().id;draw();scrollTo(0,0)}});
@@ -1898,7 +1898,7 @@ addEventListener('focus',async()=>{try{if(!window.showOpenFilePicker)return;cons
    IndexedDB conserva y recupera la copia local; Firestore es la fuente compartida.
    Los cambios pendientes se envían cuando hay sesión y conexión. */
 (async()=>{
-if(document.querySelector('meta[name="ct-portal"]')||/^#c\//.test(location.hash))return;
+if(document.querySelector('meta[name="ct-portal"]')||/^#[cr]\//.test(location.hash))return;
 const FB={apiKey:"AIzaSyA-jozdVbPG6-le1f1PK19CdJ4tRPOzVO8",authDomain:"tracking-de-contenedores.firebaseapp.com",projectId:"tracking-de-contenedores",storageBucket:"tracking-de-contenedores.firebasestorage.app",messagingSenderId:"695780805655",appId:"1:695780805655:web:273fe060acec882a852052"};
 const CDN='https://www.gstatic.com/firebasejs/13.4.0/';
 const load=u=>import(u);
@@ -3716,42 +3716,52 @@ const hasOC=p=>/\d{4,}/.test(String(p.ocErp||''));
 window.rsDocName=p=>ok('FACTURA ~ '+(p.docNum||p.id)+' ~ '+(p.prov||''))+'.pdf';
 const dk=()=>LSg('ct_docsub',{});
 function win(){const c=cfg();return{d:c.desde||add(T,-6),h:c.hasta||T}}
+/* Regla de contenedor (ISO 6346): 4 letras + 7 dígitos, p. ej. MSDU5345934. Cualquier otra cosa ("carga suelta", "CCL"…) queda "por confirmar". */
+const contNorm=k=>String(k||'').toUpperCase().replace(/[\s\-_.]/g,'');
+const isCont=k=>/^[A-Z]{4}\d{7}$/.test(contNorm(k));
 function conts(b,d,h){
   const g=new Map();
-  S.pos.filter(p=>(cfg().todosDeps||b.depts.includes(p.dep))&&p.st!='Entregada'&&p.st!='Planeada'&&p.etd).forEach(p=>{const k=(contNums(p)||[])[0];if(!k)return;if(!g.has(k))g.set(k,[]);g.get(k).push(p)});
-  const out=[];g.forEach((L,k)=>{const p=L[0],z=p.etd>=d&&p.etd<=h,pu=p.st=='En puerto',ll=p.eta&&p.eta>=T&&p.eta<=add(T,7);
+  S.pos.filter(p=>(cfg().todosDeps||b.depts.includes(p.dep))&&p.st!='Entregada'&&p.st!='Planeada'&&p.etd).forEach(p=>{const raw=String((contNums(p)||[])[0]||'').trim(),ok=isCont(raw),k=ok?contNorm(raw):'~'+(contNorm(raw)||('BL'+(p.bl||p.id)));if(!g.has(k))g.set(k,{ok,raw,L:[]});g.get(k).L.push(p)});
+  const out=[];g.forEach((G,key)=>{const L=G.L,k=G.ok?key:G.raw,p=L[0],z=p.etd>=d&&p.etd<=h,pu=p.st=='En puerto',ll=p.eta&&p.eta>=T&&p.eta<=add(T,7);
     const badge=z?'Zarpó esta semana':pu?'En puerto':ll?'Llega esta semana':'En tránsito',nov=z||(pu&&p.eta>=d)||ll;
-    if(cfg().todos||nov)out.push({k,L,p,badge,nov,z,pu})});
+    if(cfg().todos||nov||!G.ok)out.push({k,ok:G.ok,L,p,badge,nov,z,pu})});
   out.sort((a,b)=>(b.nov-a.nov)||(a.p.eta||'').localeCompare(b.p.eta||''));return out}
 async function mapa(p){try{const u=await ntMapa(p);if(!u)return'';return await new Promise(r=>{const im=new Image();im.onload=()=>{const w=640,c=document.createElement('canvas');c.width=w;c.height=Math.round(im.height*w/im.width);c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.72))};im.onerror=()=>r('');im.src=u})}catch(e){return''}}
 const BC={'Zarpó esta semana':['#d1fae5','#065f46'],'En puerto':['#fef3c7','#92400e'],'Llega esta semana':['#ede9fe','#5b21b6'],'En tránsito':['#dbeafe','#1e40af']};
 const kp=(l,v)=>`<td style="padding:0 20px 8px 0"><div style="color:#6b7280;font-size:11px;text-transform:uppercase">${l}</div><b style="font-size:14px">${v}</b></td>`;
-const BR='1px solid #9ca3af',TD='padding:6px 8px;border:'+BR+';vertical-align:top',TESTMAIL='provira@saks.com.pa';
-const ESRI='https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=-20037508,-8000000,20037508,12000000&bboxSR=3857&imageSR=3857&size=640,320&format=jpg&f=image';
+const BR='1px solid #e5e7eb',TD='padding:7px 8px;border:'+BR+';vertical-align:top',TESTMAIL='provira@saks.com.pa';
+/* ---- enlace seguro "Ver ruta": los datos del contenedor viajan dentro del propio enlace (no se sube nada a GitHub) ---- */
+const b64u=u8=>{let r='';for(let i=0;i<u8.length;i+=0x8000)r+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(r).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64u=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const r=atob(t),u=new Uint8Array(r.length);for(let i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return u};
+async function rvTok(o){const u8=new TextEncoder().encode(JSON.stringify(o));try{if(typeof CompressionStream=='function'){const cs=new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'z'+b64u(new Uint8Array(await new Response(cs).arrayBuffer()))}}catch(e){}return 'j'+b64u(u8)}
+async function rvDec(t){const u8=unb64u(t.slice(1));if(t[0]=='z'){const ds=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(ds).text())}return JSON.parse(new TextDecoder().decode(u8))}
+async function rvLink(b,c){const p=c.p,pp={};['st','etd','eta','pol','pod','origen','route','ee','estC'].forEach(f=>{if(p[f]!==undefined)pp[f]=p[f]});
+  const cf=cbCfg(),vig=+cfg().vig||7,o={v:1,k:c.k,bd:c.badge,p:pp,g:ntNow(),exp:add((p.eta&&p.eta>T)?p.eta:T,vig),b:{n:b.name,e:b.email||'',c:b.code||'',a:b.assistants||[]},tr:cf.trafico||'',sb:cf.submit||'',
+    r:c.L.map(x=>[x.dep||'',x.docNum||x.id,x.tipoDoc||'Pedido',x.prov||'',Number(x.value)||0,hasOC(x)?String(x.ocErp):'',x.id])};
+  return cbBase()+'#r/'+await rvTok(o)}
 async function build(b,withMaps){
   const w=win(),C=conts(b,w.d,w.h);if(!C.length)return null;
-  const docs=[],mapas=[],dsub=cbDocs();let n=0,sinTot=0,docTot=0,montoTot=0;
+  const docs=[],mapas=[],dsub=cbDocs();let n=0,sinTot=0,docTot=0,montoTot=0,porConf=0;
   const cards=[],resumen=[];
-  for(let i=0;i<C.length;i++){const c=C[i],p=c.p,dep=c.L,idx=i+1,link=cbLink(b,dep[0].id);
-    const sin=dep.filter(x=>!hasOC(x));sinTot+=sin.length;docTot+=dep.length;const montoC=dep.reduce((a,x)=>a+(Number(x.value)||0),0);montoTot+=montoC;
+  for(let i=0;i<C.length;i++){const c=C[i],p=c.p,dep=c.L,link=c.ok?await rvLink(b,c):'';
+    const sin=dep.filter(x=>!hasOC(x));sinTot+=sin.length;docTot+=dep.length;const montoC=dep.reduce((a,x)=>a+(Number(x.value)||0),0);montoTot+=montoC;if(!c.ok)porConf++;
     const rows=dep.map(x=>{const d=(dsub[x.id]||{}),arch=rsDocName(x);let href=d.fac||'';if(!href){n++;const t='@@DOC'+n+'@@';docs.push({token:t,archivo:arch,fallback:cbLink(b,x.id)});href=t}
-      const oc=hasOC(x)?'<b>OC '+esc(x.ocErp)+'</b>':'<b style="color:#92400e;background:#fef3c7">&nbsp;Pendiente&nbsp;</b>',nota=hasOC(x)?'':'<b style="color:#b91c1c">Se requiere la orden de compra</b>';
-      return `<tr><td style="${TD}">${esc(x.dep||'')}</td><td style="${TD}">${esc(x.docNum||x.id)}</td><td style="${TD}">${esc(x.prov||'—')}</td><td align="right" style="${TD};text-align:right">${mon(x.value)}</td><td style="${TD}">${oc}</td><td style="${TD}">${nota}</td><td style="${TD}"><a href="${href}" style="color:#1d4ed8">Descargar</a></td></tr>`}).join('');
-    const al=sin.length?`<div style="background:#fef2f2;border:1px solid #fca5a5;padding:8px 12px;margin:0 0 10px;font-size:13px;color:#7f1d1d"><b>Aún no tenemos registrada la orden de compra de ${sin.length==1?'1 documento':sin.length+' documentos'}:</b> ${sin.map(x=>'<b>'+esc(x.docNum||x.id)+'</b> ('+esc(x.tipoDoc||'Pedido')+')').join(', ')}. Se requiere la orden de compra.</div>`:'';
-    /* mapa: adjunto en línea (cid) para que lo muestren Outlook clásico, nuevo y el móvil; sin fondo oscuro debajo */
-    let img='',ruta=false;if(cfg().mapaModo!='sat'){const m=await mapa(p);if(m){ruta=true;const nm='mapa'+idx+'.jpg';mapas.push({nombre:nm,base64:(m.split(',')[1]||''),dataurl:m});img=`<a href="${link}"><img src="cid:${nm}" width="400" alt="Mapa de la ruta" style="display:block;width:400px;max-width:100%;height:auto;border:0"></a>`}}
-    if(!img)img=`<a href="${link}"><img src="${ESRI}" width="400" alt="Mapa de la ruta" style="display:block;width:400px;max-width:100%;height:auto;border:0"></a>`;
-    const tr=Math.max(0,days(p.etd,p.eta)),pe=Math.max(0,days(T,p.eta)),tx=Math.min(tr,Math.max(0,days(p.etd,T))),[bg,fg]=BC[c.badge],ro=(routeEnds(p)||[]);
-    resumen.push({k:c.k,badge:c.badge,bg,fg,eta:fs(p.eta),nd:dep.length,sin:sin.length,monto:montoC,ref:idx});
-    const th=[['Departamento','left'],['Factura','left'],['Proveedor','left'],['Monto','right'],['Orden de compra','left'],['Nota','left'],['Documento','left']].map(a=>`<th align="${a[1]}" bgcolor="#e5e7eb" style="padding:6px 8px;border:${BR};background:#e5e7eb;color:#111827">${a[0]}</th>`).join('');
-    cards.push(`<table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #9ca3af;margin:0 0 20px;font:13px Arial,sans-serif;background:#fff;border-collapse:separate"><tr><td class="rsc" valign="top" style="padding:14px 16px"><table width="100%" cellpadding="0" cellspacing="0"><tr><td><span style="background:${bg};color:${fg};padding:3px 9px;font-size:12px;font-weight:bold">${c.badge}</span><div style="font-size:17px;font-weight:bold;margin:8px 0 10px">Contenedor ${esc(c.k)}</div></td><td align="right" valign="top"><a href="${link}" style="background:#000;color:#fff;text-decoration:none;padding:9px 18px;font-weight:bold;font-size:13px">Ver ruta</a></td></tr></table><table cellpadding="0" cellspacing="0" style="margin-bottom:10px"><tr>${kp('Zarpe',fs(p.etd))}${kp('Tránsito marítimo',tr+' días')}${kp('Días transcurridos',tx+' días')}${kp('Días pendientes',pe+' días')}${kp('Llegada a puerto',fs(p.eta))}</tr></table>${al}<table width="100%" border="1" bordercolor="#9ca3af" cellpadding="6" cellspacing="0" style="font-size:12.5px;border-collapse:collapse;border:${BR}"><tr>${th}</tr>${rows}</table></td><td class="rsc rsm" width="400" valign="top" bgcolor="#ffffff" style="background:#fff;width:400px;padding:14px 16px 14px 0">${img}<div style="padding:6px 0 0;font-size:12px">${ruta?'':'<b>'+esc(ro[0]||'—')+' &rarr; '+esc(ro[1]||'—')+'</b> · '}<a href="${link}" style="color:#1d4ed8;font-weight:bold">Ampliar mapa</a></div></td></tr></table>`)}
-  /* resumen inicial para el comprador */
-  const cnt=k=>resumen.filter(r=>r.badge==k).length,pl=(x,s,pp)=>x+' '+(x==1?s:pp);
-  const est=[['Zarpó esta semana',cnt('Zarpó esta semana')],['En puerto',cnt('En puerto')],['Llega esta semana',cnt('Llega esta semana')],['En tránsito',cnt('En tránsito')]].filter(a=>a[1]).map(a=>a[0]+': <b>'+a[1]+'</b>').join(' &nbsp;·&nbsp; ');
-  const RH=['Contenedor','Estado','Llegada a puerto','Documentos','OC pendientes','Monto'].map((t,i)=>`<th align="${i==5?'right':'left'}" bgcolor="#e5e7eb" style="padding:6px 8px;border:${BR};background:#e5e7eb;color:#111827">${t}</th>`).join('');
-  const RR=resumen.map(r=>`<tr><td style="${TD}"><b>${esc(r.k)}</b></td><td style="${TD}"><span style="background:${r.bg};color:${r.fg};padding:2px 8px;font-size:12px;font-weight:bold">${r.badge}</span></td><td style="${TD}">${r.eta}</td><td style="${TD}">${r.nd}</td><td style="${TD}">${r.sin?'<b style="color:#b91c1c">'+r.sin+'</b>':'0'}</td><td align="right" style="${TD};text-align:right">${mon(r.monto)}</td></tr>`).join('');
-  const resBox=`<table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #9ca3af;margin:0 0 20px;font:13px Arial,sans-serif;background:#fff"><tr><td style="padding:14px 16px"><div style="font-size:16px;font-weight:bold;margin:0 0 8px">Resumen de tu mercancía</div><div style="font-size:14px;line-height:1.7;margin:0 0 10px">Tienes <b>${pl(C.length,'contenedor','contenedores')}</b> con <b>${pl(docTot,'documento','documentos')}</b> por <b>${mon(montoTot)}</b>.${est?'<br>'+est:''}<br>${sinTot?'<span style="color:#b91c1c"><b>Órdenes de compra pendientes: '+sinTot+'</b></span> — necesitamos que las registres para poder liberar la mercancía.':'<b style="color:#065f46">No tienes órdenes de compra pendientes.</b>'}</div><table width="100%" border="1" bordercolor="#9ca3af" cellpadding="6" cellspacing="0" style="font-size:12.5px;border-collapse:collapse;border:${BR}"><tr>${RH}</tr>${RR}</table></td></tr></table>`;
-  const html=`<style>@media only screen and (max-width:620px){.rsc{display:block!important;width:100%!important;box-sizing:border-box;padding-right:16px!important}.rsm img{width:100%!important}}</style><div style="width:100%;font:14px Arial,sans-serif;color:#111827"><div style="padding:6px 0 14px;margin:0 0 6px;border-bottom:3px solid #111827;color:#000"><div style="font-size:13px;letter-spacing:.14em;font-weight:bold;color:#374151">REPORTE DE COMPRAS</div><div style="font-size:28px;font-weight:bold;margin-top:6px;line-height:1.2;color:#000">Resumen semanal de embarques</div><div style="font-size:17px;margin-top:8px;color:#111827">${fl(w.d,w.h)}</div></div><div style="padding:18px 0 16px;font-size:15px;line-height:1.7"><b>Estimado comprador:</b> este es el resumen de tu mercancía con novedades del ${fa(w.d,w.h)}. Usa <b>Ver ruta</b> para seguir cada contenedor.</div>${resBox}${cards.join('')}<div style="text-align:right;margin:14px 0 6px;font-size:12px"><a href="${cbLink(b,'')}" style="color:#1d4ed8;font-weight:bold">Ir al portal del comprador</a></div><div style="color:#6b7280;font-size:11px;text-align:center">Tráfico · Grupo Primavera</div></div>`;
+      const oc=hasOC(x)?'<b>OC '+esc(x.ocErp)+'</b>':'<b style="color:#92400e;background:#fef3c7">&nbsp;Pendiente&nbsp;</b><div style="color:#b91c1c;font-size:11.5px;margin-top:3px">Se requiere la orden de compra</div>';
+      return `<tr><td style="${TD}">${esc(x.dep||'')}</td><td style="${TD}">${esc(x.docNum||x.id)}</td><td style="${TD}">${esc(x.prov||'—')}</td><td align="right" style="${TD};text-align:right">${mon(x.value)}</td><td style="${TD}">${oc}</td><td style="${TD}"><a href="${href}" style="color:#1d4ed8">Descargar</a></td></tr>`}).join('');
+    const al=sin.length?`<div style="background:#fef2f2;border:1px solid #fecaca;padding:8px 12px;margin:0 0 10px;font-size:13px;color:#7f1d1d"><b>Aún no tenemos registrada la orden de compra de ${sin.length==1?'1 documento':sin.length+' documentos'}:</b> ${sin.map(x=>'<b>'+esc(x.docNum||x.id)+'</b> ('+esc(x.tipoDoc||'Pedido')+')').join(', ')}. Se requiere la orden de compra.</div>`:'';
+    const tr=Math.max(0,days(p.etd,p.eta)),pe=Math.max(0,days(T,p.eta)),tx=Math.min(tr,Math.max(0,days(p.etd,T))),[bg,fg]=BC[c.badge];
+    resumen.push({k:c.k,ok:c.ok,badge:c.badge,bg,fg,eta:fs(p.eta),nd:dep.length,sin:sin.length,monto:montoC});
+    const th=[['Departamento','left'],['Factura','left'],['Proveedor','left'],['Monto','right'],['Orden de compra','left'],['Documento','left']].map(a=>`<th align="${a[1]}" bgcolor="#f3f4f6" style="padding:7px 8px;border:${BR};background:#f3f4f6;color:#374151;font-size:12px">${a[0]}</th>`).join('');
+    const titulo=c.ok?`Contenedor ${esc(c.k)}`:`Contenedor por confirmar`,sub=c.ok?'':`<div style="font-size:12.5px;color:#92400e;margin:-4px 0 10px">${c.raw?'Registrado como: “'+esc(c.raw)+'”. ':'Aún no se ha registrado el número. '}Debe tener 4 letras y 7 dígitos (ej. MSDU5345934). Mientras se confirma no podemos mostrar la ruta.</div>`;
+    const pill=c.ok?`<span style="background:${bg};color:${fg};padding:3px 9px;font-size:12px;font-weight:bold">${c.badge}</span>`:`<span style="background:#e5e7eb;color:#374151;padding:3px 9px;font-size:12px;font-weight:bold">Sin registrar</span> <span style="background:${bg};color:${fg};padding:3px 9px;font-size:12px;font-weight:bold">${c.badge}</span>`;
+    const btn=c.ok?`<a href="${link}" style="background:#000;color:#fff;text-decoration:none;padding:9px 18px;font-weight:bold;font-size:13px">Ver ruta</a>`:'';
+    cards.push(`<table width="100%" cellpadding="0" cellspacing="0" style="border:${BR};margin:0 0 18px;font:13px Arial,sans-serif;background:#fff;border-collapse:separate"><tr><td style="padding:14px 16px"><table width="100%" cellpadding="0" cellspacing="0"><tr><td>${pill}<div style="font-size:17px;font-weight:bold;margin:8px 0 10px">${titulo}</div></td><td align="right" valign="top">${btn}</td></tr></table>${sub}<table cellpadding="0" cellspacing="0" style="margin-bottom:10px"><tr>${kp('Zarpe',fs(p.etd))}${kp('Tránsito marítimo',tr+' días')}${kp('Días transcurridos',tx+' días')}${kp('Días pendientes',pe+' días')}${kp('Llegada a puerto',fs(p.eta))}</tr></table>${al}<table width="100%" border="1" bordercolor="#e5e7eb" cellpadding="6" cellspacing="0" style="font-size:12.5px;border-collapse:collapse;border:${BR}"><tr>${th}</tr>${rows}</table></td></tr></table>`)}
+  const cnt=k=>resumen.filter(r=>r.ok&&r.badge==k).length,pl=(x,s,pp)=>x+' '+(x==1?s:pp);
+  const est=[['Zarpó esta semana',cnt('Zarpó esta semana')],['En puerto',cnt('En puerto')],['Llega esta semana',cnt('Llega esta semana')],['En tránsito',cnt('En tránsito')],['Por confirmar',porConf]].filter(a=>a[1]).map(a=>a[0]+': <b>'+a[1]+'</b>').join(' &nbsp;·&nbsp; ');
+  const RH=['Contenedor','Estado','Llegada a puerto','Documentos','OC pendientes','Monto'].map((t,i)=>`<th align="${i==5?'right':'left'}" bgcolor="#f3f4f6" style="padding:7px 8px;border:${BR};background:#f3f4f6;color:#374151;font-size:12px">${t}</th>`).join('');
+  const RR=resumen.map(r=>`<tr><td style="${TD}"><b>${r.ok?esc(r.k):'Por confirmar'}</b>${r.ok||!r.k?'':'<div style="font-size:11px;color:#6b7280">'+esc(r.k)+'</div>'}</td><td style="${TD}"><span style="background:${r.bg};color:${r.fg};padding:2px 8px;font-size:12px;font-weight:bold">${r.badge}</span></td><td style="${TD}">${r.eta}</td><td style="${TD}">${r.nd}</td><td style="${TD}">${r.sin?'<b style="color:#b91c1c">'+r.sin+'</b>':'0'}</td><td align="right" style="${TD};text-align:right">${mon(r.monto)}</td></tr>`).join('');
+  const resBox=`<table width="100%" cellpadding="0" cellspacing="0" style="border:${BR};margin:0 0 20px;font:13px Arial,sans-serif;background:#fff"><tr><td style="padding:14px 16px"><div style="font-size:16px;font-weight:bold;margin:0 0 8px">Resumen de tu mercancía</div><div style="font-size:14px;line-height:1.7;margin:0 0 10px">Tienes <b>${pl(C.length,'contenedor','contenedores')}</b> con <b>${pl(docTot,'documento','documentos')}</b> por <b>${mon(montoTot)}</b>.${est?'<br>'+est:''}<br>${sinTot?'<span style="color:#b91c1c"><b>Órdenes de compra pendientes: '+sinTot+'</b></span> — necesitamos que las registres para poder liberar la mercancía.':'<b style="color:#065f46">No tienes órdenes de compra pendientes.</b>'}</div><table width="100%" border="1" bordercolor="#e5e7eb" cellpadding="6" cellspacing="0" style="font-size:12.5px;border-collapse:collapse;border:${BR}"><tr>${RH}</tr>${RR}</table></td></tr></table>`;
+  const html=`<div style="width:100%;font:14px Arial,sans-serif;color:#111827"><div style="padding:6px 0 14px;margin:0 0 6px;border-bottom:3px solid #111827;color:#000"><div style="font-size:13px;letter-spacing:.14em;font-weight:bold;color:#374151">REPORTE DE COMPRAS</div><div style="font-size:28px;font-weight:bold;margin-top:6px;line-height:1.2;color:#000">Resumen semanal de embarques</div><div style="font-size:17px;margin-top:8px;color:#111827">${fl(w.d,w.h)}</div></div><div style="padding:18px 0 16px;font-size:15px;line-height:1.7"><b>Estimado comprador:</b> este es el resumen de tu mercancía con novedades del ${fa(w.d,w.h)}. Usa <b>Ver ruta</b> para seguir cada contenedor.</div>${resBox}${cards.join('')}<div style="color:#6b7280;font-size:11px;text-align:center">Tráfico · Grupo Primavera</div></div>`;
   const pay={tipo:'COMPRAS_RESUMEN',v:2,id:'RS|'+b.id+'|'+w.h,importancia:sinTot?'alta':'normal',asunto:(cfg().todosDeps?'[PRUEBA · todos los departamentos] ':'')+'[Compras] Resumen semanal de embarques · '+fc(w.d,w.h),para:cfg().todosDeps?[TESTMAIL]:[b.email],cc:cfg().todosDeps?[]:(b.assistants||[]),comprador:b.name,contenedores:C.length,html,mapas:mapas.map(m=>({nombre:m.nombre,base64:m.base64})),docs,carpetaDocs:cfg().docs,generado:ntNow()};
   return{pay,mapas,C}}
 window.rsGen=async function(i){const b=cbList().filter(x=>x.active!==false&&x.email)[i];if(!b)return;toastRS('Generando resumen de '+b.name+'…');const r=await build(b,true);if(!r){toastRS(b.name+': no hay contenedores en el período.');return}
@@ -3786,7 +3796,7 @@ function panel(){const c=cfg(),w=win(),bs=cbList().filter(x=>x.active!==false&&x
    ${modo}</div>
 
   <div style="${SEC}"><div style="${H}">3 · Portal y documentos</div>
-   <div class="pf">${inp('Dirección publicada del portal','base',c.base)}${inp('Vigencia del enlace tras recibir en CDF (días)','vig',c.vig,'number')}${inp('Carpeta de documentos en SharePoint (ruta)','docs',c.docs)}${inp('Enlace web de la carpeta de documentos','url',c.url)}</div></div>
+   <p style="margin:0 0 8px;color:var(--mut);font-size:12px">El botón “Ver ruta” abre un visor seguro de solo lectura: el enlace lleva dentro los datos de ese contenedor, así que <b>no hay que subir archivos a GitHub</b>. Solo hace falta que esta aplicación esté publicada en la dirección de abajo.</p><div class="pf">${inp('Dirección publicada del portal','base',c.base)}${inp('Vigencia del enlace tras recibir en CDF (días)','vig',c.vig,'number')}${inp('Carpeta de documentos en SharePoint (ruta)','docs',c.docs)}${inp('Enlace web de la carpeta de documentos','url',c.url)}</div></div>
 
   <div style="${SEC}"><div style="${H}">4 · Compradores</div>
   <div class="row" style="margin:0 0 10px;gap:8px;flex-wrap:wrap"><button class="btn" onclick="rsGenAll()">Generar todos los resúmenes</button><button class="btn g" onclick="rsOpen()">Abrir carpeta de documentos</button></div>
@@ -3796,6 +3806,35 @@ function panel(){const c=cfg(),w=win(),bs=cbList().filter(x=>x.active!==false&&x
   <div style="max-height:360px;overflow:auto"><table style="width:100%;font-size:12.5px"><tr><th align="left">Dep.</th><th align="left">Factura</th><th align="left">Proveedor</th><th align="left">Archivo estándar</th><th></th></tr>${act.map(p=>`<tr><td>${esc(p.dep||'')}</td><td>${esc(p.docNum||p.id)}</td><td>${esc(p.prov||'')}</td><td style="font-size:11px;color:var(--mut)">${esc(rsDocName(p))}</td><td style="white-space:nowrap">${ds[p.id]?'✔ ':''}<button class="btn g" onclick="rsPick('${esc(p.id)}')">Subir PDF</button></td></tr>`).join('')||'<tr><td colspan="5" style="color:var(--mut)">Sin facturas en curso.</td></tr>'}</table></div></div></div>`}
 const o=V.cmp;V.cmp=function(){return o.apply(this,arguments)+panel()};
 window.rsBuild=build;
+/* ================= Visor seguro de ruta (#r/…) =================
+   Solo lectura: muestra únicamente el contenedor del enlace (mapa, fechas, documentos) y permite registrar una OC pendiente.
+   No carga datos de la aplicación ni ofrece navegación hacia ella. */
+const RV={on:false,d:null,img:'',msg:'',sent:{}};
+function rvSentLoad(){try{RV.sent=JSON.parse(localStorage.getItem('ct_rv_oc')||'{}')}catch(e){RV.sent={}}}
+async function rvBoot(){RV.on=true;rvSentLoad();try{RV.d=await rvDec(location.hash.slice(3))}catch(e){RV.d=null}
+  if(RV.d&&RV.d.exp>=T){try{RV.img=await ntMapa(Object.assign({id:'rv'},RV.d.p))||''}catch(e){RV.img=''}}
+  PT.st='ok';draw()}
+function rvHead(sub){return `<div class="pth"><i>${LOGO_DEF}</i><div><b>Seguimiento de contenedor</b><small>${esc(sub||'')}</small></div></div>`}
+function rvView(){const d=RV.d;if(!d)return rvHead()+`<div class="card"><h3>Enlace no válido</h3><p>No pudimos leer la información de este enlace. Pide a Tráfico que te lo reenvíe.</p></div>`;
+  if(d.exp<T)return rvHead(d.b.n)+`<div class="card"><h3>Enlace vencido</h3><p>Este enlace venció el ${esc(fs(d.exp))}. Pide a Tráfico un resumen actualizado.</p></div>`;
+  const p=d.p,done=p.st=='En puerto'||p.st=='Entregada',tr=Math.max(0,days(p.etd,p.eta)),pe=Math.max(0,days(T,p.eta)),tx=Math.min(tr,Math.max(0,days(p.etd,T))),[ro,rd]=routeEnds(p).map(v=>v||'—');
+  const k=(l,v)=>`<div style="min-width:120px"><small style="color:var(--mut);text-transform:uppercase;font-size:11px">${l}</small><div style="font-weight:700">${v}</div></div>`;
+  const rows=d.r.map((x,i)=>{const key=d.k+'|'+x[6],env=RV.sent[key],oc=x[5]?`<b>OC ${esc(x[5])}</b>`:env?`<b style="color:#047857">✔ OC ${esc(env)} enviada</b><div style="font-size:11.5px;color:var(--mut)">Tráfico la validará</div>`:`<span class="tag" style="background:#d98e04">Pendiente</span><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input id="rvoc${i}" placeholder="N.º de orden de compra" style="flex:1;min-width:150px"><button class="btn" onclick="rvReg(${i})">Registrar</button></div>`;
+    return `<div style="padding:12px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:10px"><div><b>${esc(x[1])}</b> <small style="color:var(--mut)">${esc(x[2])} · ${esc(x[0])}</small><div style="font-size:13px">${esc(x[3]||'—')}</div></div><b style="white-space:nowrap">${mon(x[4])}</b></div><div style="margin-top:8px">${oc}</div></div>`}).join('');
+  return rvHead(d.b.n)+(RV.msg?`<div class="al ${RV.msg[0]=='✔'?'i':'w'}">${esc(RV.msg)}</div>`:'')+`<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag" style="background:${done?'#2e8b57':'#2563eb'}">${done?'Ruta completada':esc(d.bd)}</span></div><h3 style="margin:8px 0 10px">Contenedor ${esc(d.k)}</h3>
+   ${RV.img?`<img alt="Mapa de la ruta" src="${RV.img}" style="width:100%;border-radius:12px;display:block">`:`<div style="padding:18px;border:1px dashed var(--line);border-radius:12px;color:var(--mut)"><b>${esc(ro)}</b> → <b>${esc(rd)}</b></div>`}
+   <div style="display:flex;gap:18px;flex-wrap:wrap;margin:14px 0 4px">${k('Origen',esc(ro))}${k('Destino',esc(rd))}${k('Zarpe',fs(p.etd))}${k('Llegada a puerto',fs(p.eta))}${k(done?'Estado':'Días pendientes',done?'Llegó a puerto':pe+' días')}${k('Tránsito',tr+' días')}</div></div>
+   <div class="card" style="margin-top:14px"><h3>Documentos de este contenedor</h3><div>${rows}</div></div>
+   <p style="color:var(--mut);font-size:12px;text-align:center;margin:14px 0">Vista de solo lectura · actualizada ${esc(d.g)} · este enlace vence el ${esc(fs(d.exp))}</p>`}
+window.rvReg=async i=>{const d=RV.d,x=d.r[i],el=document.getElementById('rvoc'+i),oc=(el&&el.value||'').trim();if(oc.length<3){RV.msg='Escribe el número de la orden de compra.';draw();return}
+  const fecha=ntNow(),b=d.b,tf=(d.tr||'').toLowerCase(),pay={tipo:'OC_REGISTRADA',v:1,id:'OC-'+Date.now().toString(36),fecha,comprador:{nombre:b.n,email:b.e,codigo:b.c},factura:{id:x[6],doc:x[1],proveedor:x[3],contenedor:d.k},oc,importancia:'alta',alertaPara:d.tr||'',asunto:`🔔 [Compras] ${b.n} registró la orden de compra ${oc} · ${x[1]}`,para:[d.tr||''].filter(Boolean),cc:[...new Set([b.e,...(b.a||[])].filter(Boolean).map(v=>v.toLowerCase()))].filter(v=>v!=tf)};
+  pay.html=`<div style="font:14px Arial,sans-serif;max-width:560px;color:#111827"><h3 style="margin:0 0 8px">Orden de compra registrada por el comprador</h3><b>Comprador:</b> ${esc(b.n)}<br><b>Documento:</b> ${esc(x[1])} (${esc(x[2])})<br><b>Proveedor:</b> ${esc(x[3]||'—')}<br><b>Contenedor:</b> ${esc(d.k)}<br><b>Orden de compra indicada:</b> ${esc(oc)}<p style="color:#6b7280;font-size:12px">Pendiente de validar y registrar en el sistema.</p></div>`;
+  let ok=false;if(d.sb){try{await fetch(d.sb,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(pay)});ok=true}catch(e){}}
+  if(ok){RV.sent[d.k+'|'+x[6]]=oc;try{localStorage.setItem('ct_rv_oc',JSON.stringify(RV.sent))}catch(e){}RV.msg='✔ Orden de compra enviada. Tráfico la validará y se actualizará en el sistema.';draw();scrollTo(0,0)}
+  else if(d.tr){location.href='mailto:'+d.tr+'?subject='+encodeURIComponent(pay.asunto)+'&body='+encodeURIComponent(`Comprador: ${b.n}\nDocumento: ${x[1]}\nProveedor: ${x[3]}\nContenedor: ${d.k}\nOrden de compra: ${oc}`)}
+  else{RV.msg='No se pudo enviar desde este enlace. Comunícate con Tráfico.';draw()}};
+const _vp=V.portal;V.portal=()=>RV.on?rvView():_vp();
+if(/^#r\//.test(location.hash))rvBoot();
 })();
 </script>
 <style id="cl-v7-css">
