@@ -2071,8 +2071,13 @@ function start(){
   if(srv)cloudMeta=s.exists()?cl(s.data()):null;
   sM=sM||srv;if(!srv&&sM){ready=false;upd();return}
   if(srv)onCloud()},fail);
- nsListen()}
-function stop(){if(unP)unP();if(unM)unM();unP=unM=null;ready=false;sP=sM=false;nsStop()}
+ nsListen();ocListen()}
+function stop(){if(unP)unP();if(unM)unM();unP=unM=null;ready=false;sP=sM=false;nsStop();ocStop()}
+/* avisos de OC registradas por compradores (el visor escribe, la app lee) */
+let unO=null;
+function ocListen(){if(unO)unO();unO=F.onSnapshot(F.collection(db,'ct_oc_reg'),snap=>{const L=[];snap.forEach(d=>L.push(Object.assign({},d.data(),{docid:d.id})));window.ctOcFromCloud&&window.ctOcFromCloud(L)},e=>{})}
+function ocStop(){if(unO)unO();unO=null}
+window.ctOcSet=(id,patch)=>{try{return F.updateDoc(F.doc(db,'ct_oc_reg',id),Object.assign({},patch,{por:(user&&user.email)||''}))}catch(e){}};
 
 /* ---------- v5.5 · bandeja de OC de NetSuite compartida: Firestore ct_ns/{oc} ---------- */
 const KNP='ct_ns_pend';let unN=null,nsMemP=LS.g(KNP,{}),nsBusy=false,nsAgain=false;
@@ -3819,20 +3824,33 @@ function rvView(){const d=RV.d;if(!d)return rvHead()+`<div class="card"><h3>Enla
   if(d.exp<T)return rvHead(d.b.n)+`<div class="card"><h3>Enlace vencido</h3><p>Este enlace venció el ${esc(fs(d.exp))}. Pide a Tráfico un resumen actualizado.</p></div>`;
   const p=d.p,done=p.st=='En puerto'||p.st=='Entregada',tr=Math.max(0,days(p.etd,p.eta)),pe=Math.max(0,days(T,p.eta)),tx=Math.min(tr,Math.max(0,days(p.etd,T))),[ro,rd]=routeEnds(p).map(v=>v||'—');
   const k=(l,v)=>`<div style="min-width:120px"><small style="color:var(--mut);text-transform:uppercase;font-size:11px">${l}</small><div style="font-weight:700">${v}</div></div>`;
-  const rows=d.r.map((x,i)=>{const key=d.k+'|'+x[6],env=RV.sent[key],oc=x[5]?`<b>OC ${esc(x[5])}</b>`:env?`<b style="color:#047857">✔ OC ${esc(env)} enviada</b><div style="font-size:11.5px;color:var(--mut)">Tráfico la validará</div>`:`<span class="tag" style="background:#d98e04">Pendiente</span><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input id="rvoc${i}" placeholder="N.º de orden de compra" style="flex:1;min-width:150px"><button class="btn" onclick="rvReg(${i})">Registrar</button></div>`;
+  const rows=d.r.map((x,i)=>{const key=d.k+'|'+x[6],env=RV.sent[key],oc=x[5]?`<b>OC ${esc(x[5])}</b>`:env?`<b style="color:#047857">✔ OC ${esc(env)} enviada</b><div style="font-size:11.5px;color:var(--mut)">Pendiente de verificación en el sistema</div>`:`<span class="tag" style="background:#d98e04">Pendiente</span><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input id="rvoc${i}" placeholder="N.º de orden de compra" style="flex:1;min-width:150px"><button class="btn" onclick="rvReg(${i})">Registrar</button></div>`;
     return `<div style="padding:12px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:10px"><div><b>${esc(x[1])}</b> <small style="color:var(--mut)">${esc(x[2])} · ${esc(x[0])}</small><div style="font-size:13px">${esc(x[3]||'—')}</div></div><b style="white-space:nowrap">${mon(x[4])}</b></div><div style="margin-top:8px">${oc}</div></div>`}).join('');
   return rvHead(d.b.n)+(RV.msg?`<div class="al ${RV.msg[0]=='✔'?'i':'w'}">${esc(RV.msg)}</div>`:'')+`<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag" style="background:${done?'#2e8b57':'#2563eb'}">${done?'Ruta completada':esc(d.bd)}</span></div><h3 style="margin:8px 0 10px">Contenedor ${esc(d.k)}</h3>
    ${RV.img?`<img alt="Mapa de la ruta" src="${RV.img}" style="width:100%;border-radius:12px;display:block">`:`<div style="padding:18px;border:1px dashed var(--line);border-radius:12px;color:var(--mut)"><b>${esc(ro)}</b> → <b>${esc(rd)}</b></div>`}
    <div style="display:flex;gap:18px;flex-wrap:wrap;margin:14px 0 4px">${k('Origen',esc(ro))}${k('Destino',esc(rd))}${k('Zarpe',fs(p.etd))}${k('Llegada a puerto',fs(p.eta))}${k(done?'Estado':'Días pendientes',done?'Llegó a puerto':pe+' días')}${k('Tránsito',tr+' días')}</div></div>
    <div class="card" style="margin-top:14px"><h3>Documentos de este contenedor</h3><div>${rows}</div></div>
    <p style="color:var(--mut);font-size:12px;text-align:center;margin:14px 0">Vista de solo lectura · actualizada ${esc(d.g)} · este enlace vence el ${esc(fs(d.exp))}</p>`}
-window.rvReg=async i=>{const d=RV.d,x=d.r[i],el=document.getElementById('rvoc'+i),oc=(el&&el.value||'').trim();if(oc.length<3){RV.msg='Escribe el número de la orden de compra.';draw();return}
-  const fecha=ntNow(),b=d.b,tf=(d.tr||'').toLowerCase(),pay={tipo:'OC_REGISTRADA',v:1,id:'OC-'+Date.now().toString(36),fecha,comprador:{nombre:b.n,email:b.e,codigo:b.c},factura:{id:x[6],doc:x[1],proveedor:x[3],contenedor:d.k},oc,importancia:'alta',alertaPara:d.tr||'',asunto:`🔔 [Compras] ${b.n} registró la orden de compra ${oc} · ${x[1]}`,para:[d.tr||''].filter(Boolean),cc:[...new Set([b.e,...(b.a||[])].filter(Boolean).map(v=>v.toLowerCase()))].filter(v=>v!=tf)};
-  pay.html=`<div style="font:14px Arial,sans-serif;max-width:560px;color:#111827"><h3 style="margin:0 0 8px">Orden de compra registrada por el comprador</h3><b>Comprador:</b> ${esc(b.n)}<br><b>Documento:</b> ${esc(x[1])} (${esc(x[2])})<br><b>Proveedor:</b> ${esc(x[3]||'—')}<br><b>Contenedor:</b> ${esc(d.k)}<br><b>Orden de compra indicada:</b> ${esc(oc)}<p style="color:#6b7280;font-size:12px">Pendiente de validar y registrar en el sistema.</p></div>`;
-  let ok=false;if(d.sb){try{await fetch(d.sb,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(pay)});ok=true}catch(e){}}
-  if(ok){RV.sent[d.k+'|'+x[6]]=oc;try{localStorage.setItem('ct_rv_oc',JSON.stringify(RV.sent))}catch(e){}RV.msg='✔ Orden de compra enviada. Tráfico la validará y se actualizará en el sistema.';draw();scrollTo(0,0)}
-  else if(d.tr){location.href='mailto:'+d.tr+'?subject='+encodeURIComponent(pay.asunto)+'&body='+encodeURIComponent(`Comprador: ${b.n}\nDocumento: ${x[1]}\nProveedor: ${x[3]}\nContenedor: ${d.k}\nOrden de compra: ${oc}`)}
-  else{RV.msg='No se pudo enviar desde este enlace. Comunícate con Tráfico.';draw()}};
+window.rvReg=async i=>{const d=RV.d,x=d.r[i],el=document.getElementById('rvoc'+i),oc=(el&&el.value||'').trim().toUpperCase();if(oc.length<3){RV.msg='Escribe el número de la orden de compra.';draw();return}
+  const id='OCR-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),F={id,fid:x[6],doc:x[1],tipoDoc:x[2],dep:x[0],proveedor:x[3],contenedor:d.k,oc,comprador:d.b.n,codigo:d.b.c||'',email:d.b.e||'',fecha:ntNow(),estado:'Pendiente'},fields={};Object.keys(F).forEach(k=>fields[k]={stringValue:String(F[k])});
+  let ok=false;try{const r=await fetch('https://firestore.googleapis.com/v1/projects/tracking-de-contenedores/databases/(default)/documents/ct_oc_reg?documentId='+encodeURIComponent(id)+'&key=AIzaSyA-jozdVbPG6-le1f1PK19CdJ4tRPOzVO8',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})});ok=r.ok}catch(e){}
+  if(ok){RV.sent[d.k+'|'+x[6]]=oc;try{localStorage.setItem('ct_rv_oc',JSON.stringify(RV.sent))}catch(e){}RV.msg='✔ Orden de compra registrada. Tráfico la verá de inmediato en la aplicación.'}
+  else RV.msg='No se pudo registrar en este momento. Revisa tu conexión e inténtalo de nuevo.';
+  draw();scrollTo(0,0)};
+/* ===== Avisos de compradores: órdenes de compra registradas desde el visor (Firestore ct_oc_reg, en tiempo real) ===== */
+let OCR=[],ocSeen=null;
+function ocToast(t){let e=document.getElementById('octoast');if(!e){e=document.createElement('div');e.id='octoast';e.style.cssText='position:fixed;right:16px;bottom:16px;z-index:250;background:#0b2a55;color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 8px 30px #0006;font-size:13.5px;cursor:pointer;max-width:320px';e.onclick=()=>{e.remove();cur='nt';draw()};document.body.appendChild(e)}e.textContent=t;clearTimeout(e._t);e._t=setTimeout(()=>e.remove(),9000)}
+window.ctOcFromCloud=L=>{OCR=(L||[]).slice().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));const n=OCR.filter(x=>x.estado=='Pendiente').length;if(ocSeen!==null&&n>ocSeen)ocToast('🔔 Un comprador registró una orden de compra. Toca para revisarla.');ocSeen=n;if(cur=='nt'||cur=='cmp')draw()};
+function ocCards(){const P=OCR.filter(x=>x.estado=='Pendiente'),R=OCR.filter(x=>x.estado!='Pendiente').slice(0,5);if(!P.length&&!R.length)return'';
+  const card=x=>{const p=S.pos.find(q=>q.id==x.fid),dup=S.pos.find(q=>q.id!=x.fid&&String(q.ocErp||'').toUpperCase()==String(x.oc).toUpperCase()),same=p&&p.ocErp&&String(p.ocErp).toUpperCase()!=String(x.oc).toUpperCase();
+   const warn=!p?'<div style="color:#b91c1c;font-size:12.5px;margin-top:6px">⚠ No encontramos esa factura en el sistema.</div>':dup?`<div style="color:#b45309;font-size:12.5px;margin-top:6px">⚠ Esta OC ya está asignada a otra factura (${esc(dup.docNum||dup.id)} · ${esc(dup.prov||'')}). Verifica que no sea un error de digitación.</div>`:same?`<div style="color:#b45309;font-size:12.5px;margin-top:6px">⚠ La factura ya tiene la OC ${esc(p.ocErp)}.</div>`:'';
+   return `<div class="card" style="border-left:5px solid #2563eb;margin:0 0 10px;padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><span class="tag" style="background:#2563eb">Aviso de comprador</span> <small style="color:var(--mut)">${esc(x.fecha)}</small><div style="margin-top:6px"><b>${esc(x.comprador)}</b> registró la orden de compra <b>${esc(x.oc)}</b></div><div style="font-size:13px;color:var(--mut)">${esc(x.tipoDoc||'Factura')} ${esc(x.doc)} · ${esc(x.proveedor||'—')} · ${esc(x.dep||'')} · Contenedor ${esc(x.contenedor||'—')}</div>${warn}</div><div style="display:flex;gap:8px;align-items:flex-start"><button class="btn" onclick="ocApply('${esc(x.docid)}')">Aplicar OC</button><button class="btn g" onclick="ocDrop('${esc(x.docid)}')">Descartar</button></div></div></div>`};
+  return `<div style="margin:0 0 18px"><h3 style="margin:14px 0 8px">Avisos de compradores${P.length?` <span class="tag" style="background:#2563eb">${P.length}</span>`:''}</h3>${P.map(card).join('')||'<div style="color:var(--mut);font-size:13px">Sin avisos pendientes.</div>'}${R.length?`<div style="font-size:12px;color:var(--mut);margin-top:6px">Recientes: ${R.map(x=>esc(x.comprador)+' · OC '+esc(x.oc)+' ('+esc(x.estado.toLowerCase())+')').join(' · ')}</div>`:''}</div>`}
+window.ocApply=id=>{const x=OCR.find(y=>y.docid==id);if(!x)return;const p=S.pos.find(q=>q.id==x.fid);if(!p){alert('No encontramos esa factura en el sistema.');return}
+  const dup=S.pos.find(q=>q.id!=x.fid&&String(q.ocErp||'').toUpperCase()==String(x.oc).toUpperCase());if(dup&&!confirm('La OC '+x.oc+' ya está asignada a la factura '+(dup.docNum||dup.id)+'. ¿Aplicarla también aquí?'))return;
+  p.ocErp=x.oc;p.ocReg={por:x.comprador,fecha:x.fecha};try{save()}catch(e){}x.estado='Aplicada';if(window.ctOcSet)window.ctOcSet(id,{estado:'Aplicada'});draw()};
+window.ocDrop=id=>{const x=OCR.find(y=>y.docid==id);if(!x||!confirm('¿Descartar el aviso de la OC '+x.oc+'?'))return;x.estado='Descartada';if(window.ctOcSet)window.ctOcSet(id,{estado:'Descartada'});draw()};
+{const _nt=V.nt;V.nt=function(){const h=_nt.apply(this,arguments),c=ocCards();return c?h.replace(/(<div class="vh">.*?<\/div>)/,'$1'+c):h}}
 const _vp=V.portal;V.portal=()=>RV.on?rvView():_vp();
 if(/^#r\//.test(location.hash))rvBoot();
 })();
