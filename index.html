@@ -2117,6 +2117,7 @@ async function boot(){
  booted=true;
  const app=A.initializeApp(FB);
  try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentSingleTabManager()})})}catch(e){db=F.getFirestore(app)}
+ window.ctFb={F:F,get db(){return db},user:()=>user,ready:()=>ready};
  /* Sesión GUARDADA en el equipo (localStorage/IndexedDB): se pide contraseña una sola vez, hasta que se cierre sesión */
  try{auth=Au.initializeAuth(app,{persistence:[Au.browserSessionPersistence]})}
  catch(e){auth=Au.getAuth(app);try{await Au.setPersistence(auth,Au.browserSessionPersistence)}catch(x){}}
@@ -3705,9 +3706,8 @@ var _segof=openForm;openForm=function(){_segof.apply(this,arguments);try{const f
 <script id="rs-js">/* ===== Resumen semanal de compradores (RS) ===== */
 (function(){
 const K='ct_rs',DF={base:'https://paulproductions507.github.io/control_logistico/',vig:7,docs:'/Documentos compartidos/General/FACTURAS',url:'https://gphdomain.sharepoint.com/:f:/s/MERCANCIAENTRANSITO/IgACkd0gj2tiQpPQqmBptglfAeGcbpyqTpARJYTUS4N5BQc?e=6Gbe00',todos:true,todosDeps:true,mapaModo:'ruta'};
-let MEM=null;
-const cfg=()=>Object.assign({},DF,MEM||LSg(K,{}));
-const set=(k,v)=>{const c=Object.assign({},MEM||LSg(K,{}));if(v===''||v==null)delete c[k];else c[k]=v;MEM=c;try{localStorage.setItem(K,JSON.stringify(c))}catch(e){try{sessionStorage.setItem(K,JSON.stringify(c))}catch(e2){}}};
+const cfg=()=>Object.assign({},DF,LSg(K,{}),(typeof S!=='undefined'&&S&&S.rs)||{});
+const set=(k,v)=>{const c=Object.assign({},LSg(K,{}),(typeof S!=='undefined'&&S&&S.rs)||{});if(v===''||v==null)delete c[k];else c[k]=v;try{localStorage.setItem(K,JSON.stringify(c))}catch(e){}try{S.rs=c;save()}catch(e){}};
 window.rsVig=()=>Math.max(0,parseInt(cfg().vig,10)||7);
 const MS=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],ML=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const pd=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?{y:+m[1],m:+m[2]-1,d:+m[3]}:null};
@@ -3769,15 +3769,101 @@ async function build(b,withMaps){
   const html=`<div style="width:100%;font:14px Arial,sans-serif;color:#111827"><div style="padding:6px 0 14px;margin:0 0 6px;border-bottom:3px solid #111827;color:#000"><div style="font-size:13px;letter-spacing:.14em;font-weight:bold;color:#374151">REPORTE DE COMPRAS</div><div style="font-size:28px;font-weight:bold;margin-top:6px;line-height:1.2;color:#000">Resumen semanal de embarques</div><div style="font-size:17px;margin-top:8px;color:#111827">${fl(w.d,w.h)}</div></div><div style="padding:18px 0 16px;font-size:15px;line-height:1.7"><b>Estimado comprador:</b> este es el resumen de tu mercancía con novedades del ${fa(w.d,w.h)}. Usa <b>Ver ruta</b> para seguir cada contenedor.</div>${resBox}${cards.join('')}<div style="color:#6b7280;font-size:11px;text-align:center">Tráfico · Grupo Primavera</div></div>`;
   const pay={tipo:'COMPRAS_RESUMEN',v:2,id:'RS|'+b.id+'|'+w.h,importancia:sinTot?'alta':'normal',asunto:(cfg().todosDeps?'[PRUEBA · todos los departamentos] ':'')+'[Compras] Resumen semanal de embarques · '+fc(w.d,w.h),para:cfg().todosDeps?[TESTMAIL]:[b.email],cc:cfg().todosDeps?[]:(b.assistants||[]),comprador:b.name,contenedores:C.length,html,mapas:mapas.map(m=>({nombre:m.nombre,base64:m.base64})),docs,carpetaDocs:cfg().docs,generado:ntNow()};
   return{pay,mapas,C}}
+
+/* ---- Dropbox (misma app de RECIBOS, carpeta /compras/pendientes). El envío automático lo hace el servidor (Firebase); aquí solo envío manual. ---- */
+const DBX_KEY='7pwhxr8uwihw96r',DBX_REDIRECT=location.origin+location.pathname,DBX_CARPETA='/compras/pendientes',DK='ct_dbx_rt';
+let dbxAcceso={token:'',vence:0};
+const dbxRT=()=>{try{return localStorage.getItem(DK)||''}catch(e){return''}};
+const dbxOn=()=>!!dbxRT();
+const b64url=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const sha256=d=>crypto.subtle.digest('SHA-256',d);
+async function dbxToken(params){const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams(Object.assign({client_id:DBX_KEY},params))});const j=await r.json().catch(()=>({}));
+  if(!r.ok){if(j.error=='invalid_grant'&&params.grant_type=='refresh_token'){try{localStorage.removeItem(DK)}catch(e){}rsRepaint()}throw new Error('Dropbox no autorizó. Conecta Dropbox otra vez.')}
+  dbxAcceso={token:j.access_token,vence:Date.now()+(j.expires_in-120)*1000};return j}
+async function dbxHash(buf){const p=[];for(let i=0;i<buf.byteLength;i+=4194304)p.push(new Uint8Array(await sha256(buf.slice(i,i+4194304))));const t=new Uint8Array(p.length*32);p.forEach((x,i)=>t.set(x,i*32));return[...new Uint8Array(await sha256(t))].map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function dbxSubir(nombre,obj){
+  const buf=new TextEncoder().encode(JSON.stringify(obj,null,1)).buffer,hash=await dbxHash(buf);
+  const arg=JSON.stringify({path:DBX_CARPETA+'/'+nombre,mode:'overwrite',mute:true}).replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+  let fallo;
+  for(let i=1;i<=3;i++){try{if(Date.now()>=dbxAcceso.vence)await dbxToken({grant_type:'refresh_token',refresh_token:dbxRT()});
+    const r=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',body:buf,headers:{Authorization:'Bearer '+dbxAcceso.token,'Dropbox-API-Arg':arg,'Content-Type':'application/octet-stream'}});
+    if(!r.ok){if(r.status==401)dbxAcceso.vence=0;throw new Error('Dropbox respondió '+r.status)}
+    const j=await r.json();if(j.size===buf.byteLength&&j.content_hash===hash)return j;throw new Error('El archivo llegó incompleto')}
+    catch(e){fallo=e;if(i<3)await new Promise(ok=>setTimeout(ok,2000*i))}}
+  throw fallo}
+async function cbSend(nombre,obj){const n=nombre.replace(/[\\\/:*?"<>|]/g,'-');
+  if(dbxOn()){await dbxSubir(n,obj);return'dropbox'}
+  cbDl(n,obj);return'descarga'}
+async function dbxRegreso(){const q=new URLSearchParams(location.search),code=q.get('code');
+  if(!code||q.get('state')!==sessionStorage.getItem('dbxState'))return;
+  history.replaceState(null,'',location.pathname+location.hash);
+  try{const j=await dbxToken({grant_type:'authorization_code',code,redirect_uri:DBX_REDIRECT,code_verifier:sessionStorage.getItem('dbxVerifier')});
+    localStorage.setItem(DK,j.refresh_token);toastRS('Dropbox conectado');rsRepaint()}catch(e){toastRS('No se pudo conectar Dropbox: '+e.message)}}
+window.rsDbxOn=async()=>{const verifier=b64url(crypto.getRandomValues(new Uint8Array(48))),estado=b64url(crypto.getRandomValues(new Uint8Array(16)));
+  sessionStorage.setItem('dbxVerifier',verifier);sessionStorage.setItem('dbxState',estado);
+  const q=new URLSearchParams({client_id:DBX_KEY,response_type:'code',redirect_uri:DBX_REDIRECT,state:estado,code_challenge:b64url(await sha256(new TextEncoder().encode(verifier))),code_challenge_method:'S256',token_access_type:'offline'});
+  location.href='https://www.dropbox.com/oauth2/authorize?'+q};
+window.rsDbxOff=()=>{try{localStorage.removeItem(DK)}catch(e){}dbxAcceso={token:'',vence:0};rsRepaint()};
+window.rsDbxKey=async()=>{try{await navigator.clipboard.writeText(dbxRT());toastRS('Clave copiada. Pégala en GitHub como secreto DROPBOX_REFRESH_TOKEN (es secreta).')}catch(e){toastRS('No se pudo copiar: '+e.message)}};
+window.rsAhora=()=>{set('forzar',Date.now());toastRS('Solicitado: el robot lo ejecuta en su próxima ronda (máx. 1 hora). Para adelantarlo, en GitHub → Actions → Run workflow.');rsRepaint()};
+
+/* ---- Modo robot: lo usa el robot gratuito de GitHub Actions (navegador sin pantalla). Decide, genera y deja constancia en S.rsAuto ---- */
+window.rsRobotListo=()=>{try{return !!(window.ctFb&&window.ctFb.user()&&window.ctFb.ready()&&S.pos&&S.pos.length>0&&Array.isArray(S.buyers))}catch(e){return false}};
+const paAhora=()=>new Date(Date.now()-5*36e5),paTxt=()=>paAhora().toISOString().slice(0,16).replace('T',' ');
+function paOcc(c){const dia=c.progDia==null?5:+c.progDia,[hh,mm]=String(c.progHora||'15:00').split(':').map(Number),n=paAhora();let o=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate(),hh||0,mm||0);o-=((n.getUTCDay()-dia+7)%7)*864e5;if(o>n.getTime())o-=7*864e5;const d=new Date(o),p=x=>String(x).padStart(2,'0');return{key:d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate())+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes()),pasado:n.getTime()-o}}
+window.rsRobot=async()=>{await new Promise(r=>setTimeout(r,6000));
+  const c=cfg(),A=S.rsAuto||{},ya=A.ultimo;let key,motivo;
+  if(c.forzar&&c.forzar!==A.forzarVisto){key='manual '+paTxt();motivo='manual'}
+  else if(c.progOn){const o=paOcc(c);if(ya&&ya.k===o.key&&ya.ok)return{estado:'hecho'};if(o.pasado>48*36e5)return{estado:'tarde'};if(((A.intentos||{})[o.key]||0)>=3)return{estado:'agotado'};key=o.key;motivo='programado'}
+  else return{estado:'apagado'};
+  const bs=cbList().filter(x=>x.active!==false&&x.email),lim=c.todosDeps?Math.min(1,bs.length):bs.length,out=[],sin=[];
+  for(let i=0;i<lim;i++){const b=bs[i],r=await build(b,true);if(!r){sin.push(b.name);continue}
+    out.push({nombre:'COMPRA ~ RESUMEN ~ '+b.name+' ~ '+ntNow().replace(/[: ]/g,'-')+'.json',pay:r.pay,comprador:b.name,n:r.C.length})}
+  return{estado:'listo',key,motivo,forzar:c.forzar||0,prueba:!!c.todosDeps,out,sin}};
+window.rsRobotMarca=async r=>{const A=Object.assign({},S.rsAuto||{});let cambio=false;
+  if(r.estado==='listo'){const u={k:r.key,ok:!!r.ok,n:r.n||0,prueba:!!r.prueba,fecha:paTxt(),motivo:r.motivo};if(!r.ok)u.error=String(r.error||'').slice(0,200);
+    A.ultimo=u;A.historial=[u].concat(A.historial||[]).slice(0,20);if(r.forzar)A.forzarVisto=r.forzar;
+    if(r.motivo=='programado'&&!r.ok){const it=Object.assign({},A.intentos||{});it[r.key]=(it[r.key]||0)+1;A.intentos=it}
+    A.visto=Date.now();cambio=true}
+  else if(!A.visto||Date.now()-A.visto>20*36e5){A.visto=Date.now();cambio=true}
+  if(!cambio)return true;
+  S.rsAuto=A;save();
+  const f=window.ctFb;
+  for(let i=0;i<20;i++){await new Promise(x=>setTimeout(x,2000));
+    try{const g=f.F.getDocFromServer||f.F.getDoc,d=await g(f.F.doc(f.db,'ct_meta','state')),v=d.exists()&&d.data().rsAuto;if(v&&v.visto===A.visto)return true}catch(e){}}
+  return false};
+
+/* ---- Aviso en la aplicación cuando el robot envía solo ---- */
+setInterval(()=>{try{const u=S.rsAuto&&S.rsAuto.ultimo;if(!u||!u.k)return;const prev=LSg('ct_rs_seen',null),id=u.k+'|'+u.fecha;if(prev===id)return;LSs('ct_rs_seen',id);
+  if(prev!==null)toastRS(u.ok?'✔ Resumen semanal enviado automáticamente: '+u.n+' correo(s)'+(u.prueba?' (modo PRUEBA)':'')+'.':'✖ Falló el envío automático: '+(u.error||'revisa GitHub Actions'));
+  if(document.getElementById('rs-panel'))rsRepaint()}catch(e){}},5000);
+const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+function dbxSec(SEC,H){const c=cfg(),on=dbxOn(),A=S.rsAuto,u=A&&A.ultimo,vis=A&&A.visto?+A.visto:0,vivo=vis&&Date.now()-vis<30*36e5;
+  const dsel=DIAS.map((n,i)=>`<option value="${i}" ${(c.progDia==null?5:+c.progDia)==i?'selected':''}>${n}</option>`).join('');
+  const est=!A?'<span style="color:#b45309">Sin señal del robot todavía: falta instalar el robot de GitHub (ver instrucciones).</span>':vivo?'<span style="color:#047857"><b>Robot activo</b></span>':'<span style="color:#b91c1c"><b>El robot no ha reportado en más de 30 horas</b>: revisa GitHub → Actions.</span>';
+  const hist=(A&&A.historial||[]).slice(0,5).map(h=>`<div style="font-size:12px;color:var(--mut)">${h.ok?'✔':'✖'} ${esc(h.fecha||'')} · ${h.n||0} correo(s)${h.prueba?' · PRUEBA':''}${h.error?' · '+esc(h.error):''}</div>`).join('');
+  return `<div style="${SEC}"><div style="${H}">Envío automático (lo hace un robot gratuito de GitHub, sin abrir la app)</div>
+   <div style="margin:0 0 8px;font-size:13px">${est}${u?'<br><small style="color:var(--mut)">Último envío: '+esc(u.fecha||'')+' · '+(u.ok?u.n+' correo(s)':'falló')+(u.prueba?' · modo PRUEBA':'')+'</small>':''}</div>
+   <label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-size:13px;cursor:pointer"><input type="checkbox" style="width:18px;height:18px;margin:1px 0 0;flex:none;cursor:pointer" ${c.progOn?'checked':''} onchange="rsSet('progOn',this.checked)"><span><b>Activar envío automático semanal</b></span></label>
+   <div class="pf"><label style="display:block;margin:0;font-size:12px;color:var(--mut)">Día<select style="width:100%;margin-top:3px" onchange="rsSet('progDia',this.value)">${dsel}</select></label><label style="display:block;margin:0;font-size:12px;color:var(--mut)">Hora (Panamá)<input type="time" style="width:100%;margin-top:3px" value="${esc(c.progHora||'15:00')}" onchange="rsSet('progHora',this.value)"></label></div>
+   <small style="display:block;margin-top:8px;color:var(--mut)">${c.todosDeps?'Modo PRUEBA activo: todos los correos van solo a '+TESTMAIL+'.':'Modo PRODUCCIÓN: cada correo va a su comprador (con copia a sus asistentes).'} El cambio de modo aplica desde el siguiente envío.</small>
+   <div class="row" style="margin:10px 0 0;gap:8px;flex-wrap:wrap"><button class="btn g" onclick="rsAhora()">Probar ahora (el robot lo hace en la próxima ronda, máx. 1 hora)</button></div>
+   ${hist?'<div style="margin-top:10px">'+hist+'</div>':''}
+   <details style="margin-top:12px"><summary style="cursor:pointer;font-size:12.5px;color:var(--mut)">Dropbox (envío manual y clave para el servidor)</summary>
+    <div class="row" style="margin:8px 0 0;gap:8px;flex-wrap:wrap">${on?'<button class="btn g" onclick="rsDbxKey()">Copiar clave para el robot</button><button class="btn g" onclick="rsDbxOff()">Desconectar</button>':'<button class="btn" onclick="rsDbxOn()">Conectar Dropbox</button>'}</div>
+    <small style="display:block;margin-top:6px;color:var(--mut)">${on?'Dropbox conectado en este equipo: «Generar» sube el archivo a '+DBX_CARPETA+'.':'Sin conectar: «Generar» descarga el archivo.'}</small></details></div>`}
+
 window.rsGen=async function(i){const b=cbList().filter(x=>x.active!==false&&x.email)[i];if(!b)return;toastRS('Generando resumen de '+b.name+'…');const r=await build(b,true);if(!r){toastRS(b.name+': no hay contenedores en el período.');return}
-  cbDl('COMPRA ~ RESUMEN ~ '+b.name+' ~ '+ntNow().replace(/[: ]/g,'-')+'.json',r.pay);toastRS('✔ '+b.name+': '+r.C.length+' contenedor(es).')};
+  const nm='COMPRA ~ RESUMEN ~ '+b.name+' ~ '+ntNow().replace(/[: ]/g,'-')+'.json';
+  try{const via=await cbSend(nm,r.pay);toastRS(via=='dropbox'?'✔ '+b.name+': '+r.C.length+' contenedor(es) enviado(s) a Dropbox.':'✔ '+b.name+': '+r.C.length+' contenedor(es) descargado(s).')}
+  catch(e){toastRS('✖ '+b.name+': no se subió a Dropbox ('+e.message+').')}}
 window.rsGenAll=async function(){const bs=cbList().filter(x=>x.active!==false&&x.email);for(let i=0;i<(cfg().todosDeps?Math.min(1,bs.length):bs.length);i++){await rsGen(i);await new Promise(r=>setTimeout(r,600))}};
 window.rsView=async function(i){const b=cbList().filter(x=>x.active!==false&&x.email)[i];if(!b)return;const r=await build(b,true);if(!r){toastRS('Sin contenedores en el período.');return}
   let h=r.pay.html;r.mapas.forEach(m=>{h=h.split('cid:'+m.nombre).join(m.dataurl)});r.pay.docs.forEach(d=>{h=h.split(d.token).join('#')});
   $('#m2b').innerHTML=`<h3>Resumen · ${esc(b.name)}</h3><small style="color:var(--mut)">Para: ${esc(b.email)} · ${r.C.length} contenedor(es)</small><div style="margin:12px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden"><iframe style="width:100%;height:65vh;border:0;background:#fff" srcdoc="${h.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"></iframe></div><div class="row" style="justify-content:flex-end"><button class="btn g" onclick="document.getElementById('m2').classList.remove('on')">Cerrar</button></div>`;$('#m2').classList.add('on')};
 function toastRS(t){let e=document.getElementById('rs-t');if(!e){e=document.createElement('div');e.id='rs-t';e.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:8px;z-index:99999;font:13px Arial';document.body.appendChild(e)}e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',4500)}
 function rsRepaint(){const e=document.getElementById('rs-panel');if(e){const y=window.scrollY,sc=[];let a=e.parentElement;while(a){if(a.scrollTop)sc.push([a,a.scrollTop]);a=a.parentElement}e.outerHTML=panel();window.scrollTo(0,y);sc.forEach(x=>x[0].scrollTop=x[1])}else draw()}
-window.rsSet=(k,v)=>{if(k=='desde'||k=='hasta'){const w=win(),o=k=='desde'?'hasta':'desde',a=k=='desde'?v:w.d,b=k=='hasta'?v:w.h;if(v&&a&&b&&a>b)set(o,v)}set(k,(k=='todos'||k=='todosDeps')?!!v:v);rsRepaint()};
+window.rsSet=(k,v)=>{if(k=='desde'||k=='hasta'){const w=win(),o=k=='desde'?'hasta':'desde',a=k=='desde'?v:w.d,b=k=='hasta'?v:w.h;if(v&&a&&b&&a>b)set(o,v)}set(k,(k=='todos'||k=='todosDeps'||k=='progOn')?!!v:v);rsRepaint()};
 window.rsReset=()=>{set('desde','');set('hasta','');rsRepaint()};
 window.rsPick=function(id){const p=S.pos.find(x=>x.id==id);if(!p)return;const f=document.createElement('input');f.type='file';f.accept='application/pdf,.pdf';f.onchange=()=>{const fl=f.files[0];if(!fl)return;const nm=rsDocName(p),u=URL.createObjectURL(new File([fl],nm,{type:'application/pdf'})),a=document.createElement('a');a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);const m=LSg('ct_docsub',{});m[id]={n:nm,f:ntNow()};LSs('ct_docsub',m);toastRS('Descargado como: '+nm+' — súbelo a la carpeta FACTURAS.');draw()};f.click()};
 window.rsOpen=()=>window.open(cfg().url,'_blank','noopener');
@@ -3788,7 +3874,9 @@ function panel(){const c=cfg(),w=win(),bs=cbList().filter(x=>x.active!==false&&x
   const chk=(k,on,t)=>`<label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-size:13px;cursor:pointer"><input type="checkbox" style="width:18px;height:18px;margin:1px 0 0;flex:none;cursor:pointer" ${on?'checked':''} onchange="rsSet('${k}',this.checked)"><span>${t}</span></label>`;
   const modo=c.todosDeps?'<div style="margin:8px 0 0;padding:8px 12px;border:1px solid #f59e0b;border-radius:8px;font-size:12.5px;background:rgba(245,158,11,.12)"><b>Modo PRUEBA</b>: el correo se envía solo a '+TESTMAIL+'.</div>':'<div style="margin:8px 0 0;padding:8px 12px;border:1px solid #10b981;border-radius:8px;font-size:12.5px;background:rgba(16,185,129,.12)"><b>Modo PRODUCCIÓN</b>: cada comprador recibe su resumen (con copia a sus asistentes).</div>';
   return `<div class="card" id="rs-panel" style="margin-top:16px"><h3>Resumen semanal de embarques</h3>
-  <p style="margin:0;color:var(--mut);font-size:13px">Genera un correo por comprador con sus contenedores, mapa de ruta, enlace "Ver ruta" sin login y enlaces a los documentos. Sube el JSON a NOTIFICACIONES CONTENEDORES (nombre “COMPRA ~ …”).</p>
+  <p style="margin:0;color:var(--mut);font-size:13px">Genera un correo por comprador con sus contenedores, mapa de ruta, enlace "Ver ruta" sin login y enlaces a los documentos. El envío semanal es automático (robot de GitHub → Dropbox → SharePoint → correo). Los botones «Generar» son solo para envíos manuales.</p>
+
+  ${dbxSec(SEC,H)}
 
   <div style="${SEC}"><div style="${H}">1 · Período</div>
    <div class="pf">${inp('Desde','desde',w.d,'date')}${inp('Hasta','hasta',w.h,'date')}</div>
@@ -3810,7 +3898,7 @@ function panel(){const c=cfg(),w=win(),bs=cbList().filter(x=>x.active!==false&&x
   <div style="${SEC}"><div style="${H}">5 · Documentos de las facturas en curso</div><p style="margin:0 0 8px;color:var(--mut);font-size:12px">“Subir PDF” renombra el archivo con el nombre estándar y lo descarga; luego lo arrastras a la carpeta de documentos. El flujo lo encuentra por ese nombre al enviar el resumen.</p>
   <div style="max-height:360px;overflow:auto"><table style="width:100%;font-size:12.5px"><tr><th align="left">Dep.</th><th align="left">Factura</th><th align="left">Proveedor</th><th align="left">Archivo estándar</th><th></th></tr>${act.map(p=>`<tr><td>${esc(p.dep||'')}</td><td>${esc(p.docNum||p.id)}</td><td>${esc(p.prov||'')}</td><td style="font-size:11px;color:var(--mut)">${esc(rsDocName(p))}</td><td style="white-space:nowrap">${ds[p.id]?'✔ ':''}<button class="btn g" onclick="rsPick('${esc(p.id)}')">Subir PDF</button></td></tr>`).join('')||'<tr><td colspan="5" style="color:var(--mut)">Sin facturas en curso.</td></tr>'}</table></div></div></div>`}
 const o=V.cmp;V.cmp=function(){return o.apply(this,arguments)+panel()};
-window.rsBuild=build;
+window.rsBuild=build;dbxRegreso();
 /* ================= Visor seguro de ruta (#r/…) =================
    Solo lectura: muestra únicamente el contenedor del enlace (mapa, fechas, documentos) y permite registrar una OC pendiente.
    No carga datos de la aplicación ni ofrece navegación hacia ella. */
