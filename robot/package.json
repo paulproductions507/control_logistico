@@ -1,0 +1,1 @@
+{ "name": "robot-resumen-compradores", "private": true, "dependencies": { "puppeteer": "^22.15.0" } }
