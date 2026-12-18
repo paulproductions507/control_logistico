@@ -838,12 +838,34 @@ V.ti=()=>{const P=S.pos.filter(p=>!tv.scope||(tv.scope=='rec'?p.st=='Entregada':
 function csvT(){const h=['id','proveedor','agente','naviera','origen','ruta','carga','estatus',...TI.map(t=>t[1])];
  dl('tiempos.csv','\ufeff'+h.join(',')+'\n'+S.pos.map(p=>[p.id,p.prov,p.agente,p.naviera,p.origen,p.route,cargaTxt(p),p.estC,...TI.map(t=>{const d=tdias(p,t[0]);return d==null?'':d})].map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv')}
 function tiOpen(id){const p=S.pos.find(x=>x.id==id),c=esCons(p);window.dsel=id;
- $('#m2b').innerHTML=`<h3>Fechas y tiempos · ${p.id}</h3><div class="al i">${esc(p.prov)} · ${esc(p.route||'')}<br>Registra cada fecha cuando ocurra; la app calcula los días entre etapas.</div><div class="f"><label class="w">Tipo de carga<select id="t_c"><option value="">Sin definir</option><option value="1" ${c===true?'selected':''}>Consolidada</option><option value="0" ${c===false?'selected':''}>Directo (contenedor completo)</option></select></label>${HIT.map(([k,l])=>`<label>${l}<input type="date" id="t_${k}" value="${real(p,k)}"></label>`).join('')}</div><div class="row" style="margin:14px 0 0;justify-content:flex-end"><button class="btn g" onclick="$('#m2').classList.remove('on')">Cancelar</button><button class="btn" onclick="tiSave()">Guardar</button></div>`;$('#m2').classList.add('on')}
-function tiSave(){const p=S.pos.find(x=>x.id==dsel),c=$('#t_c').value;if(c==='')delete p.consolidada;else p.consolidada=c=='1';const ee=new Set(p.ee||[]);let ch=0;
+ $('#m2b').innerHTML=`<h3>Fechas y tiempos · ${p.id}</h3><div class="al i">${esc(p.prov)} · ${esc(p.route||'')}<br>Registra cada fecha cuando ocurra; la app calcula los días entre etapas.</div><div class="f"><label class="w">Tipo de carga<select id="t_c" onchange="tiShow()"><option value="">Sin definir</option><option value="1" ${c===true?'selected':''}>Consolidada</option><option value="0" ${c===false?'selected':''}>Directo (contenedor completo)</option></select></label>${tiCons(p,c)}${HIT.map(([k,l])=>`<label>${l}<input type="date" id="t_${k}" value="${real(p,k)}"></label>`).join('')}</div><div class="row" style="margin:14px 0 0;justify-content:flex-end"><button class="btn g" onclick="$('#m2').classList.remove('on')">Cancelar</button><button class="btn" onclick="tiSave()">Guardar</button></div>`;$('#m2').classList.add('on')}
+/* Carga consolidada: usa los mismos campos del registro (consol, wr, palets, bultos, peso, cbm, pickup) */
+function tiCons(p,c){const bs=(typeof cbList=='function'?cbList():[]).filter(b=>b.active!==false),v=x=>esc(p[x]==null?'':p[x]),asig=p.compAsig||p.dueno||'',
+  cl=[...new Set((typeof CX_CONSOL!=='undefined'?CX_CONSOL:[]).concat(S.pos.map(q=>q.consol).filter(Boolean)))];
+  return `<label class="w">Comprador asignado <small style="color:var(--mut)">(solo si es distinto al comprador del departamento)</small><select id="t_asig"><option value="">Automático · por departamento (${esc(p.dep||'')})</option>${bs.map(b=>`<option value="${esc(b.id)}" ${asig===b.id?'selected':''}>${esc(b.name)}</option>`).join('')}</select></label>
+  <div class="w" id="t_cb" style="display:${c===true?'block':'none'};border:1px solid rgba(148,163,184,.5);border-radius:10px;padding:10px 12px;margin:4px 0 10px"><b>Carga consolidada</b>
+   <div class="f" style="margin-top:8px"><label>Consolidador<input id="t_consol" list="dl_cons2" value="${v('consol')}" placeholder="CCL, Legend Express…"></label><datalist id="dl_cons2">${cl.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+   <label>N.º de recepción (warehouse)<input id="t_wr" value="${v('wr')}" placeholder="WR117647"></label>
+   <label>Palets<input type="number" min="0" step="1" id="t_pal" value="${v('palets')}"></label>
+   <label>Bultos<input type="number" min="0" step="1" id="t_bul" value="${v('bultos')}"></label>
+   <label>Peso (kg)<input type="number" min="0" step="0.1" id="t_kg" value="${v('peso')}"></label>
+   <label>Cubicaje (m³)<input type="number" min="0" step="0.01" id="t_cbm" value="${v('cbm')}"></label>
+   <label>Monto del pick-up (USD)<input type="number" min="0" step="0.01" id="t_pu" value="${v('pickupMonto')}"></label>
+   <label class="w" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" style="width:auto" id="t_pick" ${p.pickup?'checked':''}> Pick-up: el consolidador recoge la carga (si no, la entrega el proveedor)</label></div>
+   <small style="color:var(--mut)">La fecha de llegada a la bodega es «Recibida en consolidador», más abajo.</small></div>`}
+function tiShow(){const b=$('#t_cb');if(b)b.style.display=$('#t_c').value=='1'?'block':'none'}
+function tiSave(){const p=S.pos.find(x=>x.id==dsel),c=$('#t_c').value;
+  {const g=i=>{const e=$('#'+i);return e?String(e.value).trim():''},st=(k,v)=>{if(v===''||v==null||(typeof v=='number'&&isNaN(v)))delete p[k];else p[k]=v},nm=i=>g(i)===''?'':+g(i);
+   st('compAsig',g('t_asig'));delete p.dueno;
+   if(c=='1'){st('consol',g('t_consol'));st('wr',g('t_wr').toUpperCase());st('palets',nm('t_pal'));st('bultos',nm('t_bul'));st('peso',nm('t_kg'));st('cbm',nm('t_cbm'));st('pickupMonto',nm('t_pu'));
+    if($('#t_pick')&&$('#t_pick').checked)p.pickup=true;else delete p.pickup;
+    if(p.wr&&!p.consol&&/^WR\d+/i.test(p.wr))p.consol='Legend Express · Los Ángeles';
+    p.tipoCarga='consolidada';p.directo=false}}
+if(c==='')delete p.consolidada;else p.consolidada=c=='1';const ee=new Set(p.ee||[]);let ch=0;
  HIT.forEach(([k])=>{const v=$('#t_'+k).value;if(k=='etd'||k=='eta'){if(v&&(v!=p[k]||ee.has(k)||ee.has('nd'))){if(k=='eta')etaTrack(p,v);p[k]=v;ee.delete(k);ch++}}else if(v)p[k]=v;else delete p[k]});
  if(ch){ee.delete('nd');['etd','eta'].forEach(k=>{if(!$('#t_'+k).value)ee.add(k)})}p.ee=[...ee];save();$('#m2').classList.remove('on');draw()}
 function TIEMPOS(p){const ev=HIT.map(([k,l])=>({k,l,d:real(p,k)})),done=ev.filter(e=>e.d).sort((a,b)=>a.d>b.d?1:-1),miss=ev.filter(e=>!e.d),S0=Object.fromEntries(TI.map(t=>[t[0],stat(S.pos.map(q=>tdias(q,t[0])).filter(x=>x!=null))]));
- return`<div class="row"><button class="btn" onclick="tiOpen('${p.id}')">⏱ Registrar fechas y tiempos</button><span class="chip" style="cursor:default">${cargaTxt(p)}</span></div><div class="grid c2"><div class="card"><h3>Línea de tiempo</h3><ul class="tl">${done.map((e,i)=>`<li class="d"><b>${e.l}</b><div style="color:var(--mut)">${e.d}${i?` · +${days(done[i-1].d,e.d)} d desde «${done[i-1].l}»`:''}</div></li>`).join('')}${miss.map(e=>`<li><b style="color:var(--mut)">${e.l}</b><div style="color:var(--mut)">Sin registrar</div></li>`).join('')}</ul></div>
+ return`<div class="row"><button class="btn" onclick="tiOpen('${p.id}')">⏱ Registrar fechas y tiempos</button><span class="chip" style="cursor:default">${cargaTxt(p)}</span>${p.wr?`<span class="chip" style="cursor:default">WR ${esc(p.wr)}</span>`:''}${p.consol?`<span class="chip" style="cursor:default">${esc(String(p.consol).split(' · ')[0])}</span>`:''}${p.palets?`<span class="chip" style="cursor:default">${p.palets} palets</span>`:''}${p.peso?`<span class="chip" style="cursor:default">${p.peso} kg</span>`:''}${p.cbm?`<span class="chip" style="cursor:default">${p.cbm} m³</span>`:''}${(p.compAsig||p.dueno)?`<span class="chip" style="cursor:default">Comprador asignado: ${esc(((typeof cbList=='function'?cbList():[]).find(b=>b.id===(p.compAsig||p.dueno))||{}).name||'—')}</span>`:''}</div><div class="grid c2"><div class="card"><h3>Línea de tiempo</h3><ul class="tl">${done.map((e,i)=>`<li class="d"><b>${e.l}</b><div style="color:var(--mut)">${e.d}${i?` · +${days(done[i-1].d,e.d)} d desde «${done[i-1].l}»`:''}</div></li>`).join('')}${miss.map(e=>`<li><b style="color:var(--mut)">${e.l}</b><div style="color:var(--mut)">Sin registrar</div></li>`).join('')}</ul></div>
  <div class="card tw"><h3>Esta factura vs. promedio general</h3><table><tr><th>Etapa</th><th>Días</th><th>Prom.</th><th>Dif.</th></tr>${TI.map(t=>{const d=tdias(p,t[0]),a=S0[t[0]].avg,df=d==null||a==null?null:d-a;return`<tr><td>${t[1]}</td><td>${d==null?'—':d}</td><td>${f1(a)}</td><td style="color:${df==null?'inherit':df>0?'var(--bad)':'var(--ok)'}">${df==null?'—':(df>0?'+':'')+f1(df)}</td></tr>`}).join('')}</table></div></div>`}
 
 /* ===== v4.1: auto-avance de estatus · mapa con ruta aunque falte destino · progreso según cambios de ETA ===== */
@@ -1383,6 +1405,8 @@ const LSg=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null
 const cbList=()=>Array.isArray(S.buyers)?S.buyers:LSg('ct_buyers',[]),cbSave=a=>{S.buyers=a;LSs('ct_buyers',a);try{save()}catch(e){}},cbDocs=()=>LSg('ct_docs',{});
 setTimeout(()=>{try{if(!Array.isArray(S.buyers)){const l=LSg('ct_buyers',[]);if(l.length){S.buyers=l;save()}}}catch(e){}},7000);
 const cbCfg=()=>{const d={base:'',folder:'',submit:'',trafico:NT_TRAFICO,carpetaNuevas:'COMPRAS DE COMPRADORES/{COMPRADOR}/{FECHA} - {TIPO} {NUMERO}',campanas:['Verano','Día de la Madre','Día del Padre','Regreso a clases','Navidad','Black Friday'],rutaPct:50,previoPct:25,previoMin:2,previoMax:10,finPct:8,finMin:1,finMax:3,motivos:['Factura no recibida','Sin presupuesto','Diferencia de precio','Reclamo (negociación en curso)','Descuento','Pendiente de aprobación interna','Documentos incompletos del proveedor','Otro (indicar en el comentario)'].map(n=>({nombre:n,cc:[]})),autoGen:0,hitos:{coord:0,cons:1,zarpe:1,ruta:1,eta:1,d10:1,d3:1,puerto:1,bodega:1}},u=LSg('ct_cmp',{});const r=Object.assign(d,u,{hitos:Object.assign(d.hitos,u.hitos||{})});r.motivos=r.motivos.map(m=>typeof m=='string'?{nombre:m,cc:[]}:m);return r};
+/* ¿esta compra le corresponde al comprador b? Si tiene «dueño de la compra» manda el dueño; si no, el departamento */
+function esDe(b,p){const a=p.compAsig||p.dueno;return a?a===b.id:(b.depts||[]).includes(p.dep)}
 const cbDeps=()=>[...new Set([...S.pos.map(p=>p.dep),'PRUEBA',...cbList().flatMap(b=>b.depts||[])].filter(Boolean))].sort();
 function cbCode(){const A='abcdefghjkmnpqrstuvwxyz23456789',u=new Set(cbList().map(b=>b.code));let c;do{c=Array.from({length:6},()=>A[Math.floor(Math.random()*A.length)]).join('')}while(u.has(c));return c}
 const cbBase=()=>{const b=(cbCfg().base||'').trim();return b?(b.endsWith('/')?b:b+'/'):location.href.split('#')[0]};
@@ -1433,10 +1457,10 @@ function hmReached(p){const ent=p.st=='Entregada',fi=FIX(faseOf(p).k),e=p.ee||[]
 function hmNow(p){const r=hmReached(p);let c=-1;HM.forEach((h,i)=>{if(r[h[0]])c=i});return c}
 function cmGroups(){const M=new Map();S.pos.forEach(p=>{const k=contNums(p)[0]||(p.bl?'BL '+p.bl:'');if(!k)return;(M.get(k)||M.set(k,[]).get(k)).push(p)});return M}
 function cmLog(){const lg=LSg('ct_hm',null);if(lg&&Object.keys(lg).some(k=>k.includes('|mitad|'))){const n={};Object.keys(lg).forEach(k=>{n[k.replace('|mitad|','|ruta|')]=lg[k]});LSs('ct_hm',n);return n}return lg}
-function cmBase(){const lg={},bs=cbList().filter(b=>b.active!==false&&b.email);cmGroups().forEach((L,k)=>bs.forEach(b=>{const m=L.filter(p=>b.depts.includes(p.dep));if(!m.length)return;const p0=m.find(p=>p.st!='Entregada')||m[0],r=hmReached(p0);HM.forEach(([h])=>{if(r[h])lg[k+'|'+hmKey(h,p0)+'|'+b.id]={t:ntNow(),base:1}})}));LSs('ct_hm',lg);return lg}
-function cmBaseHito(h){const lg=cmLog();if(lg===null)return;cmGroups().forEach((L,k)=>cbList().forEach(b=>{const m=L.filter(p=>b.depts.includes(p.dep));if(!m.length)return;const p0=m.find(p=>p.st!='Entregada')||m[0];if(hmReached(p0)[h]){const key=k+'|'+hmKey(h,p0)+'|'+b.id;if(!lg[key])lg[key]={t:ntNow(),base:1}}}));LSs('ct_hm',lg)}
+function cmBase(){const lg={},bs=cbList().filter(b=>b.active!==false&&b.email);cmGroups().forEach((L,k)=>bs.forEach(b=>{const m=L.filter(p=>esDe(b,p));if(!m.length)return;const p0=m.find(p=>p.st!='Entregada')||m[0],r=hmReached(p0);HM.forEach(([h])=>{if(r[h])lg[k+'|'+hmKey(h,p0)+'|'+b.id]={t:ntNow(),base:1}})}));LSs('ct_hm',lg);return lg}
+function cmBaseHito(h){const lg=cmLog();if(lg===null)return;cmGroups().forEach((L,k)=>cbList().forEach(b=>{const m=L.filter(p=>esDe(b,p));if(!m.length)return;const p0=m.find(p=>p.st!='Entregada')||m[0];if(hmReached(p0)[h]){const key=k+'|'+hmKey(h,p0)+'|'+b.id;if(!lg[key])lg[key]={t:ntNow(),base:1}}}));LSs('ct_hm',lg)}
 function cmQueue(){let lg=cmLog();const bs=cbList().filter(b=>b.active!==false&&b.email);if(!bs.length)return[];if(lg===null)lg=cmBase();const cf=cbCfg(),out=[];
- cmGroups().forEach((L,k)=>bs.forEach(b=>{const m=L.filter(p=>b.depts.includes(p.dep));if(!m.length)return;const p0=m.find(p=>p.st!='Entregada')||m[0];if(cf.desde){const e0=real(p0,'etd')||p0.etd||'';if(e0&&e0<cf.desde)return}const r=hmReached(p0),K=h=>k+'|'+hmKey(h,p0)+'|'+b.id,pend=HM.filter(([h])=>r[h]&&cf.hitos[h]&&!lg[K(h)]);
+ cmGroups().forEach((L,k)=>bs.forEach(b=>{const m=L.filter(p=>esDe(b,p));if(!m.length)return;const p0=m.find(p=>p.st!='Entregada')||m[0];if(cf.desde){const e0=real(p0,'etd')||p0.etd||'';if(e0&&e0<cf.desde)return}const r=hmReached(p0),K=h=>k+'|'+hmKey(h,p0)+'|'+b.id,pend=HM.filter(([h])=>r[h]&&cf.hitos[h]&&!lg[K(h)]);
   if(pend.length){const h=pend[pend.length-1][0],first=!Object.keys(lg).some(x=>x.startsWith(k+'|')&&x.endsWith('|'+b.id)&&!lg[x].base&&!lg[x].skip),mk=(hh,f,sk)=>({k,b,L:m,h:hh,p:p0,first:f,key:K(hh),skipKeys:sk});
    if(h!='zarpe'&&pend.some(x=>x[0]=='zarpe')){out.push(mk('zarpe',first,[]));out.push(mk(h,false,pend.slice(0,-1).filter(x=>x[0]!='zarpe').map(x=>K(x[0]))))}else out.push(mk(h,first,pend.slice(0,-1).map(x=>K(x[0]))))}}));return out}
 function cmDone(q,how){const lg=cmLog()||{};lg[q.key]={t:ntNow(),how};q.skipKeys.forEach(k=>{lg[k]={t:ntNow(),skip:1}});LSs('ct_hm',lg)}
@@ -1476,7 +1500,7 @@ function cmMark(i){const q=cmQueue()[i];if(q){cmDone(q,'manual');draw()}}
 async function cmView(i){const q=cmQueue()[i];if(!q)return;let map='';try{map=await ntMapa(q.p)}catch(err){}const html=cmHtml(q).replace('cid:mapa.jpg',map||'');$('#m2b').innerHTML=`<h3>${esc(q.b.name)} · ${HM.find(x=>x[0]==q.h)[1]}</h3><small style="color:var(--mut)">Para: ${esc(q.b.email)}${q.b.assistants.length?' · CC: '+esc(q.b.assistants.join(', ')):''}</small><div style="margin:12px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden"><iframe style="width:100%;height:60vh;border:0;background:#fff" srcdoc="${html.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"></iframe></div><div class="row" style="justify-content:flex-end"><button class="btn g" onclick="document.getElementById('m2').classList.remove('on')">Cerrar</button></div>`;$('#m2').classList.add('on')}
 function cmReset(k){if(!cbArm('rs'+k))return;if(k=='base')cmBase();else LSs('ct_hm',{});cbAr='';draw()}
 /* ---------- exportar para publicar ---------- */
-function cbPackage(b){const dk=cbDocs(),cf=cbCfg(),cut=add(T,-(typeof rsVig=='function'?rsVig():7)),pos=S.pos.filter(p=>b.depts.includes(p.dep)&&(p.st!='Entregada'||(p.fRec||p.etaCdf||p.eta||'')>=cut)).map(p=>{const q={...p};delete q.hist;q.fleteP=fleteProp(p);q.gastosP=gastosProp(p);return q}),docs={};pos.forEach(p=>{if(dk[p.id])docs[p.id]=dk[p.id]});return{v:1,gen:ntNow(),buyer:{name:b.name,email:b.email,code:b.code,depts:b.depts,assistants:b.assistants},motivos:cf.motivos,pos,docs,folder:cf.folder,campanas:cf.campanas,submit:cf.submit,trafico:cf.trafico,carpeta:cf.carpetaNuevas,ocs:(window.nsPortalList?nsPortalList():[])}}
+function cbPackage(b){const dk=cbDocs(),cf=cbCfg(),cut=add(T,-(typeof rsVig=='function'?rsVig():7)),pos=S.pos.filter(p=>esDe(b,p)&&(p.st!='Entregada'||(p.fRec||p.etaCdf||p.eta||'')>=cut)).map(p=>{const q={...p};delete q.hist;q.fleteP=fleteProp(p);q.gastosP=gastosProp(p);return q}),docs={};pos.forEach(p=>{if(dk[p.id])docs[p.id]=dk[p.id]});return{v:1,gen:ntNow(),buyer:{name:b.name,email:b.email,code:b.code,depts:b.depts,assistants:b.assistants},motivos:cf.motivos,pos,docs,folder:cf.folder,campanas:cf.campanas,submit:cf.submit,trafico:cf.trafico,carpeta:cf.carpetaNuevas,ocs:(window.nsPortalList?nsPortalList():[])}}
 function cbExportData(){const bs=cbList().filter(b=>b.active!==false);bs.forEach((b,i)=>setTimeout(()=>cbDl(b.code+'.json',cbPackage(b)),i*450))}
 function cbExportPortal(){const c=document.documentElement.cloneNode(true),p0={...S.pos[0]};Object.assign(p0,{id:'DEMO-0001',prov:'—',docNum:'',ocErp:'',bl:'',equipos:[],value:0,vh:0,landed:0,freight:0,dep:'—',hist:[]});c.querySelector('#xdata').textContent=JSON.stringify([p0]);['#v','#nav'].forEach(s=>{const e=c.querySelector(s);if(e)e.innerHTML=''});['#modal .f','#fm','#m2b'].forEach(s=>{const e=c.querySelector(s);if(e)e.innerHTML=''});['#mdash','#tccfg','#ctoast','#ctcloud','#ctcloud-css','#ctcl','#ctlogin','#cl-login','#cl-login-css','#cl-login-js','#cl-pre'].forEach(s=>{const e=c.querySelector(s);if(e)e.remove()});c.querySelector('head').insertAdjacentHTML('beforeend','<meta name="ct-portal" content="1">');c.querySelector('body').className='portal';cbDl('portal.html','<!doctype html>\n'+c.outerHTML)}
 /* ---------- vista Compras (configuración) ---------- */
@@ -3384,12 +3408,54 @@ function ccEdit(id){const p=S.pos.find(x=>x.id==id);if(!p)return;const w=prompt(
 function ccDirecto(id){const p=S.pos.find(x=>x.id==id);if(!p)return;const c=prompt('Número(s) de contenedor de '+id+' (separados por coma):','');if(c===null)return;const b=prompt('N.º de booking (opcional):',p.booking||'');if(b===null)return;p.directo=true;p.equipos=c.split(/[,;\s]+/).map(x=>x.trim().toUpperCase()).filter(Boolean).map(n=>({n,t:p.cont||CONT[2]}));if(b.trim())p.booking=b.trim();delete p.bkId;CCSEL.delete(String(id));save();draw()}
 function ccConsolidar(){const ids=[...CCSEL],L=S.pos.filter(p=>ids.includes(String(p.id)));if(!L.length)return;const og=[...new Set(L.map(ccKey))];if(og.length>1&&!confirm('Las cargas vienen de orígenes o consolidadores distintos ('+og.join(', ')+'). ¿Consolidar de todos modos?'))return;const n=1+Math.max(0,...S.pos.map(p=>parseInt(String(p.bkId||'').replace(/\D/g,''))||0)),id='BK-'+String(n).padStart(4,'0');L.forEach(p=>{p.bkId=id});CCSEL.clear();save();draw();toast('✔ '+id+' creada con '+L.length+' carga(s)')}
 function ccDeshacer(bk){if(!confirm('¿Deshacer '+bk+'? Las cargas vuelven a la lista de coordinación.'))return;S.pos.forEach(p=>{if(p.bkId==bk)delete p.bkId});save();draw()}
+
+/* ===== Legend: tomar datos del Warehouse Receipt, conciliar listados y avisar cuando hay carga para un contenedor ===== */
+const lgN=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,''),lgNum=x=>{const n=parseFloat(String(x||'').replace(/,/g,''));return isNaN(n)?null:n};
+function lgCapturar(){try{const o={};document.querySelectorAll('label').forEach(l=>{const k=l.textContent.trim(),e=l.nextElementSibling,v=e&&e.textContent.trim();if(k&&v&&!(k in o))o[k]=v});
+ const t=document.body.innerText,g=r=>{const m=t.match(r);return m?m[1]:''};
+ const d={wr:o['Number']||g(/\b(WR\d{4,})\b/),supplier:o['Supplier']||'',po:(o['PO Number']||'').replace(/^-$/,''),inv:(o['PO Invoice Number']||'').replace(/^-$/,''),billing:o['Billing Client']||'',creado:g(/Created\s+([^\n]*?)\s+by\b/),pallets:g(/(\d+)\s*(?:pallets?|plts?)\b/i),kg:g(/([\d,.]+)\s*kgs?\b/i),lb:g(/([\d,.]+)\s*lbs?\b/i),cbm:g(/([\d,.]+)\s*(?:cbm|m3|m³)\b/i),ft3:g(/([\d,.]+)\s*(?:cft|ft3|ft³)\b/i),url:location.href};
+ if(!/^WR/i.test(d.wr)){alert('No encontré un número WR en esta página. Abre un Warehouse Receipt de Legend.');return}
+ const s='CTWR1:'+JSON.stringify(d);
+ (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(s):Promise.reject()).then(()=>alert('Copiado: '+d.wr+'. Pégalo en tu app (Cargas en coordinación → Pegar de Legend).'),()=>prompt('Copia este texto y pégalo en tu app:',s))}catch(e){alert('Error: '+e.message)}}
+const lgBM=()=>'javascript:'+encodeURIComponent('('+lgCapturar.toString()+')()');
+function lgOpen(){$('#m2b').innerHTML=`<h3>Pegar datos de Legend</h3>
+ <div class="bqs"><b>1.</b> Arrastra este botón a tu barra de favoritos: <a id="lg_bm" class="btn" draggable="true" style="display:inline-block">📥 Tomar WR de Legend</a><br><b>2.</b> En Legend abre el Warehouse Receipt (para traer palets y peso, abre antes la pestaña Cargo) y pulsa ese favorito.<br><b>3.</b> Pega aquí lo que se copió:</div>
+ <textarea id="lg_t" rows="3" style="width:100%;box-sizing:border-box" placeholder="CTWR1:{…}" oninput="lgBuscar()"></textarea><div id="lg_r" style="margin-top:10px"></div>
+ <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn g" onclick="$('#m2').classList.remove('on')">Cerrar</button></div>`;$('#lg_bm').href=lgBM();$('#m2').classList.add('on')}
+function lgParse(){const t=String(($('#lg_t')||{}).value||'').trim().replace(/^CTWR1:/,'');try{return JSON.parse(t)}catch(e){return null}}
+function lgBuscar(q){const d=lgParse(),R=$('#lg_r');if(!d||!d.wr){R.innerHTML=String($('#lg_t').value).trim()?'<div class="al w">No reconozco ese texto. Usa el favorito en la página del WR de Legend.</div>':'';return}
+ const inv=lgN(d.inv),po=lgN(d.po),sup=lgN(d.supplier).slice(0,8),qq=lgN(q);
+ const sc=p=>{let s=0;const dn=lgN(p.docNum),oc=lgN(p.ocErp),pv=lgN(p.prov);if(inv&&(inv==dn||inv==oc))s+=6;if(po&&(po==dn||po==oc))s+=6;if(p.wr&&lgN(p.wr)==lgN(d.wr))s+=8;if(sup&&pv.indexOf(sup)>-1)s+=2;if(qq&&(dn.indexOf(qq)>-1||oc.indexOf(qq)>-1||pv.indexOf(qq)>-1))s+=3;return s};
+ const L=S.pos.filter(p=>p.st!='Entregada').map(p=>({p,s:sc(p)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,8);
+ R.innerHTML=`<div class="bqs"><b>${esc(d.wr)}</b> · ${esc(d.supplier||'—')}${d.inv?' · factura '+esc(d.inv):''}${d.po?' · OC '+esc(d.po):''}${d.pallets?' · '+esc(d.pallets)+' palets':''}${d.kg?' · '+esc(d.kg)+' kg':''}${d.cbm?' · '+esc(d.cbm)+' m³':''}</div>
+ ${L.length?L.map(x=>`<div class="row" style="margin:0 0 6px;align-items:center"><span style="flex:1"><b>${esc(x.p.docNum||x.p.id)}</b> · ${esc(x.p.prov||'')} <small style="color:var(--mut)">${esc(x.p.dep||'')}${x.s>=6?' · coincide la factura/OC':''}</small></span><button class="btn ok" onclick="lgAplicar('${esc(x.p.id)}')">Aplicar aquí</button></div>`).join(''):'<div class="al w">No encontré una compra que coincida. Busca por factura, OC o proveedor:</div>'}
+ <label style="display:block;margin-top:8px">Buscar otra compra<input id="lg_q" value="${esc(q||'')}" placeholder="Factura, OC o proveedor" oninput="clearTimeout(window.lgTm);window.lgTm=setTimeout(()=>{const v=this.value;lgBuscar(v);const e=$('#lg_q');e.focus();e.setSelectionRange(v.length,v.length)},350)"></label>`}
+function lgAplicar(id){const d=lgParse(),p=S.pos.find(x=>x.id==id);if(!d||!p)return;
+ p.wr=String(d.wr).toUpperCase();if(!p.consol)p.consol='Legend Express · Los Ángeles';p.tipoCarga='consolidada';p.directo=false;p.consolidada=true;if(d.url)p.wrUrl=d.url;
+ const n=lgNum(d.pallets);if(n!=null&&!p.palets)p.palets=n;const kg=lgNum(d.kg),lb=lgNum(d.lb);if(!p.peso){if(kg!=null)p.peso=kg;else if(lb!=null)p.peso=+(lb*0.453592).toFixed(1)}
+ const cb=lgNum(d.cbm),ft=lgNum(d.ft3);if(!p.cbm){if(cb!=null)p.cbm=cb;else if(ft!=null)p.cbm=+(ft/35.3147).toFixed(3)}
+ if(!p.fcons){const m=/(\d+)\s*day/i.exec(d.creado||'');p.fcons=m?add(T,-(+m[1])):T}
+ save();$('#m2').classList.remove('on');draw();toast('✔ '+p.wr+' aplicado a '+(p.docNum||p.id))}
+function lgLista(){$('#m2b').innerHTML=`<h3>Conciliar listado del consolidador</h3><div class="bqs">Pega el listado que te envía el consolidador (números de WR o de factura, uno por línea; sirve pegar columnas de Excel). Te digo cuáles están en la app y las selecciono para consolidar.</div>
+ <textarea id="ls_t" rows="6" style="width:100%;box-sizing:border-box" placeholder="WR117647&#10;WR117650&#10;29855" oninput="lgListaRes()"></textarea><div id="ls_r" style="margin-top:10px"></div>
+ <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn g" onclick="$('#m2').classList.remove('on')">Cerrar</button></div>`;$('#m2').classList.add('on')}
+function lgListaRes(){const tk=[...new Set(String($('#ls_t').value).split(/[\s,;|]+/).map(lgN).filter(x=>x.length>=4))],R=$('#ls_r');if(!tk.length){R.innerHTML='';return}
+ const idx=p=>[lgN(p.wr),lgN(p.docNum),lgN(p.ocErp)].filter(Boolean),hit=new Map(),usados=new Set();
+ S.pos.forEach(p=>idx(p).forEach(k=>{if(tk.includes(k)){hit.set(String(p.id),p);usados.add(k)}}));
+ const F=[...hit.values()],pend=F.filter(p=>ccPend().includes(p)),no=tk.filter(k=>!usados.has(k)&&/^WR\d+/.test(k));
+ window.LGSEL=pend.map(p=>String(p.id));
+ R.innerHTML=`<div class="bqs"><b>${F.length}</b> encontrada(s) en la app · <b>${pend.length}</b> disponibles para consolidar${F.length-pend.length?' · '+(F.length-pend.length)+' ya tienen contenedor o booking':''}${no.length?'<br><span style="color:var(--bad)">No están en la app: '+no.map(esc).join(', ')+'</span>':''}</div>
+ ${F.map(p=>`<div style="font-size:13px;margin:0 0 4px">${ccPend().includes(p)?'✔':'•'} <b>${esc(p.docNum||p.id)}</b> · ${esc(p.prov||'')} <small style="color:var(--mut)">${esc(p.wr||'')}${cbmN(p)?' · '+cbmN(p).toFixed(1)+' m³':''}</small></div>`).join('')}
+ <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ok" ${pend.length?'':'disabled'} onclick="LGSEL.forEach(i=>CCSEL.add(i));$('#m2').classList.remove('on');draw()">Seleccionar ${pend.length} para consolidar</button></div>`}
+function ccAvisar(){try{if(!S||!S.pos||!S.pos.length)return;const a=ccByOrigin().filter(r=>ccLvl(r.cbm)).map(r=>r.o+' '+ccLvl(r.cbm)+' ('+r.cbm.toFixed(0)+' m³)').sort(),k=a.join('|'),prev=LSg('ct_cc_seen',null);if(k===prev)return;LSs('ct_cc_seen',k);if(k&&prev!==null)toast('📦 Ya hay carga para armar contenedor: '+a.join(' · '))}catch(e){}}
+setInterval(ccAvisar,60000);setTimeout(ccAvisar,12000);
 V.cc=()=>{const P=ccPend().sort((a,b)=>ccKey(a)<ccKey(b)?-1:ccKey(a)>ccKey(b)?1:0),ok=new Set(P.map(p=>String(p.id)));[...CCSEL].forEach(i=>{if(!ok.has(i))CCSEL.delete(i)});
  const sel=P.filter(p=>CCSEL.has(String(p.id))),sb=sel.reduce((a,p)=>a+bultosN(p),0),sc=sel.reduce((a,p)=>a+cbmN(p),0),sf=sel.reduce((a,p)=>a+(p.value||0),0);
  const cards=ccByOrigin().map(r=>{const lv=ccLvl(r.cbm),cap=CC_CAP["40'"],pc=Math.min(100,Math.round(r.cbm/cap*100));return`<div class="ccc ${lv?'ok':''}"><div class="cch"><b>${esc(r.o)}</b><span>${r.l.length} carga(s) · ${r.bul.toLocaleString('en-US')} bultos</span></div><div class="ccb"><i style="width:${pc}%"></i><u style="left:${CC_CAP["20'"]/cap*100}%" title="20'"></u></div><div class="ccf"><b>${r.cbm.toFixed(1)} m³</b> de ${cap} (40')${lv?` · <span class="ccal">Ya se puede ir armando un ${lv}</span>`:''}${r.sin?` · <small>${r.sin} sin cubicaje</small>`:''}</div></div>`}).join('')||'<div class="card">No hay cargas en coordinación.</div>';
  const bk=new Map();S.pos.filter(p=>p.bkId&&p.st!='Entregada'&&!contNums(p)[0]).forEach(p=>{(bk.get(p.bkId)||bk.set(p.bkId,[]).get(p.bkId)).push(p)});
  const bks=[...bk].map(([k,l])=>`<div class="ccbk"><div class="r1"><b>${esc(k)}</b><span>${[...new Set(l.map(ccOrg))].map(esc).join(', ')}</span><span>${l.length} factura(s) · ${l.reduce((a,p)=>a+bultosN(p),0).toLocaleString('en-US')} bultos · ${l.reduce((a,p)=>a+cbmN(p),0).toFixed(1)} m³ · ${fmt(l.reduce((a,p)=>a+(p.value||0),0))}</span><span style="flex:1"></span><button class="btn" onclick="bqOpen('${esc(k)}')">Completar booking</button><button class="btn g" onclick="ccDeshacer('${esc(k)}')">Deshacer</button></div><small>${l.map(p=>esc(p.docNum||p.id)).join(' · ')}</small></div>`).join('');
  return`<div class="vh"><h2>Cargas en coordinación</h2><span>Dashboard / Operación</span><button type="button" class="addfab sm" title="Agregar" aria-label="Agregar" onclick="addOpen()">+</button></div>
+ <div class="row" style="margin:0 0 10px;gap:8px;flex-wrap:wrap"><button class="btn" onclick="lgOpen()">📥 Pegar de Legend</button><button class="btn g" onclick="lgLista()">Conciliar listado del consolidador</button></div>
  <div class="ccg">${cards}</div>
  ${bks?`<div class="cbl" style="margin:6px 0 8px">Solicitudes de booking (${bk.size})</div>${bks}`:''}
  <div class="card"><div class="row"><b>Mercancía sin contenedor</b><span style="color:var(--mut)">${P.length} factura(s)</span></div>
@@ -3726,7 +3792,7 @@ const contNorm=k=>String(k||'').toUpperCase().replace(/[\s\-_.]/g,'');
 const isCont=k=>/^[A-Z]{4}\d{7}$/.test(contNorm(k));
 function conts(b,d,h){
   const g=new Map();
-  S.pos.filter(p=>(cfg().todosDeps||b.depts.includes(p.dep))&&p.st!='Entregada'&&p.st!='Planeada'&&p.etd).forEach(p=>{const raw=String((contNums(p)||[])[0]||'').trim(),ok=isCont(raw),k=ok?contNorm(raw):'~'+(contNorm(raw)||('BL'+(p.bl||p.id)));if(!g.has(k))g.set(k,{ok,raw,L:[]});g.get(k).L.push(p)});
+  S.pos.filter(p=>(cfg().todosDeps?!((cfg().pruebaDeps||[]).length)||cfg().pruebaDeps.includes(p.dep):esDe(b,p))&&p.st!='Entregada'&&p.st!='Planeada'&&p.etd).forEach(p=>{const raw=String((contNums(p)||[])[0]||'').trim(),ok=isCont(raw),k=ok?contNorm(raw):'~'+(contNorm(raw)||('BL'+(p.bl||p.id)));if(!g.has(k))g.set(k,{ok,raw,L:[]});g.get(k).L.push(p)});
   const out=[];g.forEach((G,key)=>{const L=G.L,k=G.ok?key:G.raw,p=L[0],z=p.etd>=d&&p.etd<=h,pu=p.st=='En puerto',ll=p.eta&&p.eta>=T&&p.eta<=add(T,7);
     const badge=z?'Zarpó esta semana':pu?'En puerto':ll?'Llega esta semana':'En tránsito',nov=z||(pu&&p.eta>=d)||ll;
     if(cfg().todos||nov||!G.ok)out.push({k,ok:G.ok,L,p,badge,nov,z,pu})});
@@ -3767,7 +3833,7 @@ async function build(b,withMaps){
   const RR=resumen.map(r=>`<tr><td style="${TD}"><b>${r.ok?esc(r.k):'Por confirmar'}</b>${r.ok||!r.k?'':'<div style="font-size:11px;color:#6b7280">'+esc(r.k)+'</div>'}</td><td style="${TD}"><span style="background:${r.bg};color:${r.fg};padding:2px 8px;font-size:12px;font-weight:bold">${r.badge}</span></td><td style="${TD}">${r.eta}</td><td style="${TD}">${r.nd}</td><td style="${TD}">${r.sin?'<b style="color:#b91c1c">'+r.sin+'</b>':'0'}</td><td align="right" style="${TD};text-align:right">${mon(r.monto)}</td></tr>`).join('');
   const resBox=`<table width="100%" cellpadding="0" cellspacing="0" style="border:${BR};margin:0 0 20px;font:13px Arial,sans-serif;background:#fff"><tr><td style="padding:14px 16px"><div style="font-size:16px;font-weight:bold;margin:0 0 8px">Resumen de tu mercancía</div><div style="font-size:14px;line-height:1.7;margin:0 0 10px">Tienes <b>${pl(C.length,'contenedor','contenedores')}</b> con <b>${pl(docTot,'documento','documentos')}</b> por <b>${mon(montoTot)}</b>.${est?'<br>'+est:''}<br>${sinTot?'<span style="color:#b91c1c"><b>Órdenes de compra pendientes: '+sinTot+'</b></span> — necesitamos que las registres para poder liberar la mercancía.':'<b style="color:#065f46">No tienes órdenes de compra pendientes.</b>'}</div><table width="100%" border="1" bordercolor="#e5e7eb" cellpadding="6" cellspacing="0" style="font-size:12.5px;border-collapse:collapse;border:${BR}"><tr>${RH}</tr>${RR}</table></td></tr></table>`;
   const html=`<div style="width:100%;font:14px Arial,sans-serif;color:#111827"><div style="padding:6px 0 14px;margin:0 0 6px;border-bottom:3px solid #111827;color:#000"><div style="font-size:13px;letter-spacing:.14em;font-weight:bold;color:#374151">REPORTE DE COMPRAS</div><div style="font-size:28px;font-weight:bold;margin-top:6px;line-height:1.2;color:#000">Resumen semanal de embarques</div><div style="font-size:17px;margin-top:8px;color:#111827">${fl(w.d,w.h)}</div></div><div style="padding:18px 0 16px;font-size:15px;line-height:1.7"><b>Estimado comprador:</b> este es el resumen de tu mercancía con novedades del ${fa(w.d,w.h)}. Usa <b>Ver ruta</b> para seguir cada contenedor.</div>${resBox}${cards.join('')}<div style="color:#6b7280;font-size:11px;text-align:center">Tráfico · Grupo Primavera</div></div>`;
-  const pay={tipo:'COMPRAS_RESUMEN',v:2,id:'RS|'+b.id+'|'+w.h,importancia:sinTot?'alta':'normal',asunto:(cfg().todosDeps?'[PRUEBA · todos los departamentos] ':'')+'[Compras] Resumen semanal de embarques · '+fc(w.d,w.h),para:cfg().todosDeps?[TESTMAIL]:[b.email],cc:cfg().todosDeps?[]:(b.assistants||[]),comprador:b.name,contenedores:C.length,html,mapas:mapas.map(m=>({nombre:m.nombre,base64:m.base64})),docs,carpetaDocs:cfg().docs,generado:ntNow()};
+  const pay={tipo:'COMPRAS_RESUMEN',v:2,id:'RS|'+b.id+'|'+w.h,importancia:sinTot?'alta':'normal',asunto:(cfg().todosDeps?((cfg().pruebaDeps||[]).length?'[PRUEBA · '+cfg().pruebaDeps.join(', ')+'] ':'[PRUEBA · todos los departamentos] '):'')+'[Compras] Resumen semanal de embarques · '+fc(w.d,w.h),para:cfg().todosDeps?[TESTMAIL]:[b.email],cc:cfg().todosDeps?[]:(b.assistants||[]),comprador:b.name,contenedores:C.length,html,mapas:mapas.map(m=>({nombre:m.nombre,base64:m.base64})),docs,carpetaDocs:cfg().docs,generado:ntNow()};
   return{pay,mapas,C}}
 
 /* ---- Dropbox (misma app de RECIBOS, carpeta /compras/pendientes). El envío automático lo hace el servidor (Firebase); aquí solo envío manual. ---- */
@@ -3811,15 +3877,13 @@ window.rsAhora=()=>{set('forzar',Date.now());toastRS('Solicitado: el robot lo ej
 window.rsRobotListo=()=>{try{return !!(window.ctFb&&window.ctFb.user()&&window.ctFb.ready()&&S.pos&&S.pos.length>0&&Array.isArray(S.buyers))}catch(e){return false}};
 const paAhora=()=>new Date(Date.now()-5*36e5),paTxt=()=>paAhora().toISOString().slice(0,16).replace('T',' ');
 function paOcc(c){const dia=c.progDia==null?5:+c.progDia,[hh,mm]=String(c.progHora||'15:00').split(':').map(Number),n=paAhora();let o=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate(),hh||0,mm||0);o-=((n.getUTCDay()-dia+7)%7)*864e5;if(o>n.getTime())o-=7*864e5;const d=new Date(o),p=x=>String(x).padStart(2,'0');return{key:d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate())+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes()),pasado:n.getTime()-o}}
-window.rsRobot=async()=>{await new Promise(r=>setTimeout(r,6000));
-  const c=cfg(),A=S.rsAuto||{},ya=A.ultimo;let key,motivo;
-  if(c.forzar&&c.forzar!==A.forzarVisto){key='manual '+paTxt();motivo='manual'}
-  else if(c.progOn){const o=paOcc(c);if(ya&&ya.k===o.key&&ya.ok)return{estado:'hecho'};if(o.pasado>48*36e5)return{estado:'tarde'};if(((A.intentos||{})[o.key]||0)>=3)return{estado:'agotado'};key=o.key;motivo='programado'}
-  else return{estado:'apagado'};
-  const bs=cbList().filter(x=>x.active!==false&&x.email),lim=c.todosDeps?Math.min(1,bs.length):bs.length,out=[],sin=[];
+window.rsRobotCfg=async()=>{await new Promise(r=>setTimeout(r,6000));const c=cfg();return{progOn:!!c.progOn,progDia:c.progDia==null?5:+c.progDia,progHora:c.progHora||'15:00',forzar:+c.forzar||0,prueba:!!c.todosDeps}};
+window.rsRobotBuild=async()=>{const c=cfg(),bs=cbList().filter(x=>x.active!==false&&x.email),lim=c.todosDeps?Math.min(1,bs.length):bs.length,out=[],sin=[];
   for(let i=0;i<lim;i++){const b=bs[i],r=await build(b,true);if(!r){sin.push(b.name);continue}
     out.push({nombre:'COMPRA ~ RESUMEN ~ '+b.name+' ~ '+ntNow().replace(/[: ]/g,'-')+'.json',pay:r.pay,comprador:b.name,n:r.C.length})}
-  return{estado:'listo',key,motivo,forzar:c.forzar||0,prueba:!!c.todosDeps,out,sin}};
+  return{prueba:!!c.todosDeps,out,sin}};
+window.rsRobotBackup=()=>{const o={v:1,app:'control_logistico',fecha:paTxt(),resumen:{ordenes:(S.pos||[]).length,compradores:(S.buyers||[]).length},S:JSON.parse(JSON.stringify(S))};return JSON.stringify(o)};
+window.rsRespaldoManual=()=>{try{cbDl('RESPALDO control_logistico '+paTxt().replace(/[: ]/g,'-')+'.json',JSON.parse(window.rsRobotBackup()));toastRS('Respaldo descargado.')}catch(e){toastRS('No se pudo generar el respaldo: '+e.message)}};
 window.rsRobotMarca=async r=>{const A=Object.assign({},S.rsAuto||{});let cambio=false;
   if(r.estado==='listo'){const u={k:r.key,ok:!!r.ok,n:r.n||0,prueba:!!r.prueba,fecha:paTxt(),motivo:r.motivo};if(!r.ok)u.error=String(r.error||'').slice(0,200);
     A.ultimo=u;A.historial=[u].concat(A.historial||[]).slice(0,20);if(r.forzar)A.forzarVisto=r.forzar;
@@ -3846,10 +3910,10 @@ function dbxSec(SEC,H){const c=cfg(),on=dbxOn(),A=S.rsAuto,u=A&&A.ultimo,vis=A&&
    <div style="margin:0 0 8px;font-size:13px">${est}${u?'<br><small style="color:var(--mut)">Último envío: '+esc(u.fecha||'')+' · '+(u.ok?u.n+' correo(s)':'falló')+(u.prueba?' · modo PRUEBA':'')+'</small>':''}</div>
    <label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-size:13px;cursor:pointer"><input type="checkbox" style="width:18px;height:18px;margin:1px 0 0;flex:none;cursor:pointer" ${c.progOn?'checked':''} onchange="rsSet('progOn',this.checked)"><span><b>Activar envío automático semanal</b></span></label>
    <div class="pf"><label style="display:block;margin:0;font-size:12px;color:var(--mut)">Día<select style="width:100%;margin-top:3px" onchange="rsSet('progDia',this.value)">${dsel}</select></label><label style="display:block;margin:0;font-size:12px;color:var(--mut)">Hora (Panamá)<input type="time" style="width:100%;margin-top:3px" value="${esc(c.progHora||'15:00')}" onchange="rsSet('progHora',this.value)"></label></div>
-   <small style="display:block;margin-top:8px;color:var(--mut)">${c.todosDeps?'Modo PRUEBA activo: todos los correos van solo a '+TESTMAIL+'.':'Modo PRODUCCIÓN: cada correo va a su comprador (con copia a sus asistentes).'} El cambio de modo aplica desde el siguiente envío.</small>
+   <small style="display:block;margin-top:8px;color:var(--mut)">${c.todosDeps?'Modo PRUEBA activo: todos los correos van solo a '+TESTMAIL+((c.pruebaDeps||[]).length?' (solo departamentos: '+c.pruebaDeps.join(', ')+')':'')+'.':'Modo PRODUCCIÓN: cada correo va a su comprador (con copia a sus asistentes).'} El cambio de modo aplica desde el siguiente envío.</small>
    <div class="row" style="margin:10px 0 0;gap:8px;flex-wrap:wrap"><button class="btn g" onclick="rsAhora()">Probar ahora (el robot lo hace en la próxima ronda, máx. 1 hora)</button></div>
    ${hist?'<div style="margin-top:10px">'+hist+'</div>':''}
-   <details style="margin-top:12px"><summary style="cursor:pointer;font-size:12.5px;color:var(--mut)">Dropbox (envío manual y clave para el servidor)</summary>
+   <details style="margin-top:12px"><summary style="cursor:pointer;font-size:12.5px;color:var(--mut)">Dropbox, respaldo y clave para el robot</summary><div class="row" style="margin:8px 0 0"><button class="btn g" onclick="rsRespaldoManual()">Descargar respaldo ahora</button></div>
     <div class="row" style="margin:8px 0 0;gap:8px;flex-wrap:wrap">${on?'<button class="btn g" onclick="rsDbxKey()">Copiar clave para el robot</button><button class="btn g" onclick="rsDbxOff()">Desconectar</button>':'<button class="btn" onclick="rsDbxOn()">Conectar Dropbox</button>'}</div>
     <small style="display:block;margin-top:6px;color:var(--mut)">${on?'Dropbox conectado en este equipo: «Generar» sube el archivo a '+DBX_CARPETA+'.':'Sin conectar: «Generar» descarga el archivo.'}</small></details></div>`}
 
@@ -3863,6 +3927,10 @@ window.rsView=async function(i){const b=cbList().filter(x=>x.active!==false&&x.e
   $('#m2b').innerHTML=`<h3>Resumen · ${esc(b.name)}</h3><small style="color:var(--mut)">Para: ${esc(b.email)} · ${r.C.length} contenedor(es)</small><div style="margin:12px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden"><iframe style="width:100%;height:65vh;border:0;background:#fff" srcdoc="${h.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"></iframe></div><div class="row" style="justify-content:flex-end"><button class="btn g" onclick="document.getElementById('m2').classList.remove('on')">Cerrar</button></div>`;$('#m2').classList.add('on')};
 function toastRS(t){let e=document.getElementById('rs-t');if(!e){e=document.createElement('div');e.id='rs-t';e.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:8px;z-index:99999;font:13px Arial';document.body.appendChild(e)}e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',4500)}
 function rsRepaint(){const e=document.getElementById('rs-panel');if(e){const y=window.scrollY,sc=[];let a=e.parentElement;while(a){if(a.scrollTop)sc.push([a,a.scrollTop]);a=a.parentElement}e.outerHTML=panel();window.scrollTo(0,y);sc.forEach(x=>x[0].scrollTop=x[1])}else draw()}
+const depList=()=>[...new Set(S.pos.map(p=>p.dep).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b)));
+window.rsDep=i=>{const n=depList()[i],c=cfg(),a=(c.pruebaDeps||[]).slice(),j=a.indexOf(n);if(j>=0)a.splice(j,1);else{if(a.length>=3){toastRS('Máximo 3 departamentos en la prueba.');return}a.push(n)}set('pruebaDeps',a.length?a:'');rsRepaint()};
+function depSel(c){if(!c.todosDeps)return'';const pd=c.pruebaDeps||[];
+  return `<div style="margin:6px 0 10px 28px"><div style="font-size:12px;color:var(--mut);margin-bottom:6px">Departamentos de la prueba (máximo 3; si no eliges ninguno van todos): <b>${pd.length}/3</b></div><div style="display:flex;flex-wrap:wrap;gap:6px">${depList().map((n,i)=>`<button type="button" onclick="rsDep(${i})" style="padding:5px 11px;border-radius:14px;border:1px solid ${pd.includes(n)?'#f59e0b':'rgba(148,163,184,.5)'};background:${pd.includes(n)?'rgba(245,158,11,.28)':'transparent'};color:inherit;font-size:12px;cursor:pointer">${esc(n)}</button>`).join('')}</div></div>`}
 window.rsSet=(k,v)=>{if(k=='desde'||k=='hasta'){const w=win(),o=k=='desde'?'hasta':'desde',a=k=='desde'?v:w.d,b=k=='hasta'?v:w.h;if(v&&a&&b&&a>b)set(o,v)}set(k,(k=='todos'||k=='todosDeps'||k=='progOn')?!!v:v);rsRepaint()};
 window.rsReset=()=>{set('desde','');set('hasta','');rsRepaint()};
 window.rsPick=function(id){const p=S.pos.find(x=>x.id==id);if(!p)return;const f=document.createElement('input');f.type='file';f.accept='application/pdf,.pdf';f.onchange=()=>{const fl=f.files[0];if(!fl)return;const nm=rsDocName(p),u=URL.createObjectURL(new File([fl],nm,{type:'application/pdf'})),a=document.createElement('a');a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);const m=LSg('ct_docsub',{});m[id]={n:nm,f:ntNow()};LSs('ct_docsub',m);toastRS('Descargado como: '+nm+' — súbelo a la carpeta FACTURAS.');draw()};f.click()};
@@ -3872,7 +3940,7 @@ function panel(){const c=cfg(),w=win(),bs=cbList().filter(x=>x.active!==false&&x
   const SEC='margin:18px 0 0;padding:14px 0 0;border-top:1px solid var(--line)',H='font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:700;margin:0 0 8px';
   const inp=(l,k,v,t)=>`<label style="display:block;margin:0;font-size:12px;color:var(--mut)">${l}<input style="width:100%;margin-top:3px" ${t?'type="'+t+'" ':''}value="${esc(v)}" onchange="rsSet('${k}',this.value)"></label>`;
   const chk=(k,on,t)=>`<label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-size:13px;cursor:pointer"><input type="checkbox" style="width:18px;height:18px;margin:1px 0 0;flex:none;cursor:pointer" ${on?'checked':''} onchange="rsSet('${k}',this.checked)"><span>${t}</span></label>`;
-  const modo=c.todosDeps?'<div style="margin:8px 0 0;padding:8px 12px;border:1px solid #f59e0b;border-radius:8px;font-size:12.5px;background:rgba(245,158,11,.12)"><b>Modo PRUEBA</b>: el correo se envía solo a '+TESTMAIL+'.</div>':'<div style="margin:8px 0 0;padding:8px 12px;border:1px solid #10b981;border-radius:8px;font-size:12.5px;background:rgba(16,185,129,.12)"><b>Modo PRODUCCIÓN</b>: cada comprador recibe su resumen (con copia a sus asistentes).</div>';
+  const modo=c.todosDeps?'<div style="margin:8px 0 0;padding:8px 12px;border:1px solid #f59e0b;border-radius:8px;font-size:12.5px;background:rgba(245,158,11,.12)"><b>Modo PRUEBA</b>: el correo se envía solo a '+TESTMAIL+((c.pruebaDeps||[]).length?' · solo departamentos: '+c.pruebaDeps.join(', '):'')+'.</div>':'<div style="margin:8px 0 0;padding:8px 12px;border:1px solid #10b981;border-radius:8px;font-size:12.5px;background:rgba(16,185,129,.12)"><b>Modo PRODUCCIÓN</b>: cada comprador recibe su resumen (con copia a sus asistentes).</div>';
   return `<div class="card" id="rs-panel" style="margin-top:16px"><h3>Resumen semanal de embarques</h3>
   <p style="margin:0;color:var(--mut);font-size:13px">Genera un correo por comprador con sus contenedores, mapa de ruta, enlace "Ver ruta" sin login y enlaces a los documentos. El envío semanal es automático (robot de GitHub → Dropbox → SharePoint → correo). Los botones «Generar» son solo para envíos manuales.</p>
 
@@ -3885,7 +3953,8 @@ function panel(){const c=cfg(),w=win(),bs=cbList().filter(x=>x.active!==false&&x
   <div style="${SEC}"><div style="${H}">2 · Contenido del correo</div>
    <label style="display:block;margin:0 0 4px;font-size:12px;color:var(--mut)">Mapa en el correo<select style="width:100%;margin-top:3px" onchange="rsSet('mapaModo',this.value)"><option value="ruta" ${c.mapaModo!='sat'?'selected':''}>Mapa de la ruta (igual al de las notificaciones)</option><option value="sat" ${c.mapaModo=='sat'?'selected':''}>Satélite genérico por enlace (respaldo)</option></select></label>
    ${chk('todos',c.todos,'Incluir también los contenedores que siguen en tránsito sin novedad')}
-   ${chk('todosDeps',c.todosDeps,'<b>PRUEBA</b>: incluir contenedores de todos los departamentos y enviar solo a '+TESTMAIL+' <small style="color:var(--mut)">(desmarcar para producción)</small>')}
+   ${chk('todosDeps',c.todosDeps,'<b>PRUEBA</b>: enviar solo a '+TESTMAIL+' (puedes elegir hasta 3 departamentos abajo; sin elegir, van todos)'+' <small style="color:var(--mut)">(desmarcar para producción)</small>')}
+   ${depSel(c)}
    ${modo}</div>
 
   <div style="${SEC}"><div style="${H}">3 · Portal y documentos</div>
@@ -4345,6 +4414,188 @@ td.oc-p{cursor:pointer}
  let raf=0;new MutationObserver(()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;try{btn()}catch(e){}})}).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
+<style id="plan-css">
+.plk{width:22px;height:22px;flex:none;vertical-align:middle}
+.plk circle{fill:rgba(16,185,129,.16);stroke:#10b981;stroke-width:2;stroke-dasharray:63;stroke-dashoffset:63;animation:plc .6s ease forwards}
+.plk path{fill:none;stroke:#10b981;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:26;stroke-dashoffset:26;animation:plk .45s .45s ease forwards}
+@keyframes plc{to{stroke-dashoffset:0}}@keyframes plk{to{stroke-dashoffset:0}}
+.plg{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px;margin:0 0 14px}
+.pld{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
+.pld>header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;font-weight:700;border-bottom:1px solid var(--line)}
+.pld>header small{font-weight:500;color:var(--mut)}
+.plb{height:6px;background:rgba(148,163,184,.25);margin:0}.plb i{display:block;height:100%;background:#10b981}.plb.full i{background:#f59e0b}
+.plr{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(16,185,129,.14),transparent 55%);box-shadow:inset 3px 0 0 #10b981,0 0 16px rgba(16,185,129,.18)}
+.plr:last-child{border-bottom:0}.plr.rk{background:linear-gradient(90deg,rgba(239,68,68,.14),transparent 55%);box-shadow:inset 3px 0 0 #ef4444}
+.plr .pi{flex:1;min-width:0;font-size:13px;line-height:1.45}.plr .pi b{font-family:ui-monospace,Menlo,monospace}
+.plr select,.plr input[type=date]{font-size:12px;padding:3px 6px;max-width:118px}
+.plp{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:700;margin-left:4px}
+.plp.u{background:#ef4444;color:#fff}.plp.a{background:#f59e0b;color:#1f2937}.plp.t{background:#8b5cf6;color:#fff}
+.plc{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.plc span{font-size:11.5px;padding:2px 8px;border-radius:10px;border:1px solid var(--line)}
+.plc .ok{color:#10b981;border-color:#10b981}.plc .no{color:#ef4444;border-color:#ef4444}
+.plcf{display:flex;gap:12px;flex-wrap:wrap}.plcf label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:3px}.plcf input{width:84px}
+</style>
+<script id="plan-js">
+/* ===== Planificación de retiros: qué contenedores están listos, en qué orden y qué día traerlos ===== */
+const PL_DEF={cap:4,espera:2,colchon:1,horiz:10,llegada:3,dias:[1,2,3,4,5]},PL_PR={urgente:100,alta:60},DLB=['dom','lun','mar','mié','jue','vie','sáb'];
+const planCfg=()=>Object.assign({},PL_DEF,(typeof S!=='undefined'&&S&&S.planCfg)||{});
+const planSt=k=>((typeof S!=='undefined'&&S&&S.plan)||{})[k]||{};
+const almLim=p=>p.almac&&p.almac>=(p.eta||'')?p.almac:(p.almDias!=null&&p.almDias!==''&&p.eta?add(p.eta,+p.almDias):'');
+var PLC=null;
+function planGroups(){if(PLC)return PLC;const M=new Map();
+  S.pos.filter(p=>p.st!='Entregada').forEach(p=>contNums(p).forEach(n=>{(M.get(n)||M.set(n,[]).get(n)).push(p)}));
+  const c=planCfg(),G=[];
+  M.forEach((inv,n)=>{const st=planSt(n),eta=inv.map(p=>p.eta).filter(Boolean).sort().pop()||'',llego=inv.some(p=>p.st=='En puerto')||(eta&&eta<=add(T,c.llegada));
+    if(!llego&&!st.dia)return;
+    const f=inv.filter(p=>!p.docNum).length,oc=inv.filter(p=>!p.ocErp).length,al=inv.filter(p=>!almLim(p)).length,re=inv.filter(p=>!retVence(p)).length,
+      lims=inv.flatMap(p=>[almLim(p),retVence(p)]).filter(Boolean).sort(),lim=lims[0]||'',
+      chk=[['Facturas',!f,f?`${inv.length-f}/${inv.length}`:''],['Órdenes de compra',!oc,oc?`${inv.length-oc}/${inv.length}`:''],['Almacenaje',!al,al?'falta fecha':''],['Retención',!re,re?'falta fecha':'']],
+      prog=chk.filter(x=>x[1]).length,pre=inv.find(p=>p.fRecogida&&p.fRecogida>=T),
+      score=(PL_PR[st.prio]||0)+(st.temp?40:0)+(lim?Math.max(0,12-days(T,lim))*6:0)+Math.max(0,days(inv.map(p=>p.fc).filter(Boolean).sort()[0]||T,T))*0.3;
+    G.push({n,inv,eta,lim,chk,prog,listo:prog==4,st,score,fijo:st.dia||(pre&&pre.fRecogida)||'',prov:[...new Set(inv.map(p=>p.prov).filter(Boolean))],monto:inv.reduce((a,p)=>a+(p.value||0),0)})});
+  return PLC=G}
+function planCalc(){const c=planCfg(),G=planGroups(),dias=[];let d=T,g=0;while(dias.length<c.horiz&&g++<60){if(c.dias.includes(new Date(d+'T12:00:00').getDay()))dias.push(d);d=add(d,1)}
+  const carga={};dias.forEach(x=>carga[x]=[]);const sinCupo=[],ya=[];
+  (S.zl||[]).filter(z=>z.fProg&&!z.fEntrega&&z.fProg>=T).forEach(z=>{(carga[z.fProg]=carga[z.fProg]||[]).push({zlRow:true,n:z.id,prov:[z.prov],tram:z.tram,monto:z.montoIni,st:{},inv:[],lim:''})});
+  const put=(x,dia,fl)=>{(carga[dia]=carga[dia]||[]).push(Object.assign(x,{dia},fl||{}))};
+  const L=G.filter(x=>x.listo).sort((a,b)=>b.score-a.score);
+  L.filter(x=>x.fijo&&x.fijo>=T).forEach(x=>put(x,x.fijo,{fijo:true}));
+  L.filter(x=>!(x.fijo&&x.fijo>=T)).forEach(x=>{const ini=x.eta&&x.eta>T?x.eta:T;let i0=dias.findIndex(y=>y>=ini);if(i0<0){sinCupo.push(x);return}
+    let i1=Math.min(dias.length-1,i0+c.espera);if(x.lim){let il=-1;dias.forEach((y,i)=>{if(y<=add(x.lim,-c.colchon))il=i});i1=Math.max(i0,Math.min(i1,il))}
+    const urg=x.score>=60||(x.lim&&days(T,x.lim)<=2),cand=[];for(let i=i0;i<=i1;i++)if(carga[dias[i]].length<c.cap)cand.push(i);
+    let i=-1,fuera=false;if(cand.length)i=urg?cand[0]:cand.reduce((a,b)=>carga[dias[b]].length<carga[dias[a]].length?b:a);
+    else{for(let j=i1+1;j<dias.length;j++)if(carga[dias[j]].length<c.cap){i=j;fuera=true;break}}
+    if(i<0){sinCupo.push(x);return}put(x,dias[i],{fuera,riesgo:!!(x.lim&&dias[i]>x.lim)})});
+  return{dias,carga,sinCupo,bloq:G.filter(x=>!x.listo).sort((a,b)=>b.prog-a.prog||b.score-a.score),c}}
+window.planSet=(k,f,v)=>{S.plan=S.plan||{};const o=S.plan[k]=S.plan[k]||{};if(v===''||v==null||v===false)delete o[f];else o[f]=v;if(!Object.keys(o).length)delete S.plan[k];save();draw()};
+window.planCfgSet=(k,v)=>{S.planCfg=Object.assign({},S.planCfg||{});if(k=='dias'){const a=new Set(planCfg().dias);a.has(+v)?a.delete(+v):a.add(+v);S.planCfg.dias=[...a].sort()}else S.planCfg[k]=Math.max(0,+v||0);save();draw()};
+const plOk=()=>`<svg class="plk" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.3 3.3L17 9"/></svg>`;
+const plFecha=d=>{const x=new Date(d+'T12:00:00');return DLB[x.getDay()]+' '+x.getDate()+'/'+(x.getMonth()+1)};
+const plPrio=st=>st.prio=='urgente'?'<span class="plp u">URGENTE</span>':st.prio=='alta'?'<span class="plp a">ALTA</span>':''+(st.temp?'<span class="plp t">TEMPORADA</span>':'');
+const plPrioT=st=>(st.prio=='urgente'?'<span class="plp u">URGENTE</span>':st.prio=='alta'?'<span class="plp a">ALTA</span>':'')+(st.temp?'<span class="plp t">TEMPORADA</span>':'');
+function plCtl(x){const k=x.n;return `<select title="Prioridad" onchange="planSet('${k}','prio',this.value)"><option value="">Normal</option><option value="alta" ${x.st.prio=='alta'?'selected':''}>Alta</option><option value="urgente" ${x.st.prio=='urgente'?'selected':''}>Urgente</option></select>
+ <label style="font-size:11px"><input type="checkbox" ${x.st.temp?'checked':''} onchange="planSet('${k}','temp',this.checked)"> Temporada</label>`}
+function plFila(x){if(x.zlRow)return `<div class="plr" style="background:linear-gradient(90deg,rgba(6,182,212,.14),transparent 55%);box-shadow:inset 3px 0 0 #06b6d4"><span style="font-size:20px">🏬</span><div class="pi"><b>${esc(x.n)}</b> <span class="plp" style="background:#06b6d4;color:#fff">ZONA LIBRE</span><br>${esc(x.prov.join(' · '))} <small style="color:var(--mut)">· ${esc(x.tram||'sin tramitador')}${x.monto?' · '+fmt(x.monto):''}</small></div></div>`;const lim=x.lim?`límite ${plFecha(x.lim)}`:'sin límite';
+  return `<div class="plr ${x.riesgo?'rk':''}">${plOk()}<div class="pi"><b>${esc(x.n)}</b>${plPrioT(x.st)}<br>${esc(x.prov.slice(0,2).join(' · '))}${x.prov.length>2?' +'+(x.prov.length-2):''} <small style="color:var(--mut)">· ${x.inv.length} fact. · ${lim}</small>${x.fuera?'<br><small style="color:#f59e0b">⚠ Más de '+planCfg().espera+' días de espera: no hay cupo antes</small>':''}${x.riesgo?'<br><small style="color:#ef4444">⛔ Pasa del límite de almacenaje/retención: riesgo de sobrecosto</small>':''}</div>
+  <div style="display:flex;flex-direction:column;gap:4px">${plCtl(x)}<input type="date" title="Fijar otro día" value="${x.fijo||''}" onchange="planSet('${x.n}','dia',this.value)"></div></div>`}
+V.plan=()=>{const P=planCalc(),c=P.c,n=Object.values(P.carga).reduce((a,l)=>a+l.length,0);
+  const dias=P.dias.map(d=>{const l=P.carga[d]||[],pc=Math.min(100,Math.round(l.length/Math.max(1,c.cap)*100));return `<div class="pld"><header><span>${plFecha(d)}${d==T?' · hoy':''}</span><small>${l.length} / ${c.cap}</small></header><div class="plb ${l.length>=c.cap?'full':''}"><i style="width:${pc}%"></i></div>${l.map(plFila).join('')||'<div style="padding:12px 14px;color:var(--mut);font-size:13px">Sin retiros</div>'}</div>`}).join('');
+  const bl=P.bloq.map(x=>`<div class="card" style="margin:0 0 8px;padding:10px 14px"><div class="row" style="align-items:center;gap:10px"><b style="font-family:ui-monospace,Menlo,monospace">${esc(x.n)}</b>${plPrioT(x.st)}<span style="color:var(--mut);font-size:13px">${esc(x.prov.slice(0,2).join(' · '))} · ${x.inv.length} factura(s) · llega ${x.eta||'—'}</span><span style="flex:1"></span>${plCtl(x)}</div><div class="plc">${x.chk.map(([t,ok,d])=>`<span class="${ok?'ok':'no'}">${ok?'✔':'✖'} ${t}${d?' · '+d:''}</span>`).join('')}</div></div>`).join('');
+  const sc=P.sinCupo.map(x=>`<div class="card" style="margin:0 0 8px;padding:10px 14px;border-color:#ef4444"><b>${esc(x.n)}</b> · ${esc(x.prov.slice(0,2).join(' · '))} <small style="color:#ef4444">— sin cupo en los próximos ${c.horiz} días hábiles</small></div>`).join('');
+  const rk=Object.values(P.carga).flat().filter(x=>x.riesgo||x.fuera).length;
+  return `<div class="vh"><h2>Planificación de retiros</h2><span>Dashboard / Operación</span></div>
+  <div class="card" style="margin:0 0 14px"><div class="row" style="gap:18px;flex-wrap:wrap"><span><b style="font-size:22px">${n}</b><br><small style="color:var(--mut)">programados</small></span><span><b style="font-size:22px">${P.bloq.length}</b><br><small style="color:var(--mut)">en preparación</small></span><span><b style="font-size:22px;color:${rk?'#ef4444':'inherit'}">${rk}</b><br><small style="color:var(--mut)">con alerta</small></span><span><b style="font-size:22px">${P.sinCupo.length}</b><br><small style="color:var(--mut)">sin cupo</small></span></div>
+  <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--mut);font-size:13px">Reglas de la planificación</summary><div class="plcf" style="margin-top:10px">
+   <label>Contenedores por día<input type="number" min="1" value="${c.cap}" onchange="planCfgSet('cap',this.value)"></label>
+   <label>Espera máxima (días hábiles)<input type="number" min="0" value="${c.espera}" onchange="planCfgSet('espera',this.value)"></label>
+   <label>Colchón antes del límite (días)<input type="number" min="0" value="${c.colchon}" onchange="planCfgSet('colchon',this.value)"></label>
+   <label>Horizonte (días hábiles)<input type="number" min="3" value="${c.horiz}" onchange="planCfgSet('horiz',this.value)"></label>
+   <label>Considerar si llega en (días)<input type="number" min="0" value="${c.llegada}" onchange="planCfgSet('llegada',this.value)"></label>
+   <div style="display:flex;gap:10px;align-items:flex-end">${[1,2,3,4,5,6,0].map(d=>`<label style="flex-direction:row;align-items:center;gap:4px;font-size:12px"><input type="checkbox" style="width:auto" ${c.dias.includes(d)?'checked':''} onchange="planCfgSet('dias',${d})">${DLB[d]}</label>`).join('')}</div></div></details></div>
+  ${sc?`<div class="cbl" style="margin:0 0 8px">Sin cupo (${P.sinCupo.length})</div>${sc}`:''}
+  <div class="cbl" style="margin:0 0 8px">Calendario sugerido</div><div class="plg">${dias}</div>
+  <div class="cbl" style="margin:0 0 8px">En preparación: faltan datos (${P.bloq.length})</div>${bl||'<div class="card">Todo está listo.</div>'}
+  <small style="color:var(--mut)">Se recalcula solo cada vez que cambian las facturas, las OC o las fechas. Los contenedores con día fijado ocupan cupo primero.</small>`};
+VIEWS.push(['plan','Planificación de retiros']);NI.plan='<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/></svg>';
+/* columna «Listo» en las tablas */
+(function(){const col=['listo','Listo para retirar',1,0,p=>{try{const n=contNums(p)[0];if(!n)return'<span style="color:var(--mut)">—</span>';const g=planGroups().find(x=>x.n==n);if(!g)return'<span style="color:var(--mut)">—</span>';return g.listo?plOk():`<small style="color:var(--mut)">${g.prog}/4</small>`}catch(e){return''}}],i=LC.findIndex(x=>x[0]=='fase');LC.splice(i<0?LC.length:i,0,col)})();
+/* menú lateral + reinicio de la caché en cada pintado */
+(function(){const _d=draw;draw=function(){PLC=null;_d();try{const nav=document.getElementById('nav');if(nav&&!nav.querySelector('[data-pl]')){const a=[...nav.querySelectorAll('a')].find(x=>/go\('cc'\)/.test(x.getAttribute('onclick')||''));if(a){const l=document.createElement('a');l.dataset.pl='1';l.className=cur=='plan'?'on':'';l.setAttribute('onclick',"go('plan')");l.title='Planificación de retiros';l.innerHTML='<span class="ni">'+NI.plan+'</span><span class="nl">Planificación de retiros</span>';a.insertAdjacentElement('afterend',l)}}}catch(e){}}})();
+</script>
+
+<style id="zl-css">
+.zlk{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.zlk button{border:1px solid var(--line);background:var(--card);color:inherit;border-radius:12px;padding:8px 12px;cursor:pointer;font-size:12.5px;text-align:left;min-width:120px}
+.zlk button b{display:block;font-size:20px}.zlk button.on{outline:2px solid var(--acc)}
+.zle{display:inline-block;padding:2px 9px;border-radius:10px;font-size:11.5px;font-weight:700;color:#fff;white-space:nowrap}
+.zls{background:color-mix(in srgb,var(--acc) 8%,var(--card));border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;margin:8px 0 12px}
+.zlf{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}.zlf label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}.zlf label.w2{grid-column:1/-1}
+.zlf input,.zlf select,.zlf textarea{font-size:14px}
+</style>
+<script id="zl-js">
+/* ===== Mercancía Zona Libre: seguimiento de pedidos desde la proforma hasta la entrega ===== */
+const ZLT=['Factura','Proforma','Cotización','Pedido','Excel / listado','Otro'],ZLTR=['Sababa Import','SIF Express'];
+const ZLE=[['aprob','Esperando aprobación del comprador','#f59e0b'],['instr','Aprobada · enviar instrucciones','#3b82f6'],['prov','Proveedor despachando al tramitador','#8b5cf6'],['oc','Recibida · falta orden de compra','#ef4444'],['lista','Lista para traer','#10b981'],['prog','Programada','#06b6d4'],['ent','Recibida en bodega','#64748b']];
+const ZL=()=>S.zl||(S.zl=[]),zlE=k=>ZLE.find(x=>x[0]==k);
+function zlEt(z){if(z.fEntrega)return'ent';if(z.fProg)return'prog';if(z.fRecTram)return(z.oc||z.exc)?'lista':'oc';if(z.fInstr)return'prov';if(z.fAprob)return'instr';return'aprob'}
+const zlBuyer=z=>{const b=(typeof cbList=='function'?cbList():[]);return b.find(x=>x.id===z.asig)||b.find(x=>(x.depts||[]).includes(z.dep))};
+const zlSaldo=z=>z.montoFin!=null&&z.montoFin!==''?(+z.montoIni||0)-(+z.montoFin||0):null;
+const zlFm=d=>d?String(d).slice(5).replace('-','/'):'—';
+var ZLF='act',ZLSEL=new Set(),ZLCUR='';
+const zlCfg=()=>Object.assign({tram:{'Sababa Import':{antes:1,email:''},'SIF Express':{antes:0,email:''}}},S.zlCfg||{});
+window.zlFil=k=>{ZLF=k;draw()};
+window.zlTog=id=>{ZLSEL.has(id)?ZLSEL.delete(id):ZLSEL.add(id);draw()};
+V.zl=()=>{const L=ZL(),cnt={};ZLE.forEach(e=>cnt[e[0]]=0);L.forEach(z=>cnt[zlEt(z)]++);const act=L.length-cnt.ent;
+  const rows=L.filter(z=>ZLF=='act'?zlEt(z)!='ent':ZLF=='all'?true:zlEt(z)==ZLF).sort((a,b)=>(zlEt(a)=='lista'?0:1)-(zlEt(b)=='lista'?0:1)||String(b.fProv||'').localeCompare(String(a.fProv||'')));
+  const sel=[...ZLSEL].filter(id=>{const z=L.find(x=>x.id==id);return z&&zlEt(z)=='lista'});
+  return `<div class="vh"><h2>Mercancía Zona Libre</h2><span>Dashboard / Operación</span><button type="button" class="addfab sm" title="Nuevo pedido de Zona Libre" aria-label="Nuevo pedido de Zona Libre" onclick="zlOpen('')">+</button></div>
+  <div class="zlk"><button class="${ZLF=='act'?'on':''}" onclick="zlFil('act')"><b>${act}</b>activos</button>${ZLE.slice(0,6).map(([k,t,c])=>`<button class="${ZLF==k?'on':''}" onclick="zlFil('${k}')" style="border-left:4px solid ${c}"><b>${cnt[k]}</b>${t}</button>`).join('')}<button class="${ZLF=='ent'?'on':''}" onclick="zlFil('ent')"><b>${cnt.ent}</b>recibidos</button></div>
+  <div class="card"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b>${rows.length} pedido(s)</b><span style="flex:1"></span><span style="color:var(--mut);font-size:13px">${sel.length} seleccionado(s)</span><button class="btn ok" ${sel.length?'':'disabled'} onclick="zlProg()">Programar y enviar al tramitador</button></div>
+  <div class="tw"><table class="vt"><tr><th></th><th>ID</th><th>Documento</th><th>Proveedor</th><th>Depto. / comprador</th><th>Tramitador</th><th>Pedido</th><th>Monto inicial</th><th>Saldo</th><th>Etapa</th><th>Días</th><th></th></tr>
+  ${rows.map(z=>{const e=zlE(zlEt(z)),b=zlBuyer(z),s=zlSaldo(z),lead=days(z.fProv||T,z.fEntrega||T),prox=z.tipoPed=='futuro'&&z.fEst&&!z.fRecTram&&z.fEst<=add(T,5);
+   return `<tr><td>${zlEt(z)=='lista'?`<input type="checkbox" ${ZLSEL.has(z.id)?'checked':''} onchange="zlTog('${z.id}')">`:''}</td><td><b>${esc(z.id)}</b></td><td>${esc(z.tdoc||'')} <small>${esc(z.ndoc||'—')}</small>${z.exc?'<br><small style="color:#ef4444">Sin OC · bajo riesgo</small>':''}</td><td>${esc(z.prov||'')}</td><td>${esc(z.dep||'')}<br><small style="color:var(--mut)">${esc(b?b.name:'Sin comprador')}</small></td><td>${esc(z.tram||'—')}</td><td>${z.tipoPed=='futuro'?'Futuro <small>~'+zlFm(z.fEst)+'</small>':'Presente'}${prox?'<br><small style="color:#f59e0b">⏰ próximo a llegar</small>':''}</td><td>${z.montoIni?fmt(z.montoIni):'—'}</td><td>${s==null?'—':fmt(s)}</td><td><span class="zle" style="background:${e[2]}">${e[1]}</span>${zlEt(z)=='oc'&&z.fSolOC?`<br><small style="color:var(--mut)">Solicitud enviada ${zlFm(z.fSolOC)}</small>`:''}</td><td>${lead}</td><td><button class="ab b" title="Abrir" onclick="zlOpen('${z.id}')">✏</button></td></tr>`}).join('')||'<tr><td colspan="12">Sin pedidos en esta etapa. Usa el + para registrar uno.</td></tr>'}</table></div></div>`};
+VIEWS.push(['zl','Mercancía Zona Libre']);NI.zl='<svg viewBox="0 0 24 24"><path d="M3 21V9l9-5 9 5v12M9 21v-7h6v7M3 21h18"/></svg>';
+const zi=(k,t,l,v,x)=>`<label ${x&&x.w?'class="w2"':''}>${l}<input id="z_${k}" type="${t}" value="${esc(v==null?'':v)}" ${x&&x.a||''}></label>`;
+window.zlOpen=id=>{const z=id?ZL().find(x=>x.id==id):{},n=!id;ZLCUR=id;if(id&&!z)return;
+  const deps=[...new Set(S.pos.map(p=>p.dep).concat(ZL().map(q=>q.dep)).filter(Boolean))].sort(),provs=[...new Set(S.pos.map(p=>p.prov).concat(ZL().map(q=>q.prov)).filter(Boolean))].sort(),bs=(typeof cbList=='function'?cbList():[]).filter(b=>b.active!==false),s=zlSaldo(z||{});
+  $('#m2b').innerHTML=`<h3>${n?'Nuevo pedido · Zona Libre':'Pedido '+esc(z.id)}</h3><div class="zls" style="margin-top:0">Todo lo que registres aquí es <b>solo de Zona Libre</b>; no se mezcla con las importaciones.</div>
+  <div class="bqh">Documento de seguimiento</div><div class="zlf">
+  <label>Tipo de documento<select id="z_tdoc">${ZLT.map(t=>`<option ${z.tdoc==t?'selected':''}>${t}</option>`).join('')}</select></label>${zi('ndoc','text','N.º de documento',z.ndoc)}
+  <label>Proveedor<input id="z_prov" list="dl_zlp" value="${esc(z.prov||'')}" autocomplete="off"></label><datalist id="dl_zlp">${provs.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
+  <label>Departamento<input id="z_dep" list="dl_zld" value="${esc(z.dep||'')}" autocomplete="off"></label><datalist id="dl_zld">${deps.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
+  <label>Comprador asignado <small>(si no es el del depto.)</small><select id="z_asig"><option value="">Automático · por departamento</option>${bs.map(b=>`<option value="${esc(b.id)}" ${z.asig===b.id?'selected':''}>${esc(b.name)}</option>`).join('')}</select></label>
+  <label>Tramitador<input id="z_tram" list="dl_zlt" value="${esc(z.tram||'')}" autocomplete="off"></label><datalist id="dl_zlt">${ZLTR.concat(Object.keys(zlCfg().tram)).filter((x,i,a)=>a.indexOf(x)==i).map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
+  <label>Tipo de pedido<select id="z_tipoPed"><option value="presente" ${z.tipoPed!='futuro'?'selected':''}>Presente (inmediato)</option><option value="futuro" ${z.tipoPed=='futuro'?'selected':''}>Futuro (aprobado, llega después)</option></select></label>${zi('fEst','date','Fecha estimada de arribo (pedidos futuros)',z.fEst)}
+  ${zi('montoIni','number','Monto inicial (USD)',z.montoIni,{a:'min="0" step="0.01"'})}${zi('bultosIni','number','Bultos / cartones iniciales',z.bultosIni,{a:'min="0" step="1"'})}${zi('fProv','date','Fecha en que se recibió el pedido / documento',z.fProv||(n?T:''))}</div>
+  <details style="margin-top:6px"><summary style="cursor:pointer;color:var(--mut);font-size:12.5px">Datos opcionales (peso y cubicaje)</summary><div class="zlf" style="margin-top:8px">${zi('peso','number','Peso (kg)',z.peso,{a:'min="0" step="0.1"'})}${zi('cbm','number','Cubicaje (m³)',z.cbm,{a:'min="0" step="0.01"'})}</div></details>
+  <div class="bqh">Seguimiento</div><div class="zlf">${zi('fAprob','date','Aprobado por el comprador',z.fAprob)}${zi('fInstr','date','Instrucciones enviadas al proveedor',z.fInstr)}${zi('fRecTram','date','Recibida en bodega del tramitador',z.fRecTram)}${zi('traspaso','text','N.º de traspaso',z.traspaso)}${zi('fSolOC','date','Solicitud de OC enviada',z.fSolOC)}${zi('oc','text','N.º de orden de compra',z.oc)}${zi('fOC','date','Fecha de la orden de compra',z.fOC)}</div>
+  <label style="display:flex;gap:8px;align-items:center;margin:10px 0 4px;font-size:13px"><input type="checkbox" style="width:auto" id="z_exc" ${z.exc?'checked':''} onchange="document.getElementById('z_excm').style.display=this.checked?'block':'none'"> Traer <b>sin orden de compra</b> (excepción, bajo nuestro riesgo)</label>
+  <label id="z_excm" style="display:${z.exc?'block':'none'};font-size:12px;color:var(--mut)">Motivo<input id="z_excmot" style="width:100%;box-sizing:border-box" value="${esc(z.exc?z.exc.motivo:'')}" placeholder="¿Por qué se trae sin OC y quién lo autoriza?"></label>
+  <div class="zlf" style="margin-top:8px">${zi('fProg','date','Programada para traer',z.fProg)}${zi('fEntrega','date','Recibida en nuestra bodega',z.fEntrega)}${zi('montoFin','number','Monto final despachado (USD)',z.montoFin,{a:'min="0" step="0.01" oninput="zlSal()"'})}${zi('bultosFin','number','Bultos finales',z.bultosFin,{a:'min="0" step="1"'})}<label>Saldo (inicial − final)<input id="z_sal" readonly value="${s==null?'':s.toFixed(2)}"></label></div>
+  <label style="display:block;margin-top:8px;font-size:12px;color:var(--mut)">Observaciones<textarea id="z_obs" rows="2" style="width:100%;box-sizing:border-box">${esc(z.obs||'')}</textarea></label>
+  <div class="row" style="justify-content:space-between;margin-top:14px;gap:8px;flex-wrap:wrap"><span>${n?'':`<button class="btn g" onclick="zlSolOC('${z.id}')">✉ Solicitar OC al comprador</button> <button class="ab r" title="Eliminar" onclick="zlDel('${z.id}')">🗑</button>`}</span><span><button class="btn g" onclick="$('#m2').classList.remove('on')">Cancelar</button> <button class="btn ok" onclick="zlSave('${id}')">Guardar</button></span></div>`;
+  $('#m2').classList.add('on')};
+window.zlSal=()=>{const a=parseFloat($('#z_montoIni').value),f=parseFloat($('#z_montoFin').value);$('#z_sal').value=isNaN(a)||isNaN(f)?'':(a-f).toFixed(2)};
+window.zlSave=id=>{const g=k=>{const e=$('#z_'+k);return e?String(e.value).trim():''},nu=k=>g(k)===''?null:+g(k);
+  if(!g('prov')){alert('Escribe el proveedor.');return}if(!g('dep')){alert('Escribe el departamento: de ahí sale el comprador.');return}
+  if(g('tipoPed')=='futuro'&&!g('fEst')&&!confirm('Es un pedido futuro sin fecha estimada de arribo. Sin ella no habrá aviso de «próximo a llegar». ¿Guardar así?'))return;
+  if($('#z_exc').checked&&!g('excmot')){alert('Escribe el motivo para traer la carga sin orden de compra.');return}
+  const L=ZL();let z=id?L.find(x=>x.id==id):null;if(!z){const n=1+Math.max(0,...L.map(q=>parseInt(String(q.id).replace(/\D/g,''))||0));z={id:'ZL-'+String(n).padStart(4,'0')};L.push(z)}
+  const st=(k,v)=>{if(v===''||v==null||(typeof v=='number'&&isNaN(v)))delete z[k];else z[k]=v};
+  ['tdoc','ndoc','prov','dep','asig','tram','tipoPed','fEst','fProv','fAprob','fInstr','fRecTram','traspaso','fSolOC','oc','fOC','fProg','fEntrega','obs'].forEach(k=>st(k,g(k)));
+  ['montoIni','bultosIni','peso','cbm','montoFin','bultosFin'].forEach(k=>st(k,nu(k)));
+  if($('#z_exc').checked){z.exc=Object.assign({fecha:T},z.exc||{},{motivo:g('excmot')})}else delete z.exc;
+  if(z.tipoPed!='futuro')delete z.fEst;
+  save();$('#m2').classList.remove('on');draw();toast('✔ '+z.id+' guardado')};
+window.zlDel=id=>{if(!confirm('¿Eliminar '+id+'? No se puede deshacer.'))return;S.zl=ZL().filter(z=>z.id!=id);ZLSEL.delete(id);save();$('#m2').classList.remove('on');draw()};
+window.zlSolOC=id=>{const z=ZL().find(x=>x.id==id);if(!z)return;const b=zlBuyer(z);if(!b||!b.email){alert('No encuentro el correo del comprador. Revisa el departamento o asigna un comprador.');return}
+  const asunto=`Solicitud de orden de compra · ${z.tdoc||'Documento'} ${z.ndoc||''} · ${z.prov}`,cuerpo=`Estimado(a) ${b.name}:\n\nYa recibimos la mercancía de Zona Libre y necesitamos la orden de compra para poder procesarla.\n\n• Proveedor: ${z.prov}\n• ${z.tdoc||'Documento'}: ${z.ndoc||'—'}\n• Departamento: ${z.dep}\n• Monto: ${z.montoIni?fmt(z.montoIni):'—'}\n• Bultos: ${z.bultosIni||'—'}\n${z.traspaso?'• N.º de traspaso: '+z.traspaso+'\n':''}\nQuedamos atentos.\nEquipo de Tráfico`;
+  if(!z.fSolOC){z.fSolOC=T;save()}
+  location.href='mailto:'+encodeURIComponent(b.email)+'?cc='+encodeURIComponent((b.assistants||[]).join(','))+'&subject='+encodeURIComponent(asunto)+'&body='+encodeURIComponent(cuerpo);toast('Solicitud de OC registrada el '+T)};
+window.zlProg=()=>{const L=ZL().filter(z=>ZLSEL.has(z.id)&&zlEt(z)=='lista'),tr=[...new Set(L.map(z=>z.tram||''))];if(!L.length)return;
+  if(tr.length>1){alert('Selecciona pedidos de un solo tramitador a la vez ('+tr.map(x=>x||'sin tramitador').join(', ')+').');return}
+  const tn=tr[0],cf=zlCfg().tram[tn]||{antes:0,email:''};let d=add(T,1);const dd=planCfg().dias;for(let i=0;i<14&&!dd.includes(new Date(d+'T12:00:00').getDay());i++)d=add(d,1);
+  const tot=L.reduce((a,z)=>a+(+z.montoIni||0),0);
+  $('#m2b').innerHTML=`<h3>Programar y enviar a ${esc(tn||'tramitador')}</h3><div class="zls"><b>${L.length}</b> pedido(s) · ${fmt(tot)}<br><small>${L.map(z=>esc(z.id+' · '+z.prov)).join('<br>')}</small></div>
+  <div class="zlf"><label>Fecha de entrega en bodega<input type="date" id="zp_d" value="${d}" oninput="zlPd()"></label><label>Correo del tramitador<input id="zp_e" value="${esc(cf.email||'')}" placeholder="tramitador@empresa.com"></label></div>
+  <div id="zp_n" class="zls"></div>
+  <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px" id="zp_b"><button class="btn g" onclick="$('#m2').classList.remove('on')">Cancelar</button><button class="btn ok" onclick="zlGen('${esc(tn)}')">Generar instructivo (Excel)</button></div>`;zlPd();$('#m2').classList.add('on')};
+window.zlPd=()=>{const d=$('#zp_d').value,tn=(document.querySelector('#m2b h3').textContent.replace('Programar y enviar a ','')),cf=zlCfg().tram[tn]||{antes:0};$('#zp_n').innerHTML=cf.antes?`<b>${esc(tn)}</b> retira el contenedor ${cf.antes} día(s) antes: debe retirar el <b>${d?plFecha(add(d,-cf.antes)):'—'}</b> para entregar el <b>${d?plFecha(d):'—'}</b>.`:'Se entrega en bodega ese mismo día.'};
+window.zlGen=async tn=>{const L=ZL().filter(z=>ZLSEL.has(z.id)&&zlEt(z)=='lista'),d=$('#zp_d').value,em=$('#zp_e').value.trim();if(!d){alert('Elige la fecha de entrega.');return}
+  try{await loadX();const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Instructivo');ws.columns=[{width:6},{width:22},{width:34},{width:22},{width:20},{width:16},{width:10},{width:16},{width:18},{width:34}];
+   ws.mergeCells(1,1,1,10);ws.getCell(1,1).value='Instructivo de retiro · Zona Libre · '+(tn||'')+' · entrega '+d;ws.getCell(1,1).font={name:'Calibri',size:15,bold:true,color:{argb:'FF1D4189'}};ws.addRow([]);
+   const h=ws.addRow(['#','Documento','Proveedor','Departamento','Comprador','Monto (USD)','Bultos','N.º traspaso','Orden de compra','Observaciones']);h.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1D4189'}}});
+   L.forEach((z,i)=>{const b=zlBuyer(z);ws.addRow([i+1,(z.tdoc||'')+' '+(z.ndoc||''),z.prov,z.dep,b?b.name:'',+z.montoIni||0,z.bultosIni||'',z.traspaso||'',z.oc||(z.exc?'SIN OC · bajo riesgo':''),z.exc?z.exc.motivo:(z.obs||'')])});
+   const t=ws.addRow(['','','','','Total',L.reduce((a,z)=>a+(+z.montoIni||0),0),L.reduce((a,z)=>a+(+z.bultosIni||0),0)]);t.font={bold:true};ws.getColumn(6).numFmt='#,##0.00';
+   const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='Instructivo '+(tn||'Zona Libre')+' '+d+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+  catch(e){alert('No se pudo generar el Excel: '+e.message+'. Revisa tu conexión a internet.');return}
+  L.forEach(z=>{z.fProg=d;z.fInstrTram=T});if(tn){S.zlCfg=S.zlCfg||{};S.zlCfg.tram=Object.assign({},zlCfg().tram);S.zlCfg.tram[tn]=Object.assign({antes:0},S.zlCfg.tram[tn]||{},{email:em})}
+  ZLSEL.clear();save();draw();
+  const cuerpo=`Buen día:\n\nAdjunto el instructivo de retiro de Zona Libre para entrega el ${d}.\n\n${L.map(z=>`• ${z.prov} · ${z.tdoc||''} ${z.ndoc||''} · ${fmt(z.montoIni||0)}${z.traspaso?' · traspaso '+z.traspaso:''}`).join('\n')}\n\nFavor confirmar recibido.\nEquipo de Tráfico`;
+  window.ZLMAIL={to:em,subject:'Instructivo de retiro Zona Libre · entrega '+d,body:cuerpo};
+  $('#zp_b').innerHTML=`<span style="flex:1;color:#10b981">✔ Excel descargado y pedidos marcados como programados.</span><button class="btn g" onclick="$('#m2').classList.remove('on')">Cerrar</button><button class="btn ok" onclick="zlMail()">✉ Abrir correo (adjunta el Excel descargado)</button>`};
+window.zlMail=()=>{const m=window.ZLMAIL;if(m)location.href='mailto:'+encodeURIComponent(m.to||'')+'?subject='+encodeURIComponent(m.subject)+'&body='+encodeURIComponent(m.body)};
+(function(){const _d=draw;draw=function(){_d();try{const nav=document.getElementById('nav');if(nav&&!nav.querySelector('[data-zl]')){const a=nav.querySelector('[data-pl]')||[...nav.querySelectorAll('a')].find(x=>/go\('cc'\)/.test(x.getAttribute('onclick')||''));if(a){const l=document.createElement('a');l.dataset.zl='1';l.className=cur=='zl'?'on':'';l.setAttribute('onclick',"go('zl')");l.title='Mercancía Zona Libre';l.innerHTML='<span class="ni">'+NI.zl+'</span><span class="nl">Mercancía Zona Libre</span>';a.insertAdjacentElement('afterend',l)}}}catch(e){}}})();
+</script>
+
 </body></html>
 
 <style id="cl-ship-tabs-css">
