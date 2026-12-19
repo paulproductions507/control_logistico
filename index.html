@@ -1413,7 +1413,7 @@ const cbBase=()=>{const b=(cbCfg().base||'').trim();return b?(b.endsWith('/')?b:
 const cbLink=(b,id)=>cbBase()+'#c/'+b.code+(id?'/'+encodeURIComponent(id):'');
 const cbDl=(name,obj)=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([typeof obj=='string'?obj:JSON.stringify(obj,null,1)],{type:typeof obj=='string'?'text/html':'application/json'}));a.href=u;a.download=name.replace(/[\\/:*?"<>|]/g,'-');document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},1500)};
 const cbMail=s=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
-let cbTab='buyers',cbAr='',cbQ='';
+let cbTab='resumen',cbAr='',cbQ='';
 function cbArm(k){if(cbAr==k)return true;cbAr=k;draw();setTimeout(()=>{if(cbAr==k){cbAr='';draw()}},4000);return false}
 /* ---------- compradores ---------- */
 function cbAdd(){const a=cbList();a.push({id:'b'+Date.now().toString(36),code:cbCode(),name:'Nuevo comprador',email:'',depts:[],assistants:[],active:true});cbSave(a);draw()}
@@ -1505,7 +1505,7 @@ function cbExportData(){const bs=cbList().filter(b=>b.active!==false);bs.forEach
 function cbExportPortal(){const c=document.documentElement.cloneNode(true),p0={...S.pos[0]};Object.assign(p0,{id:'DEMO-0001',prov:'—',docNum:'',ocErp:'',bl:'',equipos:[],value:0,vh:0,landed:0,freight:0,dep:'—',hist:[]});c.querySelector('#xdata').textContent=JSON.stringify([p0]);['#v','#nav'].forEach(s=>{const e=c.querySelector(s);if(e)e.innerHTML=''});['#modal .f','#fm','#m2b'].forEach(s=>{const e=c.querySelector(s);if(e)e.innerHTML=''});['#mdash','#tccfg','#ctoast','#ctcloud','#ctcloud-css','#ctcl','#ctlogin','#cl-login','#cl-login-css','#cl-login-js','#cl-pre'].forEach(s=>{const e=c.querySelector(s);if(e)e.remove()});c.querySelector('head').insertAdjacentHTML('beforeend','<meta name="ct-portal" content="1">');c.querySelector('body').className='portal';cbDl('portal.html','<!doctype html>\n'+c.outerHTML)}
 /* ---------- vista Compras (configuración) ---------- */
 V.cmp=()=>{cbMotSync();const bs=cbList(),deps=cbDeps(),owner={};bs.forEach(b=>b.depts.forEach(d=>owner[d]=b.name));const sin=deps.filter(d=>!owner[d]),Q=cmQueue(),cf=cbCfg(),lg=cmLog()||{},IB=cbInbox(),pi=IB.filter(x=>x.estado=='Pendiente').length;
- const tabs=`<div class="cbt">${[['buyers','Compradores'],['avisos','Avisos'+(Q.length?`<u>${Q.length}</u>`:'')],['sol','Solicitudes'+(pi?`<u>${pi}</u>`:'')],['exp','Expediente y etiquetas'],['ajustes','Ajustes y publicación']].map(([k,l])=>`<a class="${cbTab==k?'on':''}" onclick="cbTab='${k}';draw()">${l}</a>`).join('')}</div>`;let body='';
+ const tabs=`<nav class="cfn">${[['resumen','📧','Resumen semanal',''],['buyers','👥','Compradores',''],['avisos','🔔','Avisos',Q.length?`<u>${Q.length}</u>`:''],['sol','📥','Solicitudes',pi?`<u>${pi}</u>`:''],['exp','📁','Expediente y etiquetas',''],['ajustes','⚙','Ajustes y publicación','']].map(([k,ic,l,bd])=>`<button class="${cbTab==k?'on':''}" onclick="cbTab='${k}';draw()"><i>${ic}</i>${l}${bd}</button>`).join('')}</nav>`;let body='';
  if(cbTab=='buyers')body=`<div class="row"><b>Compradores y asistentes</b><span style="flex:1"></span><button class="btn" onclick="cbAdd()">+ Agregar comprador</button><button class="btn g" onclick="cbExportDir()">⬇ Directorio para el flujo</button></div>
   <p style="color:var(--mut);margin:6px 0 14px">Marca los departamentos de cada comprador. Cada departamento tiene un solo comprador: si lo marcas en otro, se mueve. Puedes agregar o quitar asistentes cuando cambie el equipo.</p>
   ${sin.length?`<div class="al w">Departamentos sin comprador: <b>${sin.map(esc).join(', ')}</b></div>`:''}
@@ -1525,7 +1525,7 @@ V.cmp=()=>{cbMotSync();const bs=cbList(),deps=cbDeps(),owner={};bs.forEach(b=>b.
   body=`<div class="row"><b>Expediente y etiquetas</b><span style="flex:1"></span><input id="cbq" placeholder="Buscar factura, proveedor, OC…" value="${esc(cbQ)}" oninput="cbQ=this.value" onkeydown="if(event.key=='Enter')draw()"><button class="btn g" onclick="draw()">Buscar</button></div>
   <p style="color:var(--mut);margin:6px 0 12px"><b>Carga</b>: marca si es consolidada o directa (la consolidada genera el aviso de «recibida en consolidador»). <b>Campaña</b>: opcional (verano, Día de la Madre…). Pega los enlaces de SharePoint de cada documento. Se muestran las primeras 40 coincidencias.</p>
   <div class="tw"><table class="vt cbx"><tr><th>ID</th><th>Documento</th><th>Proveedor</th><th>Carga</th><th>Campaña</th><th>Orden de compra</th><th>Factura</th><th>Lista de empaque</th><th>Otros</th></tr>${L.map(p=>{const d=dk[p.id]||{},c=esCons(p),cs=[...new Set([...cf.campanas,...(p.campana?[p.campana]:[])])];return`<tr><td><b>${esc(p.id)}</b></td><td>${esc(p.docNum||'—')}</td><td>${esc(p.prov||'—')}</td><td><select onchange="cbCarga('${p.id}',this.value)"><option value="">Sin definir</option><option value="1" ${c===true?'selected':''}>Consolidada</option><option value="0" ${c===false?'selected':''}>Directo</option></select></td><td><select onchange="cbCamp('${p.id}',this.value)"><option value="">—</option>${cs.map(x=>`<option ${p.campana==x?'selected':''}>${esc(x)}</option>`).join('')}</select></td>${['oc','fac','pl','otros'].map(k=>`<td><input placeholder="https://…" value="${esc(d[k]||'')}" onchange="cbDoc('${p.id}','${k}',this.value)"></td>`).join('')}</tr>`}).join('')}</table></div>`}
- else body=`<div class="card"><h3>Publicación y enlaces</h3><div class="cbl">URL pública de la consulta</div><input class="cbi" placeholder="https://consulta.tuempresa.com/" value="${esc(cf.base)}" onchange="cbCfSet('base',this.value)"><small style="color:var(--mut)">Los enlaces quedan como <b>URL#c/código</b>. Si lo dejas vacío usa este mismo archivo (solo sirve en esta computadora).</small>
+ else if(cbTab=='resumen')body='<!--RS-->';else body=`<div class="card"><h3>Publicación y enlaces</h3><div class="cbl">URL pública de la consulta</div><input class="cbi" placeholder="https://consulta.tuempresa.com/" value="${esc(cf.base)}" onchange="cbCfSet('base',this.value)"><small style="color:var(--mut)">Los enlaces quedan como <b>URL#c/código</b>. Si lo dejas vacío usa este mismo archivo (solo sirve en esta computadora).</small>
   <div class="cbl" style="margin-top:12px">Carpeta de SharePoint por defecto para el expediente (opcional)</div><input class="cbi" placeholder="https://…/Compras/{ID}" value="${esc(cf.folder)}" onchange="cbCfSet('folder',this.value)"><small style="color:var(--mut)">Puedes usar {ID}, {DOC}, {OC} y {PROV}.</small>
   <label style="display:flex;gap:8px;align-items:center;margin:12px 0 0"><input type="checkbox" ${cf.autoGen?'checked':''} onchange="cbCfgSet('autoGen',this.checked?1:0)"> Generar automáticamente los avisos pendientes mientras la app está abierta (se descargan los archivos)</label><small style="color:var(--mut)">Revisa cada 5 minutos. El envío sin intervención, con la app cerrada, requiere el servidor (Firebase).</small>
   <div class="cbl" style="margin-top:12px">Avisos activos</div><div class="cbc">${HM.map(h=>`<label style="margin-right:12px"><input type="checkbox" ${cf.hitos[h[0]]?'checked':''} onchange="cbHito('${h[0]}',this.checked)"> ${h[2]} ${h[1]}</label>`).join('')}</div>
@@ -1542,7 +1542,7 @@ V.cmp=()=>{cbMotSync();const bs=cbList(),deps=cbDeps(),owner={};bs.forEach(b=>b.
   <div class="cbl" style="margin-top:12px">URL del flujo de Power Automate («Cuando se recibe una solicitud HTTP»)</div><input class="cbi" placeholder="https://prod-…logic.azure.com/…" value="${esc(cf.submit)}" onchange="cbCfSet('submit',this.value)">
   <div class="cbl" style="margin-top:12px">Carpeta de SharePoint donde se guarda el expediente</div><input class="cbi" value="${esc(cf.carpetaNuevas)}" onchange="cbCfSet('carpetaNuevas',this.value)"><small style="color:var(--mut)">Usa {COMPRADOR}, {FECHA}, {TIPO} y {NUMERO}. Cada compra queda en su carpeta con los adjuntos y quién la agregó.</small></div>
   <div class="card" style="margin-top:14px"><h3>Publicar la consulta para los compradores</h3><ol style="line-height:1.8;margin:6px 0 10px"><li><b>⬇ Portal</b>: archivo <code>portal.html</code> sin tus datos. Súbelo como <code>index.html</code> a tu hosting.</li><li><b>⬇ Datos por comprador</b>: un archivo <code>código.json</code> por comprador, solo con sus facturas. Van en la carpeta <code>data/</code> junto al portal.</li><li>Repite el paso 2 para refrescar los datos (más adelante lo hará Firebase solo).</li></ol><div class="row"><button class="btn" onclick="cbExportPortal()">⬇ Portal</button><button class="btn" onclick="cbExportData()">⬇ Datos por comprador</button></div></div>`;
- return`<div class="vh"><h2>Compras</h2><span>Sistema / Compras</span></div>${tabs}${body}`};
+ return`<div class="vh"><h2>Compras</h2><span>Sistema / Compras</span></div><div class="cfx">${tabs}<div>${body}</div></div>`};
 function cbCfSet(k,v){cbCfgSet(k,v.trim());draw()}
 /* ---------- portal del comprador ---------- */
 const isPortal=()=>/^#[cr]\//.test(location.hash)||!!document.querySelector('meta[name="ct-portal"]');
@@ -3938,11 +3938,11 @@ window.rsPick=function(id){const p=S.pos.find(x=>x.id==id);if(!p)return;const f=
 window.rsOpen=()=>window.open(cfg().url,'_blank','noopener');
 function panel(){const c=cfg(),w=win(),bs=cbList().filter(x=>x.active!==false&&x.email),ds=dk(),
   act=[];const seen=new Set();bs.forEach(b=>conts(b,w.d,w.h).forEach(x=>x.L.forEach(p=>{if(!seen.has(p.id)){seen.add(p.id);act.push(p)}})));
-  const SEC='margin:18px 0 0;padding:14px 0 0;border-top:1px solid var(--line)',H='font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:700;margin:0 0 8px';
+  const SEC='border:1px solid var(--line);border-radius:14px;background:var(--card);margin:0 0 14px;padding:14px 18px',H='font-size:15px;font-weight:700;margin:0 0 10px';
   const inp=(l,k,v,t)=>`<label style="display:block;margin:0;font-size:12px;color:var(--mut)">${l}<input style="width:100%;margin-top:3px" ${t?'type="'+t+'" ':''}value="${esc(v)}" onchange="rsSet('${k}',this.value)"></label>`;
   const chk=(k,on,t)=>`<label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-size:13px;cursor:pointer"><input type="checkbox" style="width:18px;height:18px;margin:1px 0 0;flex:none;cursor:pointer" ${on?'checked':''} onchange="rsSet('${k}',this.checked)"><span>${t}</span></label>`;
   const modo=c.todosDeps?'<div style="margin:8px 0 0;padding:8px 12px;border:1px solid #f59e0b;border-radius:8px;font-size:12.5px;background:rgba(245,158,11,.12)"><b>Modo PRUEBA</b>: el correo se envía solo a '+TESTMAIL+((c.pruebaDeps||[]).length?' · solo departamentos: '+c.pruebaDeps.join(', '):'')+'.</div>':'<div style="margin:8px 0 0;padding:8px 12px;border:1px solid #10b981;border-radius:8px;font-size:12.5px;background:rgba(16,185,129,.12)"><b>Modo PRODUCCIÓN</b>: cada comprador recibe su resumen (con copia a sus asistentes).</div>';
-  return `<div class="card" id="rs-panel" style="margin-top:16px"><h3>Resumen semanal de embarques</h3>
+  return `<div id="rs-panel"><div class="cfh"><h2>Resumen semanal de embarques</h2></div>
   <p style="margin:0;color:var(--mut);font-size:13px">Genera un correo por comprador con sus contenedores, mapa de ruta, enlace "Ver ruta" sin login y enlaces a los documentos. El envío semanal es automático (robot de GitHub → Dropbox → SharePoint → correo). Los botones «Generar» son solo para envíos manuales.</p>
 
   ${dbxSec(SEC,H)}
@@ -3967,7 +3967,7 @@ function panel(){const c=cfg(),w=win(),bs=cbList().filter(x=>x.active!==false&&x
 
   <div style="${SEC}"><div style="${H}">5 · Documentos de las facturas en curso</div><p style="margin:0 0 8px;color:var(--mut);font-size:12px">“Subir PDF” renombra el archivo con el nombre estándar y lo descarga; luego lo arrastras a la carpeta de documentos. El flujo lo encuentra por ese nombre al enviar el resumen.</p>
   <div style="max-height:360px;overflow:auto"><table style="width:100%;font-size:12.5px"><tr><th align="left">Dep.</th><th align="left">Factura</th><th align="left">Proveedor</th><th align="left">Archivo estándar</th><th></th></tr>${act.map(p=>`<tr><td>${esc(p.dep||'')}</td><td>${esc(p.docNum||p.id)}</td><td>${esc(p.prov||'')}</td><td style="font-size:11px;color:var(--mut)">${esc(rsDocName(p))}</td><td style="white-space:nowrap">${ds[p.id]?'✔ ':''}<button class="btn g" onclick="rsPick('${esc(p.id)}')">Subir PDF</button></td></tr>`).join('')||'<tr><td colspan="5" style="color:var(--mut)">Sin facturas en curso.</td></tr>'}</table></div></div></div>`}
-const o=V.cmp;V.cmp=function(){return o.apply(this,arguments)+panel()};
+const o=V.cmp;V.cmp=function(){return o.apply(this,arguments).replace('<!--RS-->',panel())};
 window.rsBuild=build;dbxRegreso();
 /* ================= Visor seguro de ruta (#r/…) =================
    Solo lectura: muestra únicamente el contenedor del enlace (mapa, fechas, documentos) y permite registrar una OC pendiente.
@@ -4619,7 +4619,7 @@ window.zlMail=()=>{const m=window.ZLMAIL;if(m)location.href='mailto:'+encodeURIC
 </script>
 
 <style id="cfg-css">
-.cfx{display:grid;grid-template-columns:230px 1fr;gap:18px;align-items:start}
+.cfx{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:start}.cfx>div{min-width:0}#rs-panel table{display:block;max-width:100%;overflow-x:auto}.cfx .tw{overflow-x:auto}.cfx .card,.cfk{max-width:100%;box-sizing:border-box}
 .cfn{position:sticky;top:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:8px}
 .cfn button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:none;color:inherit;padding:10px 12px;border-radius:10px;cursor:pointer;font-size:13.5px}
 .cfn button:hover{background:rgba(148,163,184,.14)}.cfn button.on{background:color-mix(in srgb,var(--acc) 16%,transparent);font-weight:700}
@@ -4628,17 +4628,17 @@ window.zlMail=()=>{const m=window.ZLMAIL;if(m)location.href='mailto:'+encodeURIC
 .cfk>header{padding:14px 18px;border-bottom:1px solid var(--line)}.cfk>header h4{margin:0;font-size:15px}.cfk>header small{display:block;color:var(--mut);margin-top:3px;font-size:12.5px}
 .cfr{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:13px 18px;border-bottom:1px solid var(--line)}.cfr:last-child{border-bottom:0}
 .cfr>div:first-child{flex:1;min-width:0}.cfr b{font-size:13.5px;font-weight:600}.cfr small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
-.cfc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.cfc input[type=number]{width:84px}.cfc input[type=time]{width:110px}.cfc input[type=text],.cfc input[type=email]{width:220px}
+.cfr.col{flex-direction:column;align-items:stretch;gap:10px}.cfr.col .cfc{justify-content:flex-start}.cfc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.cfc input[type=number]{width:84px}.cfc input[type=time]{width:110px}.cfc input[type=text],.cfc input[type=email]{width:220px}
 .cft{width:100%;border-collapse:collapse;font-size:13px}.cft th{text-align:left;color:var(--mut);font-weight:600;padding:8px 18px;font-size:12px}.cft td{padding:6px 18px;border-top:1px solid var(--line)}
-.cfh{margin:0 0 14px}.cfh h2{margin:0;font-size:20px}.cfh small{color:var(--mut)}
-@media(max-width:760px){.cfx{grid-template-columns:1fr}.cfn{position:static;display:flex;overflow-x:auto;gap:4px}.cfn button{width:auto;white-space:nowrap}.cfr{flex-direction:column;align-items:stretch;gap:8px}.cfc{justify-content:flex-start}.cfc input[type=text],.cfc input[type=email]{width:100%}}
+.cfn u{margin-left:auto;text-decoration:none;background:#ef4444;color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;font-weight:700}.cfh{margin:0 0 14px}.cfh h2{margin:0;font-size:20px}.cfh small{color:var(--mut)}
+@media(max-width:760px){.cfx{grid-template-columns:minmax(0,1fr)}.cfn{max-width:100%}.cfn{position:static;display:flex;overflow-x:auto;gap:4px}.cfn button{width:auto;white-space:nowrap}.cfr{flex-direction:column;align-items:stretch;gap:8px}.cfc{justify-content:flex-start}.cfc input[type=text],.cfc input[type=email]{width:100%}}
 </style>
 <script id="cfg-js">
 /* ===== Configuración: una página con secciones por sector ===== */
 var CFS='cmp';
 const CFSEC=[['cmp','🛒','Compras · Resumen semanal'],['plan','🗓','Planificación de retiros'],['zl','🏬','Zona Libre'],['trm','🚚','Tramitadores'],['resp','💾','Respaldo'],['dbx','🤖','Dropbox y robot'],['gen','🗄','Datos y sistema']];
 window.cfgGo=k=>{CFS=k;draw()};
-const cfRow=(t,sub,ctl)=>`<div class="cfr"><div><b>${t}</b>${sub?`<small>${sub}</small>`:''}</div><div class="cfc">${ctl}</div></div>`;
+const cfRow=(t,sub,ctl,col)=>`<div class="cfr${col?' col':''}"><div><b>${t}</b>${sub?`<small>${sub}</small>`:''}</div><div class="cfc">${ctl}</div></div>`;
 const cfCard=(t,sub,body)=>`<section class="cfk"><header><h4>${t}</h4>${sub?`<small>${sub}</small>`:''}</header>${body}</section>`;
 const cfChk=(on,fn,txt)=>`<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" style="width:18px;height:18px" ${on?'checked':''} onchange="${fn}"> ${txt||''}</label>`;
 const cfBtn=(t,fn,cls)=>`<button class="btn ${cls||'g'}" onclick="${fn}">${t}</button>`;
@@ -4654,7 +4654,7 @@ function cfSec(){
    cfRow('Día y hora (Panamá)','El correo sale ese día a esa hora o en la ronda siguiente del robot.',`<select onchange="rsSet('progDia',this.value)">${dsel}</select><input type="time" value="${esc(c.progHora||'15:00')}" onchange="rsSet('progHora',this.value)">`))+
   cfCard('Modo de envío','En PRUEBA todos los correos van solo a '+esc(typeof rsTestMail=='function'?rsTestMail():'tu correo')+'.',
    cfRow('Modo PRUEBA','Desmárcalo para enviar a cada comprador (con copia a sus asistentes).',cfChk(c.todosDeps,"rsSet('todosDeps',this.checked)",'Activo'))+
-   (c.todosDeps?cfRow('Departamentos de la prueba','Elige hasta 3; si no eliges ninguno van todos. ('+pd.length+'/3)',`<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end">${dep.map((n,i)=>`<button type="button" class="btn ${pd.includes(n)?'':'g'}" style="padding:4px 10px;font-size:12px" onclick="rsDep(${i})">${esc(n)}</button>`).join('')}</div>`):''))+
+   (c.todosDeps?cfRow('Departamentos de la prueba','Elige hasta 3; si no eliges ninguno van todos. ('+pd.length+'/3)',`<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start">${dep.map((n,i)=>`<button type="button" class="btn ${pd.includes(n)?'':'g'}" style="padding:4px 10px;font-size:12px" onclick="rsDep(${i})">${esc(n)}</button>`).join('')}</div>`,true):''))+
   cfCard('Más opciones','Contenido del correo, período, compradores y vista previa.',cfRow('Panel de Compras','Aquí están el período, los compradores y el contenido del correo.',cfBtn('Abrir Compras',"go('cmp')",'ok')))}
  if(CFS=='plan'){const c=planCfg(),dl=['dom','lun','mar','mié','jue','vie','sáb'];
   return cfCard('Capacidad y espera','Cómo se reparten los contenedores y las cargas de Zona Libre en el calendario.',
