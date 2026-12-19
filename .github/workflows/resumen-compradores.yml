@@ -1,8 +1,10 @@
 name: Resumen semanal a compradores
 on:
   schedule:
-    - cron: '7 * * * *'
-  workflow_dispatch:
+    - cron: '7 * * * *'      # cada hora (el robot decide si ya toca enviar)
+  workflow_dispatch:          # botón «Run workflow» para revisar al instante
+permissions:
+  contents: write             # solo para guardar el archivo de estado en la rama robot-state
 concurrency:
   group: resumen
   cancel-in-progress: false
@@ -14,6 +16,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
+      - name: Preparar estado
+        run: |
+          git config --global user.name robot
+          git config --global user.email robot@users.noreply.github.com
+          URL="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          if git ls-remote --exit-code --heads "$URL" robot-state >/dev/null 2>&1; then
+            git clone --depth 1 --branch robot-state "$URL" estado
+          else
+            git init -q -b robot-state estado
+            git -C estado remote add origin "$URL"
+            echo '{}' > estado/estado.json
+          fi
       - run: npm install --prefix robot --no-audit --no-fund
       - run: node robot/run.js
         env:
@@ -21,3 +35,9 @@ jobs:
           ROBOT_EMAIL: ${{ secrets.ROBOT_EMAIL }}
           ROBOT_PASS: ${{ secrets.ROBOT_PASS }}
           DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+      - name: Guardar estado
+        if: always()
+        run: |
+          cd estado
+          git add estado.json
+          git diff --cached --quiet || { git commit -q -m "estado $(date -u +%FT%TZ)"; git push -q origin HEAD:robot-state; }
