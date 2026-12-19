@@ -1,4 +1,12 @@
 {
  "forzarVisto": 1797682880544,
- "respaldo": "2026-12-19"
+ "respaldo": "2026-12-19",
+ "ultimo": {
+  "k": "2026-12-19 10:40",
+  "ok": true,
+  "n": 1,
+  "fecha": "2026-12-19 14:44",
+  "motivo": "programado",
+  "prueba": true
+ }
 }
