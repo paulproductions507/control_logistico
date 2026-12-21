@@ -3782,7 +3782,11 @@ window.rsCfgGet=()=>cfg();window.rsTestMail=()=>TESTMAIL;
    En producción las facturas de departamentos «PRUEBA…» nunca se incluyen. */
 const RS_TB0=[{id:'PRUEBA-1',name:'PRUEBA 1',email:'provira@saks.com.pa',depts:['PRUEBA 1','PRUEBA'],assistants:[],active:true},{id:'PRUEBA-2',name:'PRUEBA 2',email:'michel.echeverria@saks.com.pa',depts:['PRUEBA 2'],assistants:[],active:true}];
 const rsEsPrueba=d=>/^\s*PRUEBA\b/i.test(String(d||''));
-window.rsBuyers=()=>cfg().todosDeps?RS_TB0.map(b=>Object.assign({},b)):cbList().filter(x=>x.active!==false&&x.email);
+const rsN=x=>String(x||'').trim().toUpperCase();
+/* departamentos de cada comprador de prueba: los que elijas en el panel (si no has elegido, PRUEBA 1 y PRUEBA 2) */
+const rsTB=()=>{const A=cfg().pruebaAsig||{};return RS_TB0.map(b=>{const a=A[b.id];return Object.assign({},b,{depts:Array.isArray(a)?a.slice():b.depts.slice()})})};
+const rsDeDep=(b,p)=>(b.depts||[]).some(d=>rsN(d)===rsN(p.dep));
+window.rsBuyers=()=>cfg().todosDeps?rsTB():cbList().filter(x=>x.active!==false&&x.email);
 window.rsVig=()=>Math.max(0,parseInt(cfg().vig,10)||7);
 const MS=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],ML=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const pd=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?{y:+m[1],m:+m[2]-1,d:+m[3]}:null};
@@ -3801,7 +3805,7 @@ const contNorm=k=>String(k||'').toUpperCase().replace(/[\s\-_.]/g,'');
 const isCont=k=>/^[A-Z]{4}\d{7}$/.test(contNorm(k));
 function conts(b,d,h){
   const g=new Map();
-  S.pos.filter(p=>esDe(b,p)&&(cfg().todosDeps||!rsEsPrueba(p.dep))&&p.st!='Entregada'&&p.st!='Planeada'&&p.etd).forEach(p=>{const raw=String((contNums(p)||[])[0]||'').trim(),ok=isCont(raw),k=ok?contNorm(raw):'~'+(contNorm(raw)||('BL'+(p.bl||p.id)));if(!g.has(k))g.set(k,{ok,raw,L:[]});g.get(k).L.push(p)});
+  S.pos.filter(p=>(cfg().todosDeps?rsDeDep(b,p):(esDe(b,p)&&!rsEsPrueba(p.dep)))&&p.st!='Entregada'&&p.st!='Planeada'&&p.etd).forEach(p=>{const raw=String((contNums(p)||[])[0]||'').trim(),ok=isCont(raw),k=ok?contNorm(raw):'~'+(contNorm(raw)||('BL'+(p.bl||p.id)));if(!g.has(k))g.set(k,{ok,raw,L:[]});g.get(k).L.push(p)});
   const out=[];g.forEach((G,key)=>{const L=G.L,k=G.ok?key:G.raw,p=L[0],z=p.etd>=d&&p.etd<=h,pu=p.st=='En puerto',ll=p.eta&&p.eta>=T&&p.eta<=add(T,7);
     const badge=z?'Zarpó esta semana':pu?'En puerto':ll?'Llega esta semana':'En tránsito',nov=z||(pu&&p.eta>=d)||ll;
     if(cfg().todos||nov||!G.ok)out.push({k,ok:G.ok,L,p,badge,nov,z,pu})});
@@ -3927,7 +3931,7 @@ function dbxSec(SEC,H){const c=cfg(),on=dbxOn(),A=S.rsAuto,u=A&&A.ultimo,vis=A&&
    <div class="pf"><label style="display:block;margin:0;font-size:12px;color:var(--mut)">Día<select style="width:100%;margin-top:3px" onchange="rsSet('progDia',this.value)">${dsel}</select></label><label style="display:block;margin:0;font-size:12px;color:var(--mut)">Hora (Panamá)<input type="time" style="width:100%;margin-top:3px" value="${esc(c.progHora||'15:00')}" onchange="rsSet('progHora',this.value)"></label></div>
    <label style="display:block;margin:10px 0 0;font-size:12px;color:var(--mut)">Adelanto del robot (minutos antes)<input type="number" min="0" max="60" style="width:100%;margin-top:3px" value="${rsAdel(c)}" onchange="rsSet('adel',this.value)"></label>
    <small style="display:block;margin-top:4px;color:var(--mut)">El robot revisa cada ~10 min y tarda ~3 min en enviar. Con ${rsAdel(c)} min de adelanto, el correo llega cerca de la hora programada.</small>
-   <small style="display:block;margin-top:8px;color:var(--mut)">${c.todosDeps?'Modo PRUEBA activo: solo reciben correo PRUEBA 1 ('+RS_TB0[0].email+') y PRUEBA 2 ('+RS_TB0[1].email+'), cada uno con las facturas de su departamento de prueba. Nadie más recibe nada.':'Modo PRODUCCIÓN: cada correo va a su comprador (con copia a sus asistentes).'} El cambio de modo aplica desde el siguiente envío.</small>
+   <small style="display:block;margin-top:8px;color:var(--mut)">${c.todosDeps?'Modo PRUEBA activo: solo reciben correo PRUEBA 1 ('+RS_TB0[0].email+') y PRUEBA 2 ('+RS_TB0[1].email+'), cada uno con los departamentos que elijas abajo. Nadie más recibe nada.':'Modo PRODUCCIÓN: cada correo va a su comprador (con copia a sus asistentes).'} El cambio de modo aplica desde el siguiente envío.</small>
    <div class="row" style="margin:10px 0 0;gap:8px;flex-wrap:wrap"><button class="btn g" onclick="rsAhora()">Probar ahora (el robot lo hace en la próxima ronda, máx. 10 min)</button></div>
    ${hist?'<div style="margin-top:10px">'+hist+'</div>':''}
    <details style="margin-top:12px"><summary style="cursor:pointer;font-size:12.5px;color:var(--mut)">Dropbox, respaldo y clave para el robot</summary><div class="row" style="margin:8px 0 0"><button class="btn g" onclick="rsRespaldoManual()">Descargar respaldo ahora</button></div>
@@ -3946,8 +3950,11 @@ function toastRS(t){let e=document.getElementById('rs-t');if(!e){e=document.crea
 function rsRepaint(){const e=document.getElementById('rs-panel');if(e){const y=window.scrollY,sc=[];let a=e.parentElement;while(a){if(a.scrollTop)sc.push([a,a.scrollTop]);a=a.parentElement}e.outerHTML=panel();window.scrollTo(0,y);sc.forEach(x=>x[0].scrollTop=x[1])}else draw()}
 const depList=()=>[...new Set(S.pos.map(p=>p.dep).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b)));
 window.rsDep=i=>{const n=depList()[i],c=cfg(),a=(c.pruebaDeps||[]).slice(),j=a.indexOf(n);if(j>=0)a.splice(j,1);else{if(a.length>=3){toastRS('Máximo 3 departamentos en la prueba.');return}a.push(n)}set('pruebaDeps',a.length?a:'');rsRepaint()};
-function depSel(c){if(!c.todosDeps)return'';
-  return `<div style="margin:6px 0 10px 28px;font-size:12px;color:var(--mut)">Para probar, registra facturas con el departamento <b>PRUEBA 1</b> (llega a ${esc(RS_TB0[0].email)}) o <b>PRUEBA 2</b> (llega a ${esc(RS_TB0[1].email)}). En producción esos departamentos nunca se envían.</div>`}
+function depSel(c){if(!c.todosDeps)return'';const T=rsTB(),dl=depList(),col=['#f59e0b','#3b82f6'];
+  return T.map((b,k)=>`<div style="margin:8px 0 10px 28px"><div style="font-size:12px;color:var(--mut);margin-bottom:6px"><b>${esc(b.name)}</b> → ${esc(b.email)} · departamentos elegidos: <b>${b.depts.length}</b></div><div style="display:flex;flex-wrap:wrap;gap:6px">${dl.map((n,q)=>{const on=b.depts.some(d=>rsN(d)==rsN(n));return`<button type="button" onclick="rsAsig('${b.id}',${q})" style="padding:5px 11px;border-radius:14px;border:1px solid ${on?col[k]:'rgba(148,163,184,.5)'};background:${on?col[k]+'47':'transparent'};color:inherit;font-size:12px;cursor:pointer">${esc(n)}</button>`}).join('')}</div></div>`).join('')+`<div style="margin:0 0 6px 28px;font-size:12px;color:var(--mut)">Un departamento solo puede estar en un comprador. En producción los departamentos «PRUEBA…» nunca se envían.</div>`}
+window.rsAsig=(id,q)=>{const n=depList()[q];if(n==null)return;const T=rsTB(),A={};T.forEach(b=>A[b.id]=b.depts.slice());const o=T.find(b=>b.id==id).id,x=T.find(b=>b.id!=id).id;
+  if(A[o].some(d=>rsN(d)==rsN(n)))A[o]=A[o].filter(d=>rsN(d)!=rsN(n));else{A[o].push(n);A[x]=A[x].filter(d=>rsN(d)!=rsN(n))}
+  set('pruebaAsig',A);rsRepaint()}
 window.rsSet=(k,v)=>{if(k=='desde'||k=='hasta'){const w=win(),o=k=='desde'?'hasta':'desde',a=k=='desde'?v:w.d,b=k=='hasta'?v:w.h;if(v&&a&&b&&a>b)set(o,v)}set(k,(k=='todos'||k=='todosDeps'||k=='progOn')?!!v:v);rsRepaint()};
 window.rsReset=()=>{set('desde','');set('hasta','');rsRepaint()};
 window.rsPick=function(id){const p=S.pos.find(x=>x.id==id);if(!p)return;const f=document.createElement('input');f.type='file';f.accept='application/pdf,.pdf,.xls,.xlsx,.xlsm,.csv,.doc,.docx,image/*,.jpg,.jpeg,.png,.webp,.heic';f.onchange=()=>{const fl=f.files[0];if(!fl)return;const ex=((/\.([A-Za-z0-9]{2,5})$/.exec(fl.name)||[])[1]||'pdf').toLowerCase();if(!['pdf','xls','xlsx','xlsm','csv','doc','docx','jpg','jpeg','png','webp','heic'].includes(ex)){toastRS('Formato no permitido: .'+ex+'. Usa PDF, Excel, Word o imagen.');return}const nm=rsDocName(p,ex),u=URL.createObjectURL(new File([fl],nm,{type:fl.type||'application/octet-stream'})),a=document.createElement('a');a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);const m=LSg('ct_docsub',{});m[id]={n:nm,f:ntNow()};LSs('ct_docsub',m);toastRS('Descargado como: '+nm+' — súbelo a la carpeta FACTURAS.');draw()};f.click()};
@@ -3957,7 +3964,7 @@ function panel(){const c=cfg(),w=win(),bs=rsBuyers(),ds=dk(),
   const SEC='border:1px solid var(--line);border-radius:14px;background:var(--card);margin:0 0 14px;padding:14px 18px',H='font-size:15px;font-weight:700;margin:0 0 10px';
   const inp=(l,k,v,t)=>`<label style="display:block;margin:0;font-size:12px;color:var(--mut)">${l}<input style="width:100%;margin-top:3px" ${t?'type="'+t+'" ':''}value="${esc(v)}" onchange="rsSet('${k}',this.value)"></label>`;
   const chk=(k,on,t)=>`<label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-size:13px;cursor:pointer"><input type="checkbox" style="width:18px;height:18px;margin:1px 0 0;flex:none;cursor:pointer" ${on?'checked':''} onchange="rsSet('${k}',this.checked)"><span>${t}</span></label>`;
-  const modo=c.todosDeps?'<div style="margin:8px 0 0;padding:8px 12px;border:1px solid #f59e0b;border-radius:8px;font-size:12.5px;background:rgba(245,158,11,.12)"><b>Modo PRUEBA</b>: solo reciben correo PRUEBA 1 ('+RS_TB0[0].email+') y PRUEBA 2 ('+RS_TB0[1].email+'), con las facturas de sus departamentos de prueba. Nadie más.</div>':'<div style="margin:8px 0 0;padding:8px 12px;border:1px solid #10b981;border-radius:8px;font-size:12.5px;background:rgba(16,185,129,.12)"><b>Modo PRODUCCIÓN</b>: cada comprador recibe su resumen (con copia a sus asistentes).</div>';
+  const modo=c.todosDeps?'<div style="margin:8px 0 0;padding:8px 12px;border:1px solid #f59e0b;border-radius:8px;font-size:12.5px;background:rgba(245,158,11,.12)"><b>Modo PRUEBA</b>: solo reciben correo PRUEBA 1 ('+RS_TB0[0].email+') y PRUEBA 2 ('+RS_TB0[1].email+'), con los departamentos que elijas abajo. Nadie más.</div>':'<div style="margin:8px 0 0;padding:8px 12px;border:1px solid #10b981;border-radius:8px;font-size:12.5px;background:rgba(16,185,129,.12)"><b>Modo PRODUCCIÓN</b>: cada comprador recibe su resumen (con copia a sus asistentes).</div>';
   return `<div id="rs-panel"><div class="cfh"><h2>Resumen semanal de embarques</h2></div>
   <p style="margin:0;color:var(--mut);font-size:13px">Genera un correo por comprador con sus contenedores, mapa de ruta, enlace "Ver ruta" sin login y enlaces a los documentos. El envío semanal es automático (robot de GitHub → Dropbox → SharePoint → correo). Los botones «Generar» son solo para envíos manuales.</p>
 
@@ -3970,7 +3977,7 @@ function panel(){const c=cfg(),w=win(),bs=rsBuyers(),ds=dk(),
   <div style="${SEC}"><div style="${H}">2 · Contenido del correo</div>
    <label style="display:block;margin:0 0 4px;font-size:12px;color:var(--mut)">Mapa en el correo<select style="width:100%;margin-top:3px" onchange="rsSet('mapaModo',this.value)"><option value="ruta" ${c.mapaModo!='sat'?'selected':''}>Mapa de la ruta (igual al de las notificaciones)</option><option value="sat" ${c.mapaModo=='sat'?'selected':''}>Satélite genérico por enlace (respaldo)</option></select></label>
    ${chk('todos',c.todos,'Incluir también los contenedores que siguen en tránsito sin novedad')}
-   ${chk('todosDeps',c.todosDeps,'<b>PRUEBA</b>: enviar solo a los compradores de prueba (PRUEBA 1 y PRUEBA 2)'+' <small style="color:var(--mut)">(desmarcar para producción)</small>')}
+   ${chk('todosDeps',c.todosDeps,'<b>PRUEBA</b>: enviar solo a PRUEBA 1 y PRUEBA 2 (tú eliges los departamentos de cada uno abajo)'+' <small style="color:var(--mut)">(desmarcar para producción)</small>')}
    ${depSel(c)}
    ${modo}</div>
 
@@ -4683,7 +4690,7 @@ function cfSec(){
    cfRow('Adelanto del robot (min)','Minutos antes de la hora programada en que el robot arranca, para que el correo llegue a tiempo.',`<input type="number" min="0" max="60" value="${rsAdel(c)}" onchange="rsSet('adel',this.value)">`))+
   cfCard('Modo de envío','En PRUEBA solo reciben correo los compradores de prueba (PRUEBA 1 y PRUEBA 2).',
    cfRow('Modo PRUEBA','Desmárcalo para enviar a cada comprador (con copia a sus asistentes).',cfChk(c.todosDeps,"rsSet('todosDeps',this.checked)",'Activo'))+
-   (c.todosDeps?cfRow('Compradores de prueba','PRUEBA 1 → '+RS_TB0[0].email+' · PRUEBA 2 → '+RS_TB0[1].email+'. Registra facturas con el departamento PRUEBA 1 o PRUEBA 2.','',true):''))+
+   (c.todosDeps?cfRow('Departamentos de los compradores de prueba','Elige qué departamentos recibe cada uno. Solo ellos reciben correo.',depSel(c),true):''))+
   cfCard('Más opciones','Contenido del correo, período, compradores y vista previa.',cfRow('Panel de Compras','Aquí están el período, los compradores y el contenido del correo.',cfBtn('Abrir Compras',"go('cmp')",'ok')))}
  if(CFS=='plan'){const c=planCfg(),dl=['dom','lun','mar','mié','jue','vie','sáb'];
   return cfCard('Capacidad y espera','Cómo se reparten los contenedores y las cargas de Zona Libre en el calendario.',
