@@ -3774,7 +3774,7 @@ var _segof=openForm;openForm=function(){_segof.apply(this,arguments);try{const f
 </script>
 <script id="rs-js">/* ===== Resumen semanal de compradores (RS) ===== */
 (function(){
-const K='ct_rs',DF={base:'https://paulproductions507.github.io/control_logistico/',vig:7,docs:'/Documentos compartidos/General/FACTURAS',url:'https://gphdomain.sharepoint.com/:f:/s/MERCANCIAENTRANSITO/IgACkd0gj2tiQpPQqmBptglfAeGcbpyqTpARJYTUS4N5BQc?e=6Gbe00',todos:true,todosDeps:true,mapaModo:'ruta'};
+const K='ct_rs',DF={base:'https://paulproductions507.github.io/control_logistico/',vig:7,docs:'/Documentos compartidos/General/FACTURAS',url:'https://gphdomain.sharepoint.com/:f:/s/MERCANCIAENTRANSITO/IgACkd0gj2tiQpPQqmBptglfAeGcbpyqTpARJYTUS4N5BQc?e=6Gbe00',todos:true,todosDeps:true,mapaModo:'ruta',adel:8};
 const cfg=()=>Object.assign({},DF,LSg(K,{}),(typeof S!=='undefined'&&S&&S.rs)||{});
 const set=(k,v)=>{const c=Object.assign({},LSg(K,{}),(typeof S!=='undefined'&&S&&S.rs)||{});if(v===''||v==null)delete c[k];else c[k]=v;try{localStorage.setItem(K,JSON.stringify(c))}catch(e){}try{S.rs=c;save()}catch(e){}};
 window.rsCfgGet=()=>cfg();window.rsTestMail=()=>TESTMAIL;
@@ -3875,13 +3875,19 @@ window.rsDbxOn=async()=>{const verifier=b64url(crypto.getRandomValues(new Uint8A
   location.href='https://www.dropbox.com/oauth2/authorize?'+q};
 window.rsDbxOff=()=>{try{localStorage.removeItem(DK)}catch(e){}dbxAcceso={token:'',vence:0};rsRepaint()};
 window.rsDbxKey=async()=>{try{await navigator.clipboard.writeText(dbxRT());toastRS('Clave copiada. Pégala en GitHub como secreto DROPBOX_REFRESH_TOKEN (es secreta).')}catch(e){toastRS('No se pudo copiar: '+e.message)}};
-window.rsAhora=()=>{set('forzar',Date.now());toastRS('Solicitado: el robot lo ejecuta en su próxima ronda (máx. 1 hora). Para adelantarlo, en GitHub → Actions → Run workflow.');rsRepaint()};
+window.rsAhora=()=>{set('forzar',Date.now());toastRS('Solicitado: el robot lo ejecuta en su próxima ronda (máx. 10 min).');rsRepaint()};
 
 /* ---- Modo robot: lo usa el robot gratuito de GitHub Actions (navegador sin pantalla). Decide, genera y deja constancia en S.rsAuto ---- */
 window.rsRobotListo=()=>{try{return !!(window.ctFb&&window.ctFb.user()&&window.ctFb.ready()&&S.pos&&S.pos.length>0&&Array.isArray(S.buyers))}catch(e){return false}};
 const paAhora=()=>new Date(Date.now()-5*36e5),paTxt=()=>paAhora().toISOString().slice(0,16).replace('T',' ');
 function paOcc(c){const dia=c.progDia==null?5:+c.progDia,[hh,mm]=String(c.progHora||'15:00').split(':').map(Number),n=paAhora();let o=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate(),hh||0,mm||0);o-=((n.getUTCDay()-dia+7)%7)*864e5;if(o>n.getTime())o-=7*864e5;const d=new Date(o),p=x=>String(x).padStart(2,'0');return{key:d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate())+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes()),pasado:n.getTime()-o}}
-window.rsRobotCfg=async()=>{await new Promise(r=>setTimeout(r,6000));const c=cfg();return{progOn:!!c.progOn,progDia:c.progDia==null?5:+c.progDia,progHora:c.progHora||'15:00',forzar:+c.forzar||0,prueba:!!c.todosDeps}};
+/* Adelanto: el robot recibe la hora programada menos N minutos, para que el correo llegue cerca de la hora elegida (el robot revisa cada ~10 min y tarda ~3 min en enviar). */
+window.rsAdel=c=>{const a=parseInt((c||cfg()).adel);return isNaN(a)?8:Math.max(0,Math.min(60,a))};
+window.rsRobotCfg=async()=>{await new Promise(r=>setTimeout(r,6000));const c=cfg(),d0=c.progDia==null?5:+c.progDia,hm=String(c.progHora||'15:00').split(':').map(Number),t=(((d0*1440+(hm[0]||0)*60+(hm[1]||0)-rsAdel(c))%10080)+10080)%10080,p2=x=>String(x).padStart(2,'0');return{progOn:!!c.progOn,progDia:Math.floor(t/1440),progHora:p2(Math.floor(t%1440/60))+':'+p2(t%60),forzar:+c.forzar||0,prueba:!!c.todosDeps}};
+const rsMin=s=>{const m=/^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/.exec(String(s||''));return m?Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5])/6e4:NaN};
+const rsDur=m=>{m=Math.abs(Math.round(m));return m>=60?Math.floor(m/60)+' h '+(m%60?m%60+' min':''):m+' min'};
+/* texto «programado → retraso» de una línea del historial */
+const rsRetr=h=>{if(!h||!h.motivo)return'';if(h.motivo!='programado')return' · manual';const k=rsMin(h.k),f=rsMin(h.fecha);if(isNaN(k)||isNaN(f))return'';const pr=k+(+h.adel||0),d=f-pr,p2=x=>String(x).padStart(2,'0'),hh=Math.floor(pr%1440/60),mm=pr%60;return' · programado '+p2(hh)+':'+p2(mm)+(Math.abs(d)<=2?' · a la hora':d>0?' · retraso '+rsDur(d):' · '+rsDur(d)+' antes')};
 window.rsRobotBuild=async()=>{const c=cfg(),bs=cbList().filter(x=>x.active!==false&&x.email),lim=c.todosDeps?Math.min(1,bs.length):bs.length,out=[],sin=[];
   for(let i=0;i<lim;i++){const b=bs[i],r=await build(b,true);if(!r){sin.push(b.name);continue}
     out.push({nombre:'COMPRA ~ RESUMEN ~ '+b.name+' ~ '+ntNow().replace(/[: ]/g,'-')+'.json',pay:r.pay,comprador:b.name,n:r.C.length})}
@@ -3889,7 +3895,7 @@ window.rsRobotBuild=async()=>{const c=cfg(),bs=cbList().filter(x=>x.active!==fal
 window.rsRobotBackup=()=>{const o={v:1,app:'control_logistico',fecha:paTxt(),resumen:{ordenes:(S.pos||[]).length,compradores:(S.buyers||[]).length},S:JSON.parse(JSON.stringify(S))};return JSON.stringify(o)};
 window.rsRespaldoManual=()=>{try{cbDl('RESPALDO control_logistico '+paTxt().replace(/[: ]/g,'-')+'.json',JSON.parse(window.rsRobotBackup()));toastRS('Respaldo descargado.')}catch(e){toastRS('No se pudo generar el respaldo: '+e.message)}};
 window.rsRobotMarca=async r=>{const A=Object.assign({},S.rsAuto||{});let cambio=false;
-  if(r.estado==='listo'){const u={k:r.key,ok:!!r.ok,n:r.n||0,prueba:!!r.prueba,fecha:paTxt(),motivo:r.motivo};if(!r.ok)u.error=String(r.error||'').slice(0,200);
+  if(r.estado==='listo'){const u={k:r.key,ok:!!r.ok,n:r.n||0,prueba:!!r.prueba,fecha:paTxt(),motivo:r.motivo,adel:rsAdel()};if(!r.ok)u.error=String(r.error||'').slice(0,200);
     A.ultimo=u;A.historial=[u].concat(A.historial||[]).slice(0,20);if(r.forzar)A.forzarVisto=r.forzar;
     if(r.motivo=='programado'&&!r.ok){const it=Object.assign({},A.intentos||{});it[r.key]=(it[r.key]||0)+1;A.intentos=it}
     A.visto=Date.now();cambio=true}
@@ -3909,11 +3915,13 @@ const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'
 function dbxSec(SEC,H){const c=cfg(),on=dbxOn(),A=S.rsAuto,u=A&&A.ultimo,vis=A&&A.visto?+A.visto:0,vivo=vis&&Date.now()-vis<30*36e5;
   const dsel=DIAS.map((n,i)=>`<option value="${i}" ${(c.progDia==null?5:+c.progDia)==i?'selected':''}>${n}</option>`).join('');
   const est=!A?'<span style="color:#b45309">Sin señal del robot todavía: falta instalar el robot de GitHub (ver instrucciones).</span>':vivo?'<span style="color:#047857"><b>Robot activo</b></span>':'<span style="color:#b91c1c"><b>El robot no ha reportado en más de 30 horas</b>: revisa GitHub → Actions.</span>';
-  const hist=(A&&A.historial||[]).slice(0,5).map(h=>`<div style="font-size:12px;color:var(--mut)">${h.ok?'✔':'✖'} ${esc(h.fecha||'')} · ${h.n||0} correo(s)${h.prueba?' · PRUEBA':''}${h.error?' · '+esc(h.error):''}</div>`).join('');
+  const hist=(A&&A.historial||[]).slice(0,5).map(h=>`<div style="font-size:12px;color:var(--mut)">${h.ok?'✔':'✖'} ${esc(h.fecha||'')} · ${h.n||0} correo(s)${h.prueba?' · PRUEBA':''}${rsRetr(h)}${h.error?' · '+esc(h.error):''}</div>`).join('');
   return `<div style="${SEC}"><div style="${H}">Envío automático (lo hace un robot gratuito de GitHub, sin abrir la app)</div>
    <div style="margin:0 0 8px;font-size:13px">${est}${u?'<br><small style="color:var(--mut)">Último envío: '+esc(u.fecha||'')+' · '+(u.ok?u.n+' correo(s)':'falló')+(u.prueba?' · modo PRUEBA':'')+'</small>':''}</div>
    <label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-size:13px;cursor:pointer"><input type="checkbox" style="width:18px;height:18px;margin:1px 0 0;flex:none;cursor:pointer" ${c.progOn?'checked':''} onchange="rsSet('progOn',this.checked)"><span><b>Activar envío automático semanal</b></span></label>
    <div class="pf"><label style="display:block;margin:0;font-size:12px;color:var(--mut)">Día<select style="width:100%;margin-top:3px" onchange="rsSet('progDia',this.value)">${dsel}</select></label><label style="display:block;margin:0;font-size:12px;color:var(--mut)">Hora (Panamá)<input type="time" style="width:100%;margin-top:3px" value="${esc(c.progHora||'15:00')}" onchange="rsSet('progHora',this.value)"></label></div>
+   <label style="display:block;margin:10px 0 0;font-size:12px;color:var(--mut)">Adelanto del robot (minutos antes)<input type="number" min="0" max="60" style="width:100%;margin-top:3px" value="${rsAdel(c)}" onchange="rsSet('adel',this.value)"></label>
+   <small style="display:block;margin-top:4px;color:var(--mut)">El robot revisa cada ~10 min y tarda ~3 min en enviar. Con ${rsAdel(c)} min de adelanto, el correo llega cerca de la hora programada.</small>
    <small style="display:block;margin-top:8px;color:var(--mut)">${c.todosDeps?'Modo PRUEBA activo: todos los correos van solo a '+TESTMAIL+((c.pruebaDeps||[]).length?' (solo departamentos: '+c.pruebaDeps.join(', ')+')':'')+'.':'Modo PRODUCCIÓN: cada correo va a su comprador (con copia a sus asistentes).'} El cambio de modo aplica desde el siguiente envío.</small>
    <div class="row" style="margin:10px 0 0;gap:8px;flex-wrap:wrap"><button class="btn g" onclick="rsAhora()">Probar ahora (el robot lo hace en la próxima ronda, máx. 10 min)</button></div>
    ${hist?'<div style="margin-top:10px">'+hist+'</div>':''}
@@ -3981,7 +3989,13 @@ async function rvBoot(){RV.on=true;document.documentElement.classList.add('rv');
   PT.st='ok';draw()}
 const rvGeo=p=>{try{return routeGeo(p)}catch(e){return null}};
 /* el barco avanza desde el origen hasta su posición actual */
-setInterval(()=>{const s=RV.on&&document.querySelector('#rvmap #mp');if(!s||s.dataset.go||!s.clientWidth)return;s.dataset.go=1;fit();
+/* El mapa conserva su propio nodo entre repintados de la página: así la animación y el mapa HD ocurren UNA sola vez
+   (antes, cada repintado creaba un mapa nuevo: se veía el mapa básico un instante y la animación volvía a empezar). */
+{const _drRV=draw;draw=function(){const old=RV.on&&document.getElementById('rvmap');const r=_drRV.apply(this,arguments);if(old){const nw=document.getElementById('rvmap');if(nw&&nw!==old)nw.replaceWith(old)}return r}}
+setInterval(()=>{const m=RV.on&&document.getElementById('rvmap'),s=m&&m.querySelector('#mp');if(!s||s.dataset.go||!s.clientWidth)return;fit();
+  /* la animación arranca cuando ya se ven las imágenes HD (o a los 3 s si no cargan) */
+  if(!m.classList.contains('hd')){RV.w=RV.w||Date.now();if(s.querySelectorAll('#tiles image[href]').length||Date.now()-RV.w>3000)m.classList.add('hd');else return}
+  s.dataset.go=1;
   const g=rvGeo(RV.d.p),pr=ntProg(RV.d.p),sh=s.querySelector('#ship'),dn=s.querySelector('#done');let t0=null;
   const step=ts=>{if(!s.isConnected)return;t0=t0||ts;let k=Math.min((ts-t0)/4000,1);k=1-Math.pow(1-k,3);const a=pr*k,[x,y]=g.pos(a);dn.setAttribute('d',seg(g,0,Math.max(a,.0001)));sh.setAttribute('transform',`translate(${x} ${y})`);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)},300);
 function rvHead(sub){return `<div class="pth"><i>${LOGO_DEF}</i><div><b>Seguimiento de contenedor</b><small>${esc(sub||'')}</small></div></div>`}
@@ -4660,7 +4674,8 @@ function cfSec(){
  if(CFS=='cmp'){const c=rsCfgGet(),dep=[...new Set(S.pos.map(p=>p.dep).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b))),pd=c.pruebaDeps||[],A=S.rsAuto,vivo=A&&A.visto&&Date.now()-A.visto<30*36e5,dsel=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'].map((n,i)=>`<option value="${i}" ${(c.progDia==null?5:+c.progDia)==i?'selected':''}>${n}</option>`).join('');
   return cfCard('Envío automático','El robot de GitHub genera y envía el resumen sin abrir la app.',
    cfRow('Activar envío semanal',vivo?'<span style="color:#10b981">Robot activo</span>':'<span style="color:#f59e0b">Sin señal reciente del robot</span>',cfChk(c.progOn,"rsSet('progOn',this.checked)",''))+
-   cfRow('Día y hora (Panamá)','El correo sale ese día a esa hora o en la ronda siguiente del robot.',`<select onchange="rsSet('progDia',this.value)">${dsel}</select><input type="time" value="${esc(c.progHora||'15:00')}" onchange="rsSet('progHora',this.value)">`))+
+   cfRow('Día y hora (Panamá)','El correo sale ese día cerca de esa hora (el robot revisa cada ~10 min).',`<select onchange="rsSet('progDia',this.value)">${dsel}</select><input type="time" value="${esc(c.progHora||'15:00')}" onchange="rsSet('progHora',this.value)">`)+
+   cfRow('Adelanto del robot (min)','Minutos antes de la hora programada en que el robot arranca, para que el correo llegue a tiempo.',`<input type="number" min="0" max="60" value="${rsAdel(c)}" onchange="rsSet('adel',this.value)">`))+
   cfCard('Modo de envío','En PRUEBA todos los correos van solo a '+esc(typeof rsTestMail=='function'?rsTestMail():'tu correo')+'.',
    cfRow('Modo PRUEBA','Desmárcalo para enviar a cada comprador (con copia a sus asistentes).',cfChk(c.todosDeps,"rsSet('todosDeps',this.checked)",'Activo'))+
    (c.todosDeps?cfRow('Departamentos de la prueba','Elige hasta 3; si no eliges ninguno van todos. ('+pd.length+'/3)',`<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start">${dep.map((n,i)=>`<button type="button" class="btn ${pd.includes(n)?'':'g'}" style="padding:4px 10px;font-size:12px" onclick="rsDep(${i})">${esc(n)}</button>`).join('')}</div>`,true):''))+
@@ -5086,4 +5101,6 @@ b.onclick=ev=>{ev.stopPropagation();if(!p.hidden){p.hidden=true;return}
  const o=document.createElement('button');o.textContent='Cerrar sesión';o.onclick=()=>{p.hidden=true;window.ctLogout&&ctLogout()};p.appendChild(o);p.hidden=false};
 document.addEventListener('click',e=>{if(!p.contains(e.target))p.hidden=true})})();
 </script>
-<style>html.rv #cttk,html.rv #octoast,html.rv #acb,html.rv #acp{display:none!important}</style>
+<style>html.rv #cttk,html.rv #octoast,html.rv #acb,html.rv #acp{display:none!important}
+html.rv #rvmap #mp use,html.rv #rvmap #mp .lb,html.rv #rvmap #mp .ol{transition:opacity .5s}
+html.rv #rvmap:not(.hd) #mp use,html.rv #rvmap:not(.hd) #mp .lb,html.rv #rvmap:not(.hd) #mp .ol{opacity:0}</style>
