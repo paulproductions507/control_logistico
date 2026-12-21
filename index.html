@@ -3915,7 +3915,7 @@ function dbxSec(SEC,H){const c=cfg(),on=dbxOn(),A=S.rsAuto,u=A&&A.ultimo,vis=A&&
    <label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-size:13px;cursor:pointer"><input type="checkbox" style="width:18px;height:18px;margin:1px 0 0;flex:none;cursor:pointer" ${c.progOn?'checked':''} onchange="rsSet('progOn',this.checked)"><span><b>Activar envío automático semanal</b></span></label>
    <div class="pf"><label style="display:block;margin:0;font-size:12px;color:var(--mut)">Día<select style="width:100%;margin-top:3px" onchange="rsSet('progDia',this.value)">${dsel}</select></label><label style="display:block;margin:0;font-size:12px;color:var(--mut)">Hora (Panamá)<input type="time" style="width:100%;margin-top:3px" value="${esc(c.progHora||'15:00')}" onchange="rsSet('progHora',this.value)"></label></div>
    <small style="display:block;margin-top:8px;color:var(--mut)">${c.todosDeps?'Modo PRUEBA activo: todos los correos van solo a '+TESTMAIL+((c.pruebaDeps||[]).length?' (solo departamentos: '+c.pruebaDeps.join(', ')+')':'')+'.':'Modo PRODUCCIÓN: cada correo va a su comprador (con copia a sus asistentes).'} El cambio de modo aplica desde el siguiente envío.</small>
-   <div class="row" style="margin:10px 0 0;gap:8px;flex-wrap:wrap"><button class="btn g" onclick="rsAhora()">Probar ahora (el robot lo hace en la próxima ronda, máx. 1 hora)</button></div>
+   <div class="row" style="margin:10px 0 0;gap:8px;flex-wrap:wrap"><button class="btn g" onclick="rsAhora()">Probar ahora (el robot lo hace en la próxima ronda, máx. 10 min)</button></div>
    ${hist?'<div style="margin-top:10px">'+hist+'</div>':''}
    <details style="margin-top:12px"><summary style="cursor:pointer;font-size:12.5px;color:var(--mut)">Dropbox, respaldo y clave para el robot</summary><div class="row" style="margin:8px 0 0"><button class="btn g" onclick="rsRespaldoManual()">Descargar respaldo ahora</button></div>
     <div class="row" style="margin:8px 0 0;gap:8px;flex-wrap:wrap">${on?'<button class="btn g" onclick="rsDbxKey()">Copiar clave para el robot</button><button class="btn g" onclick="rsDbxOff()">Desconectar</button>':'<button class="btn" onclick="rsDbxOn()">Conectar Dropbox</button>'}</div>
@@ -5060,3 +5060,25 @@ window.ziUndo=id=>{const i=ZI().find(x=>x.id==id);if(!i)return;if(!confirm('¿De
 .cl-ship-tab:hover{filter:brightness(.96);transform:translateY(-1px)}
 @media(max-width:700px){.cl-ship-tab{flex:1 1 100%;text-align:center}}
 </style>
+<style>
+/* Barra superior despejada */
+header #dt,header #cl-out,header #svst.ok,header #ctcl.ok{display:none!important}
+header>span[style*="flex:1"]{flex:0 1 0!important}
+header .sbox{flex:1 1 320px!important;max-width:820px!important;margin-right:auto}
+#acb{margin:14px auto 0;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:2px solid #ffffff55;background:#1769b0;color:#fff;font-weight:700;cursor:pointer;flex:none}
+#acp{position:fixed;left:12px;bottom:12px;z-index:9999;width:270px;max-width:calc(100vw - 24px);padding:14px;border-radius:14px;background:var(--card,#fff);color:var(--ink,#1d2939);border:1px solid var(--line,#ddd);box-shadow:0 10px 30px #0004;font-size:13px;line-height:1.8;overflow-wrap:anywhere}
+#acp[hidden]{display:none}
+#acp button{width:100%;margin-top:10px;padding:10px;border:0;border-radius:8px;background:#d92d20;color:#fff;font-weight:700;cursor:pointer}
+</style>
+<script>
+(()=>{const as=document.querySelector('aside');if(!as)return;
+const b=document.createElement('button'),p=document.createElement('div');
+b.id='acb';b.title='Mi cuenta';b.textContent='👤';p.id='acp';p.hidden=true;as.appendChild(b);document.body.appendChild(p);
+const tx=id=>{const e=document.getElementById(id);return e?e.textContent.trim():''};
+b.onclick=ev=>{ev.stopPropagation();if(!p.hidden){p.hidden=true;return}
+ const c=document.getElementById('ctcl'),m=((c&&c.title)||'').match(/[^\s·:]+@[^\s·]+/);
+ p.textContent='';
+ [m?m[0]:'Mi cuenta',tx('dt'),tx('svst'),tx('ctcl')].filter(Boolean).forEach((t,i)=>{const d=document.createElement('div');d.textContent=t;if(!i)d.style.fontWeight='700';p.appendChild(d)});
+ const o=document.createElement('button');o.textContent='Cerrar sesión';o.onclick=()=>{p.hidden=true;window.ctLogout&&ctLogout()};p.appendChild(o);p.hidden=false};
+document.addEventListener('click',e=>{if(!p.contains(e.target))p.hidden=true})})();
+</script>
