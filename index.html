@@ -4084,7 +4084,7 @@ function rvView(){const d=RV.d;if(!d)return rvHead()+`<div class="card"><h3>Enla
   const k=(l,v)=>`<div style="min-width:120px"><small style="color:var(--mut);text-transform:uppercase;font-size:11px">${l}</small><div style="font-weight:700">${v}</div></div>`;
   const rows=d.r.map((x,i)=>{const key=d.k+'|'+x[6],env=RV.sent[key],oc=x[5]?`<b>OC ${esc(x[5])}</b>`:env?`<b style="color:#047857">✔ OC ${esc(env)} enviada</b><div style="font-size:11.5px;color:var(--mut)">Pendiente de verificación en el sistema</div>`:`<span class="tag" style="background:#d98e04">Pendiente</span><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input id="rvoc${i}" placeholder="N.º de orden de compra" style="flex:1;min-width:150px"><button class="btn" onclick="rvReg(${i})">Registrar</button></div>`;
     return `<div style="padding:12px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:10px"><div><b>${esc(x[1])}</b> <small style="color:var(--mut)">${esc(x[2])} · ${esc(x[0])}</small><div style="font-size:13px">${esc(x[3]||'—')}</div></div><b style="white-space:nowrap">${mon(x[4])}</b></div><div style="margin-top:8px">${oc}</div></div>`}).join('');
-  return rvHead(d.b.n)+(RV.msg?`<div class="al ${RV.msg[0]=='✔'?'i':'w'}">${esc(RV.msg)}</div>`:'')+`<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag" style="background:${done?'#2e8b57':'#2563eb'}">${done?'Ruta completada':esc(d.bd)}</span></div><h3 style="margin:8px 0 10px">Contenedor ${esc(d.k)}</h3>
+  return rvHead(d.b.n)+(RV.msg?`<div class="al ${RV.msg[0]=='✔'?'i':'w'}">${esc(RV.msg)}</div>`:'')+`<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag" style="background:${done?'#2e8b57':'var(--mar,#2563eb)'}">${done?'Ruta completada':esc(d.bd)}</span></div><h3 style="margin:8px 0 10px">Contenedor ${esc(d.k)}</h3>
    ${rvGeo(p)?`<div class="mapw" id="rvmap"><button class="xp" onclick="xp()">⛶ Expandir</button>${mapSVG(rvGeo(p),ntProg(p))}</div>`:`<div style="padding:18px;border:1px dashed var(--line);border-radius:12px"><b>${esc(ro)}</b> → <b>${esc(rd)}</b></div>`}
    <div style="display:flex;gap:18px;flex-wrap:wrap;margin:14px 0 4px">${k('Origen',esc(ro))}${k('Destino',esc(rd))}${k('Zarpe',fs(p.etd))}${k('Llegada a puerto',fs(p.eta))}${k(done?'Estado':'Días pendientes',done?'Llegó a puerto':pe+' días')}${k('Tránsito',tr+' días')}</div></div>
    <div class="card" style="margin-top:14px"><h3>Documentos de este contenedor</h3><div>${rows}</div></div>
@@ -5184,6 +5184,8 @@ document.addEventListener('click',e=>{if(!p.contains(e.target))p.hidden=true})})
 <style>html.rv #cttk,html.rv #octoast,html.rv #acb,html.rv #acp{display:none!important}
 html.rv.tpet .pth{background:linear-gradient(135deg,#0b4a54,#0e6b73);color:#fff}
 html.rv.tpet .pth small{color:#cfe8e8}
+html.rv.tpet{--mar:#0b6a96}
+html.rv.tpet .btn{background:var(--mar);border-color:var(--mar);color:#fff}
 html.rv.tpet .pth i{background:transparent}
 html.rv.tpet .pth i img{filter:grayscale(1) contrast(5) brightness(1.4);mix-blend-mode:lighten}
 html.rv #rvmap #mp use,html.rv #rvmap #mp .lb,html.rv #rvmap #mp .ol{transition:opacity .5s}
