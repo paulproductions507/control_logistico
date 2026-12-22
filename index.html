@@ -3783,7 +3783,7 @@ var _segof=openForm;openForm=function(){_segof.apply(this,arguments);try{const f
 </script>
 <script id="rs-js">/* ===== Resumen semanal de compradores (RS) ===== */
 (function(){
-const K='ct_rs',DF={base:'https://paulproductions507.github.io/control_logistico/',vig:7,docs:'/Documentos compartidos/General/FACTURAS',url:'https://gphdomain.sharepoint.com/:f:/s/MERCANCIAENTRANSITO/IgACkd0gj2tiQpPQqmBptglfAeGcbpyqTpARJYTUS4N5BQc?e=6Gbe00',todos:true,todosDeps:true,mapaModo:'ruta',adel:8,spRaiz:'/Documentos compartidos/General/IMPORTACIONES',spAgAlias:'Quantum Carga = CCL, Cargo Celeste, SCL\nGLF Logística = CCL, Cargo Celeste\nCapital Pacífico = Legend Express',spTplAg:'{raiz}/AGENTES DE CARGA Y CONSOLIDADORES/{agente}/{anio}/{bl}/{archivo}',spTplDir:'{raiz}/AGENTES DE CARGA Y CONSOLIDADORES/DIRECTO/{naviera}/{anio}/{bl}/{archivo}',spTplProv:'{raiz}/PROVEEDORES IMPORTACIÓN/{proveedor}/{anio}/{factura}/{archivo}'};
+const K='ct_rs',DF={base:'https://paulproductions507.github.io/control_logistico/',vig:7,docs:'/Documentos compartidos/General/FACTURAS',url:'https://gphdomain.sharepoint.com/:f:/s/MERCANCIAENTRANSITO/IgACkd0gj2tiQpPQqmBptglfAeGcbpyqTpARJYTUS4N5BQc?e=6Gbe00',todos:true,todosDeps:true,mapaModo:'ruta',adel:8,spRaiz:'/Documentos compartidos/General/IMPORTACIONES',temaComp:'petroleo',spAgAlias:'Quantum Carga = CCL, Cargo Celeste, SCL\nGLF Logística = CCL, Cargo Celeste\nCapital Pacífico = Legend Express',spTplAg:'{raiz}/AGENTES DE CARGA Y CONSOLIDADORES/{agente}/{anio}/{bl}/{archivo}',spTplDir:'{raiz}/AGENTES DE CARGA Y CONSOLIDADORES/DIRECTO/{naviera}/{anio}/{bl}/{archivo}',spTplProv:'{raiz}/PROVEEDORES IMPORTACIÓN/{proveedor}/{anio}/{factura}/{archivo}'};
 const cfg=()=>Object.assign({},DF,LSg(K,{}),(typeof S!=='undefined'&&S&&S.rs)||{});
 const set=(k,v)=>{const c=Object.assign({},LSg(K,{}),(typeof S!=='undefined'&&S&&S.rs)||{});if(v===''||v==null)delete c[k];else c[k]=v;try{localStorage.setItem(K,JSON.stringify(c))}catch(e){}try{S.rs=c;save()}catch(e){}};
 window.rsCfgGet=()=>cfg();window.rsTestMail=()=>TESTMAIL;
@@ -3829,7 +3829,7 @@ const unb64u=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='='
 async function rvTok(o){const u8=new TextEncoder().encode(JSON.stringify(o));try{if(typeof CompressionStream=='function'){const cs=new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'z'+b64u(new Uint8Array(await new Response(cs).arrayBuffer()))}}catch(e){}return 'j'+b64u(u8)}
 async function rvDec(t){const u8=unb64u(t.slice(1));if(t[0]=='z'){const ds=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(ds).text())}return JSON.parse(new TextDecoder().decode(u8))}
 async function rvLink(b,c){const p=c.p,pp={};['st','etd','eta','pol','pod','origen','route','ee','estC'].forEach(f=>{if(p[f]!==undefined)pp[f]=p[f]});
-  const cf=cbCfg(),vig=+cfg().vig||7,o={v:1,k:c.k,bd:c.badge,p:pp,g:ntNow(),exp:add((p.eta&&p.eta>T)?p.eta:T,vig),b:{n:b.name,e:b.email||'',c:b.code||'',a:b.assistants||[]},tr:cf.trafico||'',sb:cf.submit||'',
+  const cf=cbCfg(),vig=+cfg().vig||7,o={v:1,k:c.k,bd:c.badge,p:pp,g:ntNow(),exp:add((p.eta&&p.eta>T)?p.eta:T,vig),b:{n:b.name,e:b.email||'',c:b.code||'',a:b.assistants||[]},tr:cf.trafico||'',sb:cf.submit||'',th:cfg().temaComp||'petroleo',
     r:c.L.map(x=>[x.dep||'',x.docNum||x.id,x.tipoDoc||'Pedido',x.prov||'',Number(x.value)||0,hasOC(x)?String(x.ocErp):'',x.id])};
   return cbBase()+'#r/'+await rvTok(o)}
 async function build(b,withMaps){
@@ -4064,6 +4064,7 @@ window.rsBuild=build;dbxRegreso();
 const RV={on:false,d:null,img:'',msg:'',sent:{}};
 function rvSentLoad(){try{RV.sent=JSON.parse(localStorage.getItem('ct_rv_oc')||'{}')}catch(e){RV.sent={}}}
 async function rvBoot(){RV.on=true;document.documentElement.classList.add('rv');rvSentLoad();try{RV.d=await rvDec(location.hash.slice(3))}catch(e){RV.d=null}
+  document.documentElement.classList.toggle('tpet',!(RV.d&&RV.d.th==='azul'));
   PT.st='ok';draw()}
 const rvGeo=p=>{try{return routeGeo(p)}catch(e){return null}};
 /* el barco avanza desde el origen hasta su posición actual */
@@ -4753,6 +4754,7 @@ function cfSec(){
   return cfCard('Envío automático','El robot de GitHub genera y envía el resumen sin abrir la app.',
    cfRow('Activar envío semanal',vivo?'<span style="color:#10b981">Robot activo</span>':'<span style="color:#f59e0b">Sin señal reciente del robot</span>',cfChk(c.progOn,"rsSet('progOn',this.checked)",''))+
    cfRow('Día y hora (Panamá)','El correo sale ese día cerca de esa hora (el robot revisa cada ~10 min).',`<select onchange="rsSet('progDia',this.value)">${dsel}</select><input type="time" value="${esc(c.progHora||'15:00')}" onchange="rsSet('progHora',this.value)">`)+
+   cfRow('Tema de la página del comprador','Color del encabezado y del logo en el enlace «Ver ruta» que reciben los compradores. Aplica a los enlaces nuevos.',`<select onchange="rsSet('temaComp',this.value)"><option value="petroleo" ${(c.temaComp||'petroleo')=='petroleo'?'selected':''}>Verde petróleo (color de la empresa)</option><option value="azul" ${c.temaComp=='azul'?'selected':''}>Azul original</option></select>`)+
    cfRow('Adelanto del robot (min)','Minutos antes de la hora programada en que el robot arranca, para que el correo llegue a tiempo.',`<input type="number" min="0" max="60" value="${rsAdel(c)}" onchange="rsSet('adel',this.value)">`))+
   cfCard('Modo de envío','En PRUEBA solo reciben correo los compradores de prueba (PRUEBA 1 y PRUEBA 2).',
    cfRow('Modo PRUEBA','Desmárcalo para enviar a cada comprador (con copia a sus asistentes).',cfChk(c.todosDeps,"rsSet('todosDeps',this.checked)",'Activo'))+
@@ -5180,5 +5182,9 @@ b.onclick=ev=>{ev.stopPropagation();if(!p.hidden){p.hidden=true;return}
 document.addEventListener('click',e=>{if(!p.contains(e.target))p.hidden=true})})();
 </script>
 <style>html.rv #cttk,html.rv #octoast,html.rv #acb,html.rv #acp{display:none!important}
+html.rv.tpet .pth{background:linear-gradient(135deg,#0b4a54,#0e6b73);color:#fff}
+html.rv.tpet .pth small{color:#cfe8e8}
+html.rv.tpet .pth i{background:transparent}
+html.rv.tpet .pth i img{filter:grayscale(1) contrast(5) brightness(1.4);mix-blend-mode:lighten}
 html.rv #rvmap #mp use,html.rv #rvmap #mp .lb,html.rv #rvmap #mp .ol{transition:opacity .5s}
 html.rv #rvmap:not(.hd) #mp use,html.rv #rvmap:not(.hd) #mp .lb,html.rv #rvmap:not(.hd) #mp .ol{opacity:0}</style>
