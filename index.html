@@ -4689,10 +4689,10 @@ window.zlSolOC=id=>{const z=ZL().find(x=>x.id==id);if(!z)return;const b=zlBuyer(
   location.href='mailto:'+encodeURIComponent(b.email)+'?cc='+encodeURIComponent((b.assistants||[]).join(','))+'&subject='+encodeURIComponent(asunto)+'&body='+encodeURIComponent(cuerpo);toast('Solicitud de OC registrada el '+T)};
 window.zlProg=()=>{const L=ZL().filter(z=>ZLSEL.has(z.id)&&zlEt(z)=='lista'),tr=[...new Set(L.map(z=>zlTrN(z.tram)))];if(!L.length)return;
   if(tr.length>1){alert('Selecciona pedidos de un solo tramitador a la vez ('+tr.map(x=>x||'sin tramitador').join(', ')+').');return}
-  const tn=tr[0],cf=zlCfg(),tc=cf.tram[tn]||{email:''},dd=planCfg().dias;let d=add(T,2);for(let i=0;i<14&&!dd.includes(new Date(d+'T12:00:00').getDay());i++)d=add(d,1);
+  const tn=tr[0],cf=zlCfg(),tc=cf.tram[tn]||{email:''},dd=planCfg().dias;let d=add(T,new Date().getHours()<cf.corte?1:2);for(let i=0;i<14&&!dd.includes(new Date(d+'T12:00:00').getDay());i++)d=add(d,1);
   const tot=L.reduce((a,z)=>a+(+z.montoIni||0),0);window.ZLTN=tn;
   $('#m2b').innerHTML=`<h3>Programar y enviar a ${esc(tn||'tramitador')}</h3><div class="zls"><b>${L.length}</b> pedido(s) · ${fmt(tot)}<br><small>${L.map(z=>esc(z.id+' · '+z.prov)).join('<br>')}</small></div>
-  <div class="zlf"><label>Fecha de entrega en nuestra bodega<input type="date" id="zp_d" value="${d}" oninput="zlPd()"></label><label>Correo del tramitador<input id="zp_e" value="${esc(tc.email||'')}" placeholder="tramitador@empresa.com"></label></div>
+  <div class="zlf"><label>Fecha de entrega en nuestra bodega <small style="color:var(--mut)">(sugerida: la carga sale de un día para otro; puedes cambiarla)</small><input type="date" id="zp_d" value="${d}" oninput="zlPd()"></label><label>Correo del tramitador<input id="zp_e" value="${esc(tc.email||'')}" placeholder="tramitador@empresa.com"></label></div>
   <div id="zp_n" class="zls"></div>
   <div class="zls" style="font-size:12.5px"><b>Reglas del instructivo</b><br>• Se envía antes de las ${cf.corte}:00 del día hábil anterior a la entrega, para que el tramitador cargue el camión y liquide en la noche.<br>• La factura fiscal queda en <b>borrador</b> hasta que el tramitador confirme el cargue.<br>• Si llega carga nueva, se genera <b>otro instructivo</b>: no se mezclan.<br>• La factura fiscal llega en la tarde y se homologa ese mismo día.</div>
   <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px" id="zp_b"><button class="btn g" onclick="$('#m2').classList.remove('on')">Cancelar</button><button class="btn ok" onclick="zlGen()">Generar instructivo (Excel)</button></div>`;zlPd();$('#m2').classList.add('on')};
@@ -5148,6 +5148,159 @@ window.zlDel=id=>{const z=ZL().find(x=>x.id==id);if(!z)return;
 window.ziUndo=id=>{const i=ZI().find(x=>x.id==id);if(!i)return;if(!confirm('¿Deshacer el instructivo '+id+'?\nSus pedidos vuelven a "Lista para traer" y se borran las fechas que heredaron (entrega, cargue, factura fiscal, homologación).'))return;
   ziPeds(i).forEach(z=>{['instr','fProg','fConf','fEntrega','fFiscal','nFiscal','fHomolog','nSalida','fSalida','fInstrTram'].forEach(k=>delete z[k])});
   S.zi=ZI().filter(x=>x.id!=id);save();document.getElementById('zlw').classList.remove('on');ZW=null;draw();toast('Instructivo '+id+' deshecho')};
+</script>
+
+<script id="zai-js">
+/* ===== Asistente de Zona Libre (chat guiado + lectura de documentos con Gemini gratis) ===== */
+(()=>{
+const KEY='ct_gk',MOD='gemini-2.5-flash-lite',ST={draft:null,wait:null,busy:false};
+const gk=()=>{try{return localStorage.getItem(KEY)||''}catch(e){return''}};
+const uso=()=>{try{const o=JSON.parse(localStorage.getItem('ct_gu')||'{}');return o.d==T?o.n:0}catch(e){return 0}};
+const usoMas=()=>{try{localStorage.setItem('ct_gu',JSON.stringify({d:T,n:uso()+1}))}catch(e){}};
+const nz=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const num=x=>{if(x==null||x==='')return null;let s=String(x).replace(/[^\d.,-]/g,'');if(!s)return null;const a=s.lastIndexOf('.'),b=s.lastIndexOf(',');
+  if(a>=0&&b>=0)s=a>b?s.replace(/,/g,''):s.replace(/\./g,'').replace(',','.');else if(b>=0)s=/,\d{1,2}$/.test(s)?s.replace(',','.'):s.replace(/,/g,'');
+  const n=parseFloat(s);return isNaN(n)?null:n};
+const E=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function css(){if(document.getElementById('zai-css'))return;const s=document.createElement('style');s.id='zai-css';s.textContent=`
+#zai{position:fixed;inset:0;z-index:9990;display:none;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:10px}#zai.on{display:flex}
+#zai .zac{background:var(--card);color:var(--ink);border-radius:18px;width:100%;max-width:580px;height:min(94vh,780px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#zai .zah{display:flex;align-items:center;gap:8px;padding:12px 14px;background:linear-gradient(135deg,#0b4a54,#0e6b73);color:#fff}#zai .zah b{flex:1}#zai .zah small{opacity:.8}
+#zai .zah button{background:transparent;border:0;color:#fff;font-size:20px;cursor:pointer}
+#zail{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+#zai .zam{max-width:92%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.45;word-break:break-word}
+#zai .zab{background:var(--card);border:1px solid var(--line);align-self:flex-start}#zai .zau{background:#0b6a96;color:#fff;align-self:flex-end}
+#zai .zaq{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#zai .zaq button,#zai .zam button.zabt{border:1px solid #0b6a96;color:#0b6a96;background:transparent;border-radius:16px;padding:6px 12px;font-size:13px;cursor:pointer}
+#zai .zaq button.p,#zai .zam button.zabt.p{background:#0b6a96;color:#fff}#zai .zam button.zabt.ok{background:#2e8b57;border-color:#2e8b57;color:#fff;font-weight:700;padding:9px 16px}
+#zai .zag{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}#zai .zag label{display:flex;flex-direction:column;font-size:11px;color:var(--mut);gap:2px}#zai .zag label.w{grid-column:1/-1}
+#zai .zag input,#zai .zag select{font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-width:0;width:100%;box-sizing:border-box}
+#zai .zaw{background:#fff7e0;border:1px solid #f0c24b;color:#7a5600;border-radius:8px;padding:6px 9px;font-size:12.5px;margin:4px 0}
+#zai .zaf{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line);background:var(--card)}#zai .zaf input{flex:1;font-size:15px;padding:9px 12px;border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--ink)}
+#zai .zaf button{border:0;background:#0b6a96;color:#fff;border-radius:50%;width:40px;height:40px;font-size:17px;cursor:pointer}#zai .zaf button.a{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+#zai .zald{display:inline-block;width:8px;height:8px;border-radius:50%;background:#0b6a96;animation:zald 1s infinite alternate}@keyframes zald{to{opacity:.2}}`;document.head.appendChild(s)}
+function mount(){css();let d=document.getElementById('zai');if(d)return d;d=document.createElement('div');d.id='zai';
+ d.innerHTML=`<div class="zac"><div class="zah"><b>🤖 Asistente de Zona Libre</b><small id="zaiu"></small><button onclick="zaiClose()" aria-label="Cerrar">✕</button></div><div id="zail"></div>
+ <div class="zaf"><button class="a" title="Adjuntar documento" onclick="document.getElementById('zaifl').click()">📎</button><input id="zaii" placeholder="Escribe aquí…" autocomplete="off"><button onclick="zaiSend()" aria-label="Enviar">➤</button></div>
+ <input type="file" id="zaifl" hidden accept="application/pdf,image/*,.xlsx,.csv,.txt"></div>`;document.body.appendChild(d);
+ d.addEventListener('click',e=>{if(e.target===d)zaiClose()});
+ d.querySelector('#zaii').addEventListener('keydown',e=>{if(e.key=='Enter')zaiSend()});
+ d.querySelector('#zaifl').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)onFile(f)});return d}
+const L=()=>document.getElementById('zail');
+function say(h,who){const m=document.createElement('div');m.className='zam '+(who=='u'?'zau':'zab');m.innerHTML=h;L().appendChild(m);L().scrollTop=L().scrollHeight;return m}
+const chips=(a)=>`<div class="zaq">${a.map(([t,f,p])=>`<button class="${p?'p':''}" onclick="${f}">${E(t)}</button>`).join('')}</div>`;
+const usoTxt=()=>{const e=document.getElementById('zaiu');if(e)e.textContent=gk()?'IA hoy: '+uso():'sin clave de IA'};
+window.zaiOpen=()=>{mount().classList.add('on');if(!L().children.length){say('¡Hola! Soy tu asistente de Zona Libre. Puedo registrar pedidos leyendo el documento, buscar pedidos, programar entregas y cambiar fechas.');menu()}usoTxt();setTimeout(()=>document.getElementById('zaii').focus(),50)};
+window.zaiClose=()=>{const d=document.getElementById('zai');if(d)d.classList.remove('on')};
+function menu(){ST.wait=null;say('¿Qué quieres hacer hoy?'+chips([['📄 Registrar un pedido','zaiReg()',1],['📋 Por gestionar','zaiGest()'],['🔎 Buscar un pedido','zaiBus()'],['🚚 Programar una entrega','zaiGest()'],['📅 Cambiar fecha de entrega','zaiFechas()']]))}
+window.zaiMenu=menu;
+/* ---------- Registrar ---------- */
+window.zaiReg=()=>{ST.draft=null;ST.wait='doc';say('Perfecto. <b>Adjúntame el documento</b> (factura, proforma, pedido o Excel) con el botón 📎 y yo lo leo.<br><small>Si no lo tienes a mano, escribe los datos, por ejemplo: «factura de Evergreen por 3,124.20».</small>'+chips([['📎 Adjuntar documento',"document.getElementById('zaifl').click()",1],['✍ Escribirlo a mano','zaiManual()']]))};
+window.zaiManual=()=>{ST.draft=nuevo({});ST.wait=null;preguntar()};
+function nuevo(o){return Object.assign({tdoc:'Factura',ndoc:'',prov:'',dep:'',tram:'',montoIni:null,bultosIni:null,peso:null,cbm:null,traspaso:'',obs:'',av:[]},o)}
+function provs(){return[...new Set(S.pos.map(p=>p.prov).concat(ZL().map(q=>q.prov)).filter(Boolean))]}
+function resolverProv(n){const k=nz(n);if(!k)return{p:'',nuevo:false};const P=provs();let m=P.find(x=>nz(x)==k)||P.find(x=>{const y=nz(x);return y.length>=4&&k.length>=4&&(y.includes(k)||k.includes(y))});return m?{p:m,nuevo:false}:{p:String(n).trim(),nuevo:true}}
+function sugerir(d){const R=ZL().filter(z=>nz(z.prov)==nz(d.prov)),top=k=>{const c={};R.forEach(z=>{if(z[k])c[z[k]]=(c[z[k]]||0)+1});return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||''};
+ if(!d.dep){d.dep=top('dep');if(!d.dep){const q=S.pos.filter(p=>nz(p.prov)==nz(d.prov)&&p.dep);if(q.length)d.dep=q[0].dep}}if(!d.tram)d.tram=top('tram')}
+const PROMPT=`Eres un asistente de logística. Lee este documento comercial (factura, proforma, cotización, pedido o listado) y devuelve SOLO un JSON con estas claves:
+{"tipo":"Factura|Proforma|Cotización|Pedido|Excel / listado|Otro","numero":"número del documento","proveedor":"nombre del vendedor/proveedor que emite el documento","fecha":"AAAA-MM-DD o vacío","total":número total en USD,"bultos":número de cartones/bultos/cajas o null,"peso_kg":número o null,"cbm":número o null,"traspaso":"número de traspaso si aparece o vacío","lineas":[{"descripcion":"","cantidad":0,"total":0}]}
+No inventes datos: si algo no aparece, usa "" o null. Los números sin símbolos ni separadores de miles.`;
+async function gem(parts){if(!gk())throw new Error('SINCLAVE');if(uso()>=450)throw new Error('LIMITE_DIA');
+ const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MOD+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':gk()},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',temperature:0}})});
+ if(r.status==429)throw new Error('RATE');if(r.status==400||r.status==403){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error(/API key/i.test(m)?'CLAVE':'PET:'+m)}if(!r.ok)throw new Error('HTTP '+r.status);
+ const j=await r.json(),t=(((j.candidates||[])[0]||{}).content||{}).parts;usoMas();usoTxt();if(!t)throw new Error('VACIO');
+ return JSON.parse(t.map(p=>p.text||'').join('').replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,''))}
+function errTxt(e){const m=String(e.message||e);return m=='SINCLAVE'?'Para leer documentos necesito tu clave gratuita de Google.':m=='RATE'?'Google me pidió esperar (límite gratis por minuto). Intenta de nuevo en 1 minuto.':m=='LIMITE_DIA'?'Llegué al límite diario que me puse para no pasarme del plan gratis. Mañana sigue; mientras tanto puedes llenar el pedido a mano.':m=='CLAVE'?'La clave de Google no es válida. Pégala de nuevo.':m=='VACIO'?'No pude leer ese documento. ¿Está legible? Prueba con otra foto o escribe los datos.':'No pude conectar con la IA ('+E(m)+'). Revisa tu conexión.'}
+function pedirClave(){ST.wait='clave';say('<b>Configura la IA gratis (una sola vez en este dispositivo):</b><br>1. Entra a <b>aistudio.google.com/apikey</b> con tu cuenta de Google.<br>2. Toca «Create API key» y copia la clave.<br>3. Pégala aquí:<div class="zag"><label class="w"><input id="zk" type="password" placeholder="Pega tu clave" autocomplete="off"></label></div><button class="zabt ok" onclick="zaiClave()">Guardar clave</button><br><small>La clave se guarda solo en este navegador. En el plan gratis, Google puede usar lo que envíes para mejorar sus productos: no subas datos personales.</small>')}
+window.zaiClave=()=>{const v=(document.getElementById('zk')||{}).value;if(!v||v.trim().length<20){say('Esa clave no parece completa.');return}try{localStorage.setItem(KEY,v.trim())}catch(e){}usoTxt();say('✔ Clave guardada. Ahora adjunta el documento.');ST.wait='doc'};
+function b64(f){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f)})}
+async function xlsTxt(f){await loadX();const wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());let o='';wb.worksheets.slice(0,3).forEach(ws=>{o+='HOJA '+ws.name+'\n';let n=0;ws.eachRow(r=>{if(n++>150)return;o+=r.values.slice(1).map(c=>c==null?'':(c.text||c.result||c)).join(' | ')+'\n'})});return o}
+async function onFile(f){if(ST.busy)return;say('📎 '+E(f.name),'u');
+ if(!gk()){pedirClave();return}
+ if(f.size>15e6){say('Ese archivo es muy grande (máx. 15 MB).');return}
+ ST.busy=true;const w=say('Leyendo el documento <span class="zald"></span>');
+ try{const n=f.name.toLowerCase(),parts=[{text:PROMPT}];
+  if(/\.xlsx$/.test(n))parts.push({text:await xlsTxt(f)});else if(/\.(csv|txt)$/.test(n))parts.push({text:(await f.text()).slice(0,40000)});
+  else if(/\.xls$/.test(n)){w.remove();say('Ese Excel es del formato antiguo (.xls). Guárdalo como .xlsx o envíame una foto/PDF.');ST.busy=false;return}
+  else parts.push({inlineData:{mimeType:f.type||(/pdf$/.test(n)?'application/pdf':'image/jpeg'),data:await b64(f)}});
+  const j=await gem(parts);w.remove();armar(j,f.name)}catch(e){w.remove();if(String(e.message)=='SINCLAVE'||String(e.message)=='CLAVE'){pedirClave();say(errTxt(e))}else say(errTxt(e)+chips([['✍ Escribirlo a mano','zaiManual()'],['Menú','zaiMenu()']]))}
+ ST.busy=false}
+function armar(j,fn){const tipos=ZLT,t=tipos.find(x=>nz(x)==nz(j.tipo))||tipos.find(x=>nz(x).split(' ')[0]==nz(j.tipo).split(' ')[0])||'Otro';
+ const pv=resolverProv(j.proveedor),d=nuevo({tdoc:t,ndoc:String(j.numero||'').trim(),prov:pv.p,montoIni:num(j.total),bultosIni:num(j.bultos),peso:num(j.peso_kg),cbm:num(j.cbm),traspaso:String(j.traspaso||'').trim(),obs:'',archivo:fn});
+ if(pv.nuevo&&d.prov)d.av.push('«'+d.prov+'» es un proveedor nuevo (no estaba en tu lista). Revisa que el nombre esté bien escrito.');
+ if(!d.prov)d.av.push('No encontré el nombre del proveedor.');if(d.montoIni==null)d.av.push('No encontré el monto total.');
+ const ls=(j.lineas||[]).map(x=>num(x.total)).filter(x=>x!=null),sum=ls.reduce((a,b)=>a+b,0);
+ if(ls.length>1&&d.montoIni&&Math.abs(sum-d.montoIni)>Math.max(1,d.montoIni*.01))d.av.push('La suma de las líneas ('+fmt(sum)+') no coincide con el total ('+fmt(d.montoIni)+'). Verifica el monto.');
+ if(d.ndoc&&ZL().some(z=>nz(z.prov)==nz(d.prov)&&(nz(z.ndoc)==nz(d.ndoc)||nz(z.nFact)==nz(d.ndoc))))d.av.push('⚠ Ya existe un pedido de este proveedor con el documento '+d.ndoc+'. ¿Seguro que no es un duplicado?');
+ sugerir(d);ST.draft=d;say('Listo, esto fue lo que leí'+(j.lineas&&j.lineas.length?' ('+j.lineas.length+' líneas)':'')+'.');preguntar()}
+function preguntar(){const d=ST.draft;if(!d)return;
+ if(!d.dep){ST.wait='dep';const D=[...new Set(S.pos.map(p=>p.dep).concat(ZL().map(q=>q.dep)).filter(Boolean))].sort();say('¿De qué <b>departamento</b> es? (de ahí sale el comprador)'+chips(D.slice(0,12).map(x=>[x,"zaiDep('"+E(x).replace(/'/g,"\\'")+"')"])));return}
+ ST.wait='card';tarjeta()}
+window.zaiDep=v=>{ST.draft.dep=v;say(E(v),'u');preguntar()};
+function tarjeta(){const d=ST.draft,D=[...new Set(S.pos.map(p=>p.dep).concat(ZL().map(q=>q.dep)).filter(Boolean))].sort(),T2=[...new Set(ZLTR.concat(Object.keys(zlCfg().tram)))],b=(typeof cbList=='function'?cbList():[]).find(x=>(x.depts||[]).some(y=>nz(y)==nz(d.dep)));
+ const inp=(k,l,t,w)=>`<label class="${w?'w':''}">${l}<input id="zc_${k}" type="${t||'text'}" ${t=='number'?'step="0.01"':''} value="${E(d[k]==null?'':d[k])}"></label>`;
+ const m=say(`<b>Revisa y confirma:</b>${d.av.map(a=>`<div class="zaw">${E(a)}</div>`).join('')}<div class="zag">
+ <label>Tipo<select id="zc_tdoc">${ZLT.map(t=>`<option ${t==d.tdoc?'selected':''}>${t}</option>`).join('')}</select></label>${inp('ndoc','N.º de documento')}
+ ${inp('prov','Proveedor',0,1)}${inp('dep','Departamento')}<label>Tramitador<input id="zc_tram" list="zc_tl" value="${E(d.tram)}"><datalist id="zc_tl">${T2.map(x=>`<option value="${E(x)}">`).join('')}</datalist></label>
+ ${inp('montoIni','Monto (USD)','number')}${inp('bultosIni','Bultos','number')}</div>
+ <small>Comprador: <b>${b?E(b.name):'se asigna por departamento'}</b></small><br><br><button class="zabt ok" onclick="zaiOk()">✔ Confirmar y guardar</button> <button class="zabt" onclick="zaiForm()">Abrir formulario completo</button> <button class="zabt" onclick="zaiMenu()">Cancelar</button>
+ <br><small>¿Algo está mal? Corrígelo arriba o escríbeme, por ejemplo: «la factura tiene un valor de 2,500».</small>`)}
+function leer(){const d=ST.draft,g=k=>{const e=document.getElementById('zc_'+k);return e?e.value.trim():null};if(!document.getElementById('zc_prov'))return;
+ ['tdoc','ndoc','prov','dep','tram'].forEach(k=>{const v=g(k);if(v!=null)d[k]=v});['montoIni','bultosIni'].forEach(k=>{const v=g(k);if(v!=null)d[k]=v===''?null:num(v)})}
+function guardar(abrir){leer();const d=ST.draft;if(!d.prov){say('Falta el proveedor.');return}if(!d.dep){say('Falta el departamento.');return}
+ const l=ZL(),n=1+Math.max(0,...l.map(q=>parseInt(String(q.id).replace(/\D/g,''))||0)),z={id:'ZL-'+String(n).padStart(4,'0'),tdoc:d.tdoc,prov:d.prov,dep:d.dep,tipoPed:'presente',fProv:T};
+ if(d.ndoc)z.ndoc=d.ndoc;if(d.tdoc=='Factura'&&d.ndoc)z.nFact=d.ndoc;if(d.tram)z.tram=zlTrN(d.tram);['montoIni','bultosIni','peso','cbm'].forEach(k=>{if(d[k]!=null)z[k]=d[k]});if(d.traspaso)z.traspaso=d.traspaso;
+ z.obs=(d.archivo?'Registrado con el asistente desde '+d.archivo:'Registrado con el asistente');l.push(z);save();draw();toast('✔ '+z.id+' creado');ST.draft=null;ST.wait=null;
+ if(abrir){zaiClose();zlOpen(z.id);return}
+ say('✔ <b>'+z.id+'</b> creado: '+E(z.prov)+' · '+(z.montoIni!=null?fmt(z.montoIni):'sin monto')+'.'+chips([['Registrar otro','zaiReg()',1],['Abrir '+z.id,"zaiClose();zlOpen('"+z.id+"')"],['Menú','zaiMenu()']]))}
+window.zaiOk=()=>guardar(false);
+window.zaiForm=()=>{leer();const d=ST.draft;guardar(true)};
+/* ---------- Buscar / gestionar ---------- */
+window.zaiBus=()=>{ST.wait='bus';say('Escribe qué buscar: proveedor, n.º de documento, factura, OC o ID (ej. «Evergreen» o «ZL-0012»).')};
+function buscar(q){const k=nz(q),R=ZL().filter(z=>[z.id,z.prov,z.ndoc,z.nFact,z.oc,z.dep,z.instr,z.traspaso].some(v=>nz(v).includes(k))).slice(0,8);
+ if(!R.length){say('No encontré pedidos con «'+E(q)+'».'+chips([['Menú','zaiMenu()']]));return}
+ say('Encontré '+R.length+(R.length==8?' (primeros 8)':'')+':<br>'+R.map(z=>{const e=zlE(zlEt(z));return `• <b>${E(z.id)}</b> · ${E(z.prov)} · ${E(z.nFact?'Fact. '+z.nFact:(z.tdoc||'')+' '+(z.ndoc||''))} · ${z.montoIni!=null?fmt(z.montoIni):'—'}<br>&nbsp;&nbsp;<small style="color:${e?e[2]:'inherit'}">${e?E(e[1]):''}${z.fProg?' · entrega '+z.fProg:''}</small> <button class="zabt" onclick="zaiClose();zlOpen('${z.id}')">Abrir</button>`}).join('<br>')+chips([['Menú','zaiMenu()']]))}
+window.zaiGest=()=>{const A=ZL().filter(z=>zlEt(z)!='ent'),c={};A.forEach(z=>{const k=zlEt(z);c[k]=(c[k]||0)+1});
+ const lis=A.filter(z=>zlEt(z)=='lista'&&!z.instr);
+ say('<b>'+A.length+'</b> pedidos activos:<br>'+ZLE.filter(e=>c[e[0]]).map(e=>`• <span style="color:${e[2]}">●</span> ${E(e[1])}: <b>${c[e[0]]}</b>`).join('<br>')+(lis.length?`<br><br><b>${lis.length}</b> listo(s) para programar. Marca los que van en la misma entrega (mismo tramitador):<div style="margin:6px 0">${lis.map(z=>`<label style="display:block;font-size:13px"><input type="checkbox" class="zpk" value="${z.id}"> ${E(z.id)} · ${E(z.prov)} · ${z.montoIni!=null?fmt(z.montoIni):'—'} · ${E(z.tram||'sin tramitador')}</label>`).join('')}</div><button class="zabt ok" onclick="zaiProg()">🚚 Programar los marcados</button>`:'<br><br>No hay pedidos listos para programar.')+chips([['Menú','zaiMenu()']]))};
+window.zaiProg=()=>{const ids=[...document.querySelectorAll('#zail .zpk:checked')].map(x=>x.value);if(!ids.length){say('Marca al menos un pedido.');return}ZLSEL.clear();ids.forEach(i=>ZLSEL.add(i));zaiClose();draw();zlProg()};
+/* ---------- Cambiar fecha de entrega ---------- */
+function progs(){const o=[];ZI().forEach(i=>{if(i.fProg&&!ziPeds(i).every(z=>z.fEntrega))o.push({t:'i',id:i.id,f:i.fProg,txt:i.id+' · '+(i.tram||'')+' · '+ziPeds(i).length+' pedido(s)'})});
+ ZL().forEach(z=>{if(z.fProg&&!z.instr&&!z.fEntrega)o.push({t:'z',id:z.id,f:z.fProg,txt:z.id+' · '+z.prov})});return o.sort((a,b)=>a.f<b.f?-1:1)}
+window.zaiFechas=()=>{const P=progs();if(!P.length){say('No hay entregas programadas pendientes.'+chips([['Menú','zaiMenu()']]));return}
+ say('Entregas programadas. Toca la que quieres cambiar:<div class="zaq" style="flex-direction:column;align-items:stretch">'+P.map(p=>`<button onclick="zaiFecha('${p.t}','${p.id}')" style="text-align:left">${E(p.txt)} · <b>${p.f}</b></button>`).join('')+'</div>')};
+window.zaiFecha=(t,id)=>{ST.fx={t,id};const dd=planCfg().dias;let d=add(T,1);for(let i=0;i<14&&!dd.includes(new Date(d+'T12:00:00').getDay());i++)d=add(d,1);
+ say('¿Para qué fecha la pasamos? Elige o escríbela (ej. 24/12):<div class="zag"><label class="w"><input type="date" id="zfd" value="${d}"></label></div><button class="zabt ok" onclick="zaiFechaOk()">Guardar fecha</button>'.replace('${d}',d));ST.wait='fecha'};
+function pFecha(s){s=String(s).trim();let m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m)return s;m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?$/);if(!m)return'';let y=m[3]?(m[3].length==2?'20'+m[3]:m[3]):T.slice(0,4);return y+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0')}
+function aplicarFecha(d){const f=ST.fx;if(!f||!d){say('No entendí la fecha. Usa el selector o escribe día/mes.');return}
+ const dd=planCfg().dias;let n=1;if(f.t=='i'){const i=ZI().find(x=>x.id==f.id);n=ziPeds(i).length}
+ if(!dd.includes(new Date(d+'T12:00:00').getDay())&&!confirm('Ese día no es de recepción en tu planificación. ¿Continuar?'))return;
+ if(zlCupo(d)+n>planCfg().cap&&!confirm('Ese día quedarían '+(zlCupo(d)+n)+' embarques y el máximo es '+planCfg().cap+'. ¿Continuar?'))return;
+ if(f.t=='i'){const i=ZI().find(x=>x.id==f.id);i.fProg=d;ziApply(i)}else{const z=ZL().find(x=>x.id==f.id);z.fProg=d}
+ save();draw();toast('✔ Entrega de '+f.id+' → '+d);ST.fx=null;ST.wait=null;say('✔ '+E(f.id)+' ahora está programada para el <b>'+d+'</b>.<br><small>Avísale al tramitador del cambio de fecha.</small>'+chips([['Cambiar otra','zaiFechas()'],['Menú','zaiMenu()']]))}
+window.zaiFechaOk=()=>aplicarFecha((document.getElementById('zfd')||{}).value);
+/* ---------- Texto libre ---------- */
+window.zaiSend=async()=>{const i=document.getElementById('zaii'),t=i.value.trim();if(!t)return;i.value='';say(E(t),'u');
+ if(ST.wait=='clave'){say('Pega la clave en el cuadro de arriba y toca «Guardar clave».');return}
+ if(ST.wait=='fecha'){aplicarFecha(pFecha(t));return}
+ if(ST.wait=='dep'&&ST.draft){ST.draft.dep=t;preguntar();return}
+ if(ST.wait=='bus'){ST.wait=null;buscar(t);return}
+ const k=nz(t);
+ if(ST.draft&&ST.wait=='card'){leer();const d=ST.draft;let ch=0;const v=t.match(/(?:valor|monto|total|por)\D{0,12}([\d][\d.,]*)/i),b=t.match(/(\d+)\s*(?:bultos|cartones|cajas)/i),nd=t.match(/(?:n[uú]mero|n\.?º|no\.?)\s*([A-Za-z0-9\-\/]+)/i);
+  if(v&&num(v[1])!=null){d.montoIni=num(v[1]);ch++}if(b){d.bultosIni=+b[1];ch++}if(nd){d.ndoc=nd[1];ch++}
+  if(ch){d.av=d.av.filter(a=>!/monto|suma/i.test(a));say('Actualizado.');tarjeta();return}
+  if(gk()&&!ST.busy){ST.busy=true;try{const j=await gem([{text:'Datos actuales de un pedido: '+JSON.stringify({tipo:d.tdoc,numero:d.ndoc,proveedor:d.prov,departamento:d.dep,tramitador:d.tram,total:d.montoIni,bultos:d.bultosIni})+'\nEl usuario dice: "'+t+'"\nDevuelve SOLO un JSON con las claves que el usuario quiere cambiar entre: tipo, numero, proveedor, departamento, tramitador, total, bultos. Si no pide un cambio, devuelve {}.'}]);
+    const m={tipo:'tdoc',numero:'ndoc',proveedor:'prov',departamento:'dep',tramitador:'tram',total:'montoIni',bultos:'bultosIni'};let c2=0;Object.keys(j||{}).forEach(x=>{if(m[x]&&j[x]!==''&&j[x]!=null){d[m[x]]=/total|bultos/.test(x)?num(j[x]):String(j[x]);c2++}});
+    if(c2){say('Actualizado.');tarjeta()}else say('No entendí qué cambiar. Corrígelo directamente en los campos de arriba.')}catch(e){say(errTxt(e))}ST.busy=false;return}
+  say('Corrígelo directamente en los campos de arriba, o dime por ejemplo «el valor es 2,500».');return}
+ if(/registr|pedido nuevo|nuevo pedido|crear/.test(k)){zaiReg();return}
+ if(/gestion|programar|entrega/.test(k)&&!/cambiar|mover|pasar/.test(k)){zaiGest();return}
+ if(/cambiar|mover|pasar|reprogram/.test(k)&&/fecha|entrega|dia/.test(k)){zaiFechas();return}
+ if(/^(menu|inicio|hola|ayuda)/.test(k)){menu();return}
+ const V0=t.match(/^(?:factura|proforma|pedido|cotizacion)\s+de\s+(.+?)\s+(?:por|de|valor|total)\s+\$?([\d][\d.,]*)/i);
+ if(V0){const pv=resolverProv(V0[1]),d=nuevo({tdoc:/proforma/i.test(t)?'Proforma':/pedido/i.test(t)?'Pedido':/cotiz/i.test(t)?'Cotización':'Factura',prov:pv.p,montoIni:num(V0[2])});if(pv.nuevo)d.av.push('«'+d.prov+'» es un proveedor nuevo.');sugerir(d);ST.draft=d;preguntar();return}
+ buscar(t)};
+const _V=V.zl;V.zl=function(){const h=_V.apply(this,arguments);return typeof h=='string'?h.replace('<span>Dashboard / Operación</span>','<span>Dashboard / Operación</span><button type="button" class="btn" style="margin-left:8px;background:#0b6a96;border-color:#0b6a96" onclick="zaiOpen()">🤖 Asistente</button>'):h};
+})();
 </script>
 
 </body></html>
