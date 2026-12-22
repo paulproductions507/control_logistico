@@ -847,6 +847,7 @@ function tiCons(p,c){const bs=(typeof cbList=='function'?cbList():[]).filter(b=>
   return `<label class="w">Comprador asignado <small style="color:var(--mut)">(solo si es distinto al comprador del departamento)</small><select id="t_asig"><option value="">Automático · por departamento (${esc(p.dep||'')})</option>${bs.map(b=>`<option value="${esc(b.id)}" ${asig===b.id?'selected':''}>${esc(b.name)}</option>`).join('')}</select></label>
   <div class="w" id="t_cb" style="display:${c===true?'block':'none'};border:1px solid rgba(148,163,184,.5);border-radius:10px;padding:10px 12px;margin:4px 0 10px"><b>Carga consolidada</b>
    <div class="f" style="margin-top:8px"><label>Consolidador<input id="t_consol" list="dl_cons2" value="${v('consol')}" placeholder="CCL, Legend Express…"></label><datalist id="dl_cons2">${cl.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+   <label>Agente en Panamá <small style="color:var(--mut)">(define la carpeta en SharePoint)</small><input id="t_agente" list="dl_agp" value="${v('agente')}" placeholder="Quantum Carga, GLF Logística…"><datalist id="dl_agp">${agList().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>
    <label>N.º de recepción (warehouse)<input id="t_wr" value="${v('wr')}" placeholder="WR117647"></label>
    <label>Palets<input type="number" min="0" step="1" id="t_pal" value="${v('palets')}"></label>
    <label>Bultos<input type="number" min="0" step="1" id="t_bul" value="${v('bultos')}"></label>
@@ -859,7 +860,7 @@ function tiShow(){const b=$('#t_cb');if(b)b.style.display=$('#t_c').value=='1'?'
 function tiSave(){const p=S.pos.find(x=>x.id==dsel),c=$('#t_c').value;
   {const g=i=>{const e=$('#'+i);return e?String(e.value).trim():''},st=(k,v)=>{if(v===''||v==null||(typeof v=='number'&&isNaN(v)))delete p[k];else p[k]=v},nm=i=>g(i)===''?'':+g(i);
    st('compAsig',g('t_asig'));delete p.dueno;
-   if(c=='1'){st('consol',g('t_consol'));st('wr',g('t_wr').toUpperCase());st('palets',nm('t_pal'));st('bultos',nm('t_bul'));st('peso',nm('t_kg'));st('cbm',nm('t_cbm'));st('pickupMonto',nm('t_pu'));
+   if(c=='1'){st('consol',g('t_consol'));st('agente',g('t_agente'));st('wr',g('t_wr').toUpperCase());st('palets',nm('t_pal'));st('bultos',nm('t_bul'));st('peso',nm('t_kg'));st('cbm',nm('t_cbm'));st('pickupMonto',nm('t_pu'));
     if($('#t_pick')&&$('#t_pick').checked)p.pickup=true;else delete p.pickup;
     if(p.wr&&!p.consol&&/^WR\d+/i.test(p.wr))p.consol='Legend Express · Los Ángeles';
     p.tipoCarga='consolidada';p.directo=false}}
@@ -1005,7 +1006,7 @@ async function ntMapa(p,skip){const W0=1000,H0=520,FH=140,g=routeGeo(p),pr=ntPro
   c.setTransform(k,0,0,k,-x*k,-y*k);const land=new Path2D(LP);
   [-1,0,1].forEach(o=>{c.save();c.translate(o*W,0);c.fillStyle='#3f6f50';c.fill(land);c.lineWidth=1/k;c.strokeStyle='#9cc3a6';c.stroke(land);c.restore()});
   if(!skip){const z=Math.max(1,Math.min(7,Math.ceil(Math.log2(k*W/256*(/^#r\//.test(location.hash)?Math.min(2,devicePixelRatio||1)*1.5:1))))),n=2**z,ts=W/n,i0=Math.floor(x/ts),i1=Math.floor((x+w)/ts),j0=Math.max(0,Math.floor(y/ts)),j1=Math.min(n-1,Math.floor((y+h)/ts)),jobs=[];
-   for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)jobs.push(new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';const t=setTimeout(()=>res(null),6000);im.onload=()=>{clearTimeout(t);res([im,i,j])};im.onerror=()=>{clearTimeout(t);res(null)};im.src=TC.get(z+'/'+j+'/'+(((i%n)+n)%n))||`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${j}/${((i%n)+n)%n}`}));
+   for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)jobs.push(new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';const t=setTimeout(()=>res(null),6000);im.onload=()=>{clearTimeout(t);res([im,i,j])};im.onerror=()=>{clearTimeout(t);res(null)};const xw=((i%n)+n)%n;tcFetch(z,j,xw).then(o=>{if(o&&TC.get(z+'/'+j+'/'+xw))im.src=TC.get(z+'/'+j+'/'+xw);else{clearTimeout(t);res(null)}})}));
    (await Promise.all(jobs)).forEach(r=>{if(r)c.drawImage(r[0],r[1]*ts,r[2]*ts,ts+.5,ts+.5)})}
   c.fillStyle='rgba(2,26,51,.22)';c.fillRect(x,y,w,h);
   c.font=`700 ${13/k}px Segoe UI,Arial`;c.textAlign='center';c.fillStyle='rgba(255,255,255,.55)';[['NORTH AMERICA',-100,45],['SOUTH AMERICA',-60,-15],['EUROPE',15,52],['AFRICA',20,5],['ASIA',90,45]].forEach(l=>[-1,0,1].forEach(o=>c.fillText(l[0],MX(l[1])+o*W,MY(l[2]))));
@@ -1360,11 +1361,19 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){const g=f
 /* ===== v4.5 · fase 4: mapa satelital con caché local (funciona sin conexión) ===== */
 const TC=new Map(),TCP=new Map(),tcKey=(z,y,x)=>z+'/'+y+'/'+x,ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/';
 let tcDB=null,tcBusy=false;
+/* Esri responde 200 con una imagen «?» cuando no tiene datos a ese zoom. Se reconoce porque es idéntica en teselas distintas: se descarta y se usa la de menor zoom. */
+const TH=new Map();let TBAD=new Set();try{TBAD=new Set(JSON.parse(localStorage.getItem('ct_badtiles')||'[]'))}catch(e){}
+const tcHash=async b=>{const u=new Uint8Array(await b.arrayBuffer());let h=2166136261;for(let i=0;i<u.length;i++){h^=u[i];h=Math.imul(h,16777619)}return u.length+':'+(h>>>0)};
+function tcDel(k){const u=TC.get(k);if(u){try{URL.revokeObjectURL(u)}catch(e){}TC.delete(k)}if(tcDB)try{tcDB.transaction('t','readwrite').objectStore('t').delete(k)}catch(e){}}
+function tcRedraw(){try{const m=document.getElementById('mp');if(m){m.dataset.k='';fit()}}catch(e){}}
 function tcOpen(){return new Promise(r=>{try{const q=indexedDB.open('ct_tiles',1);q.onupgradeneeded=()=>q.result.createObjectStore('t');q.onsuccess=()=>{tcDB=q.result;r(tcDB)};q.onerror=()=>r(null)}catch(e){r(null)}})}
-function tcLoad(){return tcOpen().then(db=>db?new Promise(res=>{try{const c=db.transaction('t').objectStore('t').openCursor();c.onsuccess=()=>{const u=c.result;if(u){TC.set(u.key,URL.createObjectURL(u.value));u.continue()}else res()};c.onerror=()=>res()}catch(e){res()}}):0)}
+function tcLoad(){return tcOpen().then(db=>db?new Promise(res=>{try{let fx=false;try{fx=!localStorage.getItem('ct_tilefix1');localStorage.setItem('ct_tilefix1','1')}catch(e){}const c=db.transaction('t','readwrite').objectStore('t').openCursor();c.onsuccess=()=>{const u=c.result;if(u){if(fx&&+String(u.key).split('/')[0]>=4){u.delete()}else TC.set(u.key,URL.createObjectURL(u.value));u.continue()}else res()};c.onerror=()=>res()}catch(e){res()}}):0)}
 function tcPut(k,blob){if(TC.has(k))return;TC.set(k,URL.createObjectURL(blob));if(tcDB)try{tcDB.transaction('t','readwrite').objectStore('t').put(blob,k)}catch(e){}}
 function tcFetch(z,y,x){const k=tcKey(z,y,x);if(TC.has(k))return Promise.resolve(true);if(TCP.has(k))return TCP.get(k);
- const p=fetch(ESRI+k,{mode:'cors'}).then(r=>r.ok?r.blob():null).then(b=>{if(b&&b.size>200){tcPut(k,b);return true}return false}).catch(()=>false).finally(()=>TCP.delete(k));TCP.set(k,p);return p}
+ const p=fetch(ESRI+k,{mode:'cors'}).then(r=>r.ok?r.blob():null).then(async b=>{if(!(b&&b.size>200))return false;
+  if(z>=4){const h=await tcHash(b);if(TBAD.has(h))return false;const q=TH.get(h)||new Set();q.add(k);TH.set(h,q);
+   if(q.size>=2){TBAD.add(h);try{localStorage.setItem('ct_badtiles',JSON.stringify([...TBAD]))}catch(e){}q.forEach(tcDel);TH.delete(h);tcRedraw();return false}}
+  tcPut(k,b);return true}).catch(()=>false).finally(()=>TCP.delete(k));TCP.set(k,p);return p}
 const TQ=[];let tcTot=0,tcDone=0,tcWorkers=0,tcQuiet=false,tcStop=false,tcClr=0;
 const tcMB=n=>(n*0.025).toFixed(n>400?0:1);
 function tcMsg(t){const m=document.getElementById('tcm');if(m)m.textContent=t}
@@ -3774,7 +3783,7 @@ var _segof=openForm;openForm=function(){_segof.apply(this,arguments);try{const f
 </script>
 <script id="rs-js">/* ===== Resumen semanal de compradores (RS) ===== */
 (function(){
-const K='ct_rs',DF={base:'https://paulproductions507.github.io/control_logistico/',vig:7,docs:'/Documentos compartidos/General/FACTURAS',url:'https://gphdomain.sharepoint.com/:f:/s/MERCANCIAENTRANSITO/IgACkd0gj2tiQpPQqmBptglfAeGcbpyqTpARJYTUS4N5BQc?e=6Gbe00',todos:true,todosDeps:true,mapaModo:'ruta',adel:8,spRaiz:'/Documentos compartidos/General/IMPORTACIONES',spAgAlias:'Quantum Carga = Cargo Celeste, SCL\nCapital Pacífico = Legend Express',spTplAg:'{raiz}/AGENTES DE CARGA Y CONSOLIDADORES/{agente}/{anio}/{bl}/{archivo}',spTplDir:'{raiz}/AGENTES DE CARGA Y CONSOLIDADORES/DIRECTO/{naviera}/{anio}/{bl}/{archivo}',spTplProv:'{raiz}/PROVEEDORES IMPORTACIÓN/{proveedor}/{anio}/{factura}/{archivo}'};
+const K='ct_rs',DF={base:'https://paulproductions507.github.io/control_logistico/',vig:7,docs:'/Documentos compartidos/General/FACTURAS',url:'https://gphdomain.sharepoint.com/:f:/s/MERCANCIAENTRANSITO/IgACkd0gj2tiQpPQqmBptglfAeGcbpyqTpARJYTUS4N5BQc?e=6Gbe00',todos:true,todosDeps:true,mapaModo:'ruta',adel:8,spRaiz:'/Documentos compartidos/General/IMPORTACIONES',spAgAlias:'Quantum Carga = CCL, Cargo Celeste, SCL\nGLF Logística = CCL, Cargo Celeste\nCapital Pacífico = Legend Express',spTplAg:'{raiz}/AGENTES DE CARGA Y CONSOLIDADORES/{agente}/{anio}/{bl}/{archivo}',spTplDir:'{raiz}/AGENTES DE CARGA Y CONSOLIDADORES/DIRECTO/{naviera}/{anio}/{bl}/{archivo}',spTplProv:'{raiz}/PROVEEDORES IMPORTACIÓN/{proveedor}/{anio}/{factura}/{archivo}'};
 const cfg=()=>Object.assign({},DF,LSg(K,{}),(typeof S!=='undefined'&&S&&S.rs)||{});
 const set=(k,v)=>{const c=Object.assign({},LSg(K,{}),(typeof S!=='undefined'&&S&&S.rs)||{});if(v===''||v==null)delete c[k];else c[k]=v;try{localStorage.setItem(K,JSON.stringify(c))}catch(e){}try{S.rs=c;save()}catch(e){}};
 window.rsCfgGet=()=>cfg();window.rsTestMail=()=>TESTMAIL;
@@ -3965,9 +3974,10 @@ const rsFill=(t,v)=>String(t).replace(/\{(\w+)\}/g,(m,k)=>v[k]!=null?v[k]:m).rep
 /* Agentes con otro nombre en origen/destino: «Principal = otro nombre, otro nombre» (una línea por agente). La carpeta usa siempre el nombre principal. */
 const rsK=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
 const rsAlias=()=>String(cfg().spAgAlias||'').split(/\n/).map(l=>l.split('=')).filter(a=>a.length>1&&a[0].trim()).map(a=>({p:a[0].trim(),al:a.slice(1).join('=').split(',').map(x=>x.trim()).filter(Boolean)}));
-const rsPrinc=n=>{const k=rsK(n),r=rsAlias().find(r=>rsK(r.p)==k||r.al.some(x=>rsK(x)==k));return r?r:null};
+const rsPrinc=n=>{const k=rsK(n),A=rsAlias(),d=A.find(r=>rsK(r.p)==k);if(d)return d;const m=A.filter(r=>r.al.some(x=>rsK(x)==k));return m.length==1?m[0]:null};
+window.rsAmbig=p=>{const n=String(p.consol||'').split(' · ')[0].trim();return !!n&&!String(p.agente||'').trim()&&rsAlias().filter(r=>r.al.some(x=>rsK(x)==rsK(n))).length>1};
 window.rsRutas=(p,arch)=>{const c=cfg(),ag0=String(p.agente||'').trim(),co0=String(p.consol||'').split(' · ')[0].trim(),pv=x=>x.provPadre||x.prov,
-  rg=(ag0&&!/DIRECTO/i.test(ag0))?(rsPrinc(ag0)||{p:ag0,al:[]}):(co0&&rsPrinc(co0)?rsPrinc(co0):null),dir=!rg,ag=rg?rg.p:'',
+  rg=(ag0&&!/DIRECTO/i.test(ag0))?(rsPrinc(ag0)||{p:ag0,al:[]}):(co0?(rsPrinc(co0)||{p:co0,al:[]}):null),dir=!rg,ag=rg?rg.p:'',
   provs=[...new Set(S.pos.filter(x=>p.bl&&x.bl===p.bl).map(x=>rsN(pv(x))).filter(Boolean))],
   v={raiz:String(c.spRaiz||'').replace(/\/+$/,''),agente:ok2(ag),origen:ok2(rg&&rg.al[0]||''),naviera:ok2(p.naviera||'SIN NAVIERA'),anio:String(p.fc||p.etd||p.eta||T).slice(0,4),
      bl:ok2(p.bl||p.id)+' - '+(provs.length>1?'CONSOLIDADOS':ok2(pv(p)||'SIN PROVEEDOR')),proveedor:ok2(pv(p)||'SIN PROVEEDOR'),factura:ok2(p.docNum||p.id),archivo:arch};
