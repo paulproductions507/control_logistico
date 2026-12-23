@@ -2,6 +2,7 @@
 <html lang="es"><head>
 <script id="cl-pre">try{var e=false;try{e=self!==top}catch(x){e=true}if(!e&&!/^#[cr]\//.test(location.hash)&&!sessionStorage.getItem("ct_skip"))document.documentElement.classList.add("cl-need","cl-lock")}catch(x){}</script>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("ct_theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script><meta charset="utf-8">
+<meta name="app-build" content="20261223-0759">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <title>Connection Logistics</title>
@@ -3959,6 +3960,7 @@ function toastRS(t){let e=document.getElementById('rs-t');if(!e){e=document.crea
 function rsRepaint(){const e=document.getElementById('rs-panel');if(e){const y=window.scrollY,sc=[];let a=e.parentElement;while(a){if(a.scrollTop)sc.push([a,a.scrollTop]);a=a.parentElement}e.outerHTML=panel();window.scrollTo(0,y);sc.forEach(x=>x[0].scrollTop=x[1])}else draw()}
 const depList=()=>[...new Set(S.pos.map(p=>p.dep).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b)));
 window.rsDep=i=>{const n=depList()[i],c=cfg(),a=(c.pruebaDeps||[]).slice(),j=a.indexOf(n);if(j>=0)a.splice(j,1);else{if(a.length>=3){toastRS('Máximo 3 departamentos en la prueba.');return}a.push(n)}set('pruebaDeps',a.length?a:'');rsRepaint()};
+window.depSel=depSel;
 function depSel(c){if(!c.todosDeps)return'';const T=rsTB(),dl=depList(),col=['#f59e0b','#3b82f6'];
   return T.map((b,k)=>`<div style="margin:8px 0 10px 28px"><div style="font-size:12px;color:var(--mut);margin-bottom:6px"><b>${esc(b.name)}</b> → ${esc(b.email)} · departamentos elegidos: <b>${b.depts.length}</b></div><div style="display:flex;flex-wrap:wrap;gap:6px">${dl.map((n,q)=>{const on=b.depts.some(d=>rsN(d)==rsN(n));return`<button type="button" onclick="rsAsig('${b.id}',${q})" style="padding:5px 11px;border-radius:14px;border:1px solid ${on?col[k]:'rgba(148,163,184,.5)'};background:${on?col[k]+'47':'transparent'};color:inherit;font-size:12px;cursor:pointer">${esc(n)}</button>`}).join('')}</div></div>`).join('')+`<div style="margin:0 0 6px 28px;font-size:12px;color:var(--mut)">Un departamento solo puede estar en un comprador. En producción los departamentos «PRUEBA…» nunca se envían.</div>`}
 window.rsAsig=(id,q)=>{const n=depList()[q];if(n==null)return;const T=rsTB(),A={};T.forEach(b=>A[b.id]=b.depts.slice());const o=T.find(b=>b.id==id).id,x=T.find(b=>b.id!=id).id;
@@ -5308,6 +5310,7 @@ const _V=V.zl;V.zl=function(){const h=_V.apply(this,arguments);return typeof h==
 (()=>{
 const css=`
 button,input,select,textarea{font-family:inherit}
+@media(max-width:760px){.cfn{flex-wrap:wrap!important;overflow:visible!important}.cfn button{flex:1 1 calc(50% - 8px)}}
 .ntx,.ntx *{font-family:'Inter','Segoe UI',system-ui,sans-serif}.ntx-nw{background:#0a6ed1;color:#fff;border-radius:6px;padding:2px 7px;font-size:10px;font-weight:700;letter-spacing:.04em}.ntx-sv{border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700}
 .ntx{border-radius:18px;overflow:hidden;background:color-mix(in srgb,var(--bg) 70%,var(--card));border:1px solid var(--line);box-shadow:0 6px 22px #0001}
 .ntx-h{position:relative;background:var(--nav);color:#fff;padding:20px 22px;font-size:26px;font-weight:300;letter-spacing:.01em;display:flex;align-items:center;gap:10px}
@@ -5320,7 +5323,8 @@ button,input,select,textarea{font-family:inherit}
 .ntx-i:first-child::before{top:34px}.ntx-i:last-child::before{bottom:calc(100% - 34px)}.ntx-i:only-child::before{display:none}
 .ntx-i::after{content:"";position:absolute;left:5px;top:28px;width:10px;height:10px;border-radius:50%;background:var(--card);border:2px solid color-mix(in srgb,var(--nav) 30%,var(--line))}
 .ntx-ic{position:relative;width:52px;height:52px;border-radius:50%;background:var(--nav);display:flex;align-items:center;justify-content:center;flex:none}
-.ntx-ic svg{width:26px;height:26px;fill:#fff}.ntx-ic u{position:absolute;right:-1px;bottom:-1px;width:15px;height:15px;border-radius:50%;border:2px solid var(--card)}
+.ntx-ic svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#cl-login .cl-lnk,.cl-lnk{color:#dbe7ff!important;text-decoration:underline;opacity:1!important;font-weight:600}.ntx-ic u{position:absolute;right:-1px;bottom:-1px;width:15px;height:15px;border-radius:50%;border:2px solid var(--card)}
 .ntx-t{min-width:0}.ntx-ti{font-size:18px;line-height:1.3;font-weight:400;overflow-wrap:anywhere}
 .ntx-su{font-size:13px;color:var(--mut);margin-top:3px}.ntx-ro{font-size:13px;color:var(--mut);margin-top:2px}
 .ntx-ac{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:12px}.ntx-ac .go{display:none}
@@ -5346,6 +5350,22 @@ const SV='<svg viewBox="0 0 24 24"><path d="M3 21v-4h4v4H3zm5 0v-4h4v4H8zm5 0v-4
  esc2=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),
  rel=f=>{if(!f)return'';const d=days(T,f);return d==0?'hoy':d>0?'en '+d+(d==1?' día':' días'):'hace '+(-d)+(d==-1?' día':' días')},
  fdm=f=>f?String(f).split('-').reverse().join('/'):'';
+const IC={ship:'<path d="M3 17l2 3h14l2-3H3z"/><path d="M5 17v-6h14v6"/><path d="M9 11V6h6v5"/><path d="M12 3v3"/>',
+ box:'<rect x="3" y="7" width="18" height="11" rx="1"/><path d="M7 7v11M11 7v11M15 7v11M19 7v11"/>',
+ usd:'<circle cx="12" cy="12" r="9"/><path d="M14.6 9.3c-.4-1-1.4-1.6-2.6-1.6-1.5 0-2.6.8-2.6 2 0 3 5.2 1.6 5.2 4.3 0 1.2-1.1 2-2.6 2-1.3 0-2.3-.6-2.7-1.7M12 6v1.7M12 16.3V18"/>',
+ cart:'<path d="M3 4h2l2.4 11h10.2L20 8H6"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+ truck:'<path d="M2 6h11v10H2z"/><path d="M13 9h4l4 4v3h-8"/><circle cx="6.5" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+ bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'};
+/* el ícono depende del tipo de aviso: barco = contenedores en el mar, caja = retención/vacío, $ = flete/finanzas, carrito = compras, sobre = correo, camión = Zona Libre/entregas */
+const ico=(ev,t)=>{t=String(t||'').replace(/<[^>]+>/g,' ').toLowerCase();let k='bell';
+ if(ev=='flete'||/flete|pagad|costo|monto|precio|\$/.test(t))k='usd';
+ else if(/zona libre|instructivo|tramitador|retiro|despacho|transporte|entrega/.test(t)&&!/puerto/.test(t))k='truck';
+ else if(/orden de compra|\boc\b|compras/.test(t)&&!/puerto/.test(t))k='cart';
+ else if(/correo|resumen semanal|\bmail\b/.test(t))k='mail';
+ else if(['puerto','prox','retraso','adelanto','zarpe'].includes(ev)||/puerto|zarpe|buque|naviera|tr[aá]nsito|retraso|llega en|eta /.test(t))k='ship';
+ else if(ev=='ret'||/retenci|vac[ií]o|devoluci|contenedor/.test(t))k='box';
+ return '<svg viewBox="0 0 24 24">'+IC[k]+'</svg>'};
 window.ntxAll=false;window.ntxTog=()=>{ntxAll=!ntxAll;draw()};
 function tpl(h,fn){const t=document.createElement('template');t.innerHTML=h;fn(t.content);return t.innerHTML}
 /* --- lista de notificaciones --- */
@@ -5356,7 +5376,7 @@ V.nt=function(){const h=_nt.apply(this,arguments);
   const body=it.slice(0,vis).map((el,i)=>{const n=N[i]||{},ev=(typeof EVT2!='undefined'&&EVT2[n.ev])||{c:'#0a6ed1'},p=n.p||{},f=n.ev=='ret'&&typeof retVence=='function'?retVence(p):p.eta,
     tag=(el.querySelector('.tag')||{}).textContent||'Novedad',cn=(el.querySelector('.cn')||{}).textContent||'',nav=((el.children[1]&&el.children[1].querySelector('small'))||{}).textContent||'',
     ro=el.children[2]?el.children[2].textContent:'',ac=el.children[3];if(ac){const g=ac.querySelector('.go');if(g)g.remove()}
-    return `<div class="ntx-i" onclick="ntOpen(${i})"><div class="ntx-ic">${SV}<u style="background:${ev.c}"></u></div><div class="ntx-t"><div class="ntx-ti">${esc2(tag)} · <b style="font-weight:700">${esc2(cn)}</b></div>
+    return `<div class="ntx-i" onclick="ntOpen(${i})"><div class="ntx-ic">${ico(n.ev,tag+' '+ro)}<u style="background:${ev.c}"></u></div><div class="ntx-t"><div class="ntx-ti">${esc2(tag)} · <b style="font-weight:700">${esc2(cn)}</b></div>
      <div class="ntx-su">${f?esc2(rel(f)+' - '+fdm(f)):''}${nav?' · '+esc2(nav):''}</div><div class="ntx-ro">${esc2(ro)}</div>
      <div class="ntx-ac">${(el.querySelector('.lv')||{outerHTML:''}).outerHTML}${ac?ac.querySelector('span:last-child')?ac.innerHTML.replace(/<span class="lv[^>]*>.*?<\/span>/,''):ac.innerHTML:''}</div></div></div>`}).join('');
   const w=document.createElement('div');w.className='ntx';w.innerHTML=`<div class="ntx-h">Notificaciones<small>${it.length}</small></div><div class="ntx-b">${body}</div>${it.length>MAX?`<div class="ntx-f"><a onclick="ntxTog()">${ntxAll?'ver menos':'ver todas las notificaciones ('+it.length+')'}</a></div>`:'<div style="height:10px"></div>'}`;
@@ -5367,7 +5387,7 @@ V.al=function(){const h=_al.apply(this,arguments);
  return tpl(h,r=>{const A=[...r.querySelectorAll('.alg2 .fd')];if(!A.length)return;const box=A[0].parentNode,tn={d:['Crítica','#c9372c'],w:['Atención','#d98e04'],i:['Informativa','#0a6ed1']};
   const body=A.map(el=>{const t=(el.className.match(/\bfd ([dwi])\b/)||[])[1]||'i',oc=el.getAttribute('onclick')||'',m=(el.querySelector('.fdb p')||{}).innerHTML||'',nw=el.querySelector('.fn')?'<span class="ntx-nw">NUEVO</span>':'',
    rt=el.querySelector('small.rt'),ts=rt?+rt.getAttribute('data-t'):0,rl=rt?rt.textContent:'',dt=ts>1e9?(d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear())(new Date(ts)):'';
-   return `<div class="ntx-i" onclick="${oc}"><div class="ntx-ic">${SV}<u style="background:${tn[t][1]}"></u></div><div class="ntx-t"><div class="ntx-ti" style="font-size:16px">${m}</div>
+   return `<div class="ntx-i" onclick="${oc}"><div class="ntx-ic">${ico('',m)}<u style="background:${tn[t][1]}"></u></div><div class="ntx-t"><div class="ntx-ti" style="font-size:16px">${m}</div>
     <div class="ntx-su">${esc2(rl)}${dt?' - '+dt:''}</div><div class="ntx-ac"><span class="ntx-sv" style="color:${tn[t][1]};background:color-mix(in srgb,${tn[t][1]} 12%,var(--card))">${tn[t][0]}</span>${nw}</div></div></div>`}).join('');
   const w=document.createElement('div');w.className='ntx';w.innerHTML=`<div class="ntx-h">Alertas<small>${A.length}</small></div><div class="ntx-b">${body}</div><div style="height:10px"></div>`;
   box.replaceWith(w)})};
@@ -5385,6 +5405,39 @@ new MutationObserver(()=>{const o=document.getElementById('ntm'),b=o&&o.querySel
   return `<div class="tp${c}${fu}"><b>${esc2(s.t)}</b>${sub}</div>`}).join('');
  const box=document.createElement('div');box.innerHTML=`<div class="nts trk2"><h4>${SHIP}Puntos de seguimiento</h4>${html}</div><div class="sh2" style="margin-top:12px"><p>Compartir seguimiento</p><button onclick="ntClose();trk('${esc2(p.id)}')">Rastrear contenedor</button></div>`;
  b.prepend(...box.children)}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+
+<script id="upd-js">
+/* ===== Actualización automática: avisa o actualiza sola cuando se sube una versión nueva ===== */
+(()=>{
+const LK='ct_upd_idle',gI=()=>{try{const v=localStorage.getItem(LK);return v==null?10:Math.max(0,+v||0)}catch(e){return 10}},
+ mine=()=>{const m=document.querySelector('meta[name="app-build"]');return m?m.content:''};
+let remote='',act=Date.now(),t0=Date.now(),chk=false;
+['pointerdown','keydown','touchstart','scroll','input'].forEach(e=>addEventListener(e,()=>{act=Date.now()},{passive:true,capture:true}));
+async function leer(){const u=location.origin+location.pathname+(location.pathname.endsWith('/')?'':'')+'?_='+Date.now(),r=await fetch(u,{cache:'no-store'});if(!r.ok||!r.body)return'';
+ const rd=r.body.getReader(),dec=new TextDecoder();let tx='';for(let i=0;i<40;i++){const x=await rd.read();if(x.done)break;tx+=dec.decode(x.value,{stream:true});const m=tx.match(/<meta name="app-build" content="20261223-0759"]+)"/);if(m){rd.cancel();return m[1]}if(tx.length>60000)break}try{rd.cancel()}catch(e){}return''}
+function aplicar(){try{sessionStorage.setItem('ct_upd_try',remote)}catch(e){}const u=new URL(location.href);u.searchParams.set('v',remote);location.replace(u.toString())}
+function ocupado(){const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return true;
+ return !!document.querySelector('#ntm .ntc,#fm.on,#m2.on,#modal.on,#zai.on,#xlm.on,#tccfg,#zlw.on,.mapw.fs')}
+function banner(){if(document.getElementById('updb'))return;const d=document.createElement('div');d.id='updb';
+ d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:99999;background:var(--nav,#001858);color:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 10px 30px #0006;display:flex;gap:12px;align-items:center;font-size:14px;width:max-content;max-width:92vw;box-sizing:border-box';
+ d.innerHTML='<span>🔄 Hay una <b>versión nueva</b> de la app</span><button style="border:0;border-radius:10px;padding:8px 14px;font-weight:700;background:#fff;color:#001858;cursor:pointer" onclick="updNow()">Actualizar ahora</button><button style="border:0;background:transparent;color:#fff;font-size:18px;cursor:pointer" onclick="this.parentNode.remove()" aria-label="Cerrar">✕</button>';document.body.appendChild(d)}
+window.updNow=()=>{if(remote)aplicar();else location.reload()};
+async function check(forzar){if(chk)return;chk=true;try{const r=await leer(),m=mine();if(!r||!m){return forzar?'sin':void 0}
+  remote=r;if(r==m){const b=document.getElementById('updb');if(b)b.remove();return'igual'}
+  let tried='';try{tried=sessionStorage.getItem('ct_upd_try')||''}catch(e){}
+  if(tried==r){banner();return'nueva'}                       // ya se intentó y el navegador sigue mostrando la vieja: solo avisar
+  if(Date.now()-t0<20000&&!ocupado()){aplicar();return'nueva'}  // recién abierta: actualiza ya, no hay nada que perder
+  const idle=gI();if(idle>0&&Date.now()-act>=idle*6e4&&!ocupado()){aplicar();return'nueva'}
+  banner();return'nueva'}catch(e){return'error'}finally{chk=false}}
+setTimeout(check,2500);setInterval(check,3*6e4);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(check,800)});addEventListener('online',()=>setTimeout(check,1500));
+window.updCheck=async()=>{const r=await check(true);toast(r=='nueva'?'Hay una versión nueva':r=='igual'?'Ya tienes la última versión':'No pude comprobarlo ahora');draw()};
+/* ajustes en Configuración › Datos y sistema */
+const _cs=cfSec;cfSec=function(){let h=_cs.apply(this,arguments);if(CFS=='gen'){h+=cfCard('Actualización de la app','La app revisa sola si hay una versión nueva. Así nadie tiene que usar Ctrl+R ni F5.',
+  cfRow('Actualizar sola tras minutos sin usar','Si hay versión nueva y no tocas nada ese tiempo, se actualiza sola. 0 = solo avisar con un botón. Nunca se actualiza mientras tienes un formulario abierto.',`<input type="number" min="0" max="240" value="${gI()}" onchange="try{localStorage.setItem('${LK}',this.value)}catch(e){}"> <small>min</small>`)+
+  cfRow('Versión instalada',esc(mine()||'—'),cfBtn('Buscar actualización','updCheck()','ok')))}return h};
 })();
 </script>
 
