@@ -2,7 +2,7 @@
 <html lang="es"><head>
 <script id="cl-pre">try{var e=false;try{e=self!==top}catch(x){e=true}if(!e&&!/^#[cr]\//.test(location.hash)&&!sessionStorage.getItem("ct_skip"))document.documentElement.classList.add("cl-need","cl-lock")}catch(x){}</script>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("ct_theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script><meta charset="utf-8">
-<meta name="app-build" content="20261223-0759">
+<meta name="app-build" content="20261225-1153">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <title>Connection Logistics</title>
@@ -5215,7 +5215,8 @@ function errTxt(e){const m=String(e.message||e);return m=='SINCLAVE'?'Para leer 
 function pedirClave(){ST.wait='clave';say('<b>Configura la IA gratis (una sola vez en este dispositivo):</b><br>1. Entra a <b>aistudio.google.com/apikey</b> con tu cuenta de Google.<br>2. Toca «Create API key» y copia la clave.<br>3. Pégala aquí:<div class="zag"><label class="w"><input id="zk" type="password" placeholder="Pega tu clave" autocomplete="off"></label></div><button class="zabt ok" onclick="zaiClave()">Guardar clave</button><br><small>La clave se guarda solo en este navegador. En el plan gratis, Google puede usar lo que envíes para mejorar sus productos: no subas datos personales.</small>')}
 window.zaiClave=()=>{const v=(document.getElementById('zk')||{}).value;if(!v||v.trim().length<20){say('Esa clave no parece completa.');return}try{localStorage.setItem(KEY,v.trim())}catch(e){}usoTxt();say('✔ Clave guardada. Ahora adjunta el documento.');ST.wait='doc'};
 function b64(f){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f)})}
-async function xlsTxt(f){await loadX();const wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());let o='';wb.worksheets.slice(0,3).forEach(ws=>{o+='HOJA '+ws.name+'\n';let n=0;ws.eachRow(r=>{if(n++>150)return;o+=r.values.slice(1).map(c=>c==null?'':(c.text||c.result||c)).join(' | ')+'\n'})});return o}
+let ZXL=null;const zaiLoadX=()=>window.ExcelJS?Promise.resolve():ZXL||(ZXL=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';s.onload=ok;s.onerror=()=>no(new Error('No pude cargar el lector de Excel (revisa tu conexión)'));document.head.appendChild(s);setTimeout(()=>no(new Error('El lector de Excel tardó demasiado')),15000)}).catch(e=>{ZXL=null;throw e}));
+async function xlsTxt(f){await zaiLoadX();const wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());let o='';wb.worksheets.slice(0,3).forEach(ws=>{o+='HOJA '+ws.name+'\n';let n=0;ws.eachRow(r=>{if(n++>150)return;o+=r.values.slice(1).map(c=>c==null?'':(c.text||c.result||c)).join(' | ')+'\n'})});return o}
 async function onFile(f){if(ST.busy)return;say('📎 '+E(f.name),'u');
  if(!gk()){pedirClave();return}
  if(f.size>15e6){say('Ese archivo es muy grande (máx. 15 MB).');return}
@@ -5416,7 +5417,7 @@ const LK='ct_upd_idle',gI=()=>{try{const v=localStorage.getItem(LK);return v==nu
 let remote='',act=Date.now(),t0=Date.now(),chk=false;
 ['pointerdown','keydown','touchstart','scroll','input'].forEach(e=>addEventListener(e,()=>{act=Date.now()},{passive:true,capture:true}));
 async function leer(){const u=location.origin+location.pathname+(location.pathname.endsWith('/')?'':'')+'?_='+Date.now(),r=await fetch(u,{cache:'no-store'});if(!r.ok||!r.body)return'';
- const rd=r.body.getReader(),dec=new TextDecoder();let tx='';for(let i=0;i<40;i++){const x=await rd.read();if(x.done)break;tx+=dec.decode(x.value,{stream:true});const m=tx.match(/<meta name="app-build" content="20261223-0759"]+)"/);if(m){rd.cancel();return m[1]}if(tx.length>60000)break}try{rd.cancel()}catch(e){}return''}
+ const rd=r.body.getReader(),dec=new TextDecoder();let tx='';for(let i=0;i<40;i++){const x=await rd.read();if(x.done)break;tx+=dec.decode(x.value,{stream:true});const m=tx.match(/<meta name="app-build" content="([^"]+)"/);if(m){rd.cancel();return m[1]}if(tx.length>60000)break}try{rd.cancel()}catch(e){}return''}
 function aplicar(){try{sessionStorage.setItem('ct_upd_try',remote)}catch(e){}const u=new URL(location.href);u.searchParams.set('v',remote);location.replace(u.toString())}
 function ocupado(){const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return true;
  return !!document.querySelector('#ntm .ntc,#fm.on,#m2.on,#modal.on,#zai.on,#xlm.on,#tccfg,#zlw.on,.mapw.fs')}
