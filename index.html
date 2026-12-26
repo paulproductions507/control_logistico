@@ -2,7 +2,7 @@
 <html lang="es"><head>
 <script id="cl-pre">try{var e=false;try{e=self!==top}catch(x){e=true}if(!e&&!/^#[cr]\//.test(location.hash)&&!sessionStorage.getItem("ct_skip"))document.documentElement.classList.add("cl-need","cl-lock")}catch(x){}</script>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("ct_theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script><meta charset="utf-8">
-<meta name="app-build" content="20261225-1153">
+<meta name="app-build" content="20261226-1210">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <title>Connection Logistics</title>
@@ -602,7 +602,7 @@ V.trk=()=>{const p=S.pos.find(x=>x.id==tsel);if(!p)return'<div class="card">Sele
  const E=[['Contenedor recibido en '+g.a,add(p.etd,-2),p.etd<=T||p.st!='Planeada'],['Zarpe de '+g.a,p.etd,p.st!='Planeada'&&p.etd<=T]];if(pr>0&&pr<1&&p.st!='En puerto'&&p.st!='Entregada')E.push(['En navegación · '+Math.round(pr*100)+'% de la ruta',T,false]);E.push(['Arribo a '+g.b,p.eta,p.st=='En puerto'||p.st=='Entregada']);if(p.etaCdf)E.push(['Llegada a '+(p.destino||p.recEn||'CDF'),p.etaCdf,p.st=='Entregada']);{const rv=retVence(p);if(rv||p.fDevol)E.push(['Devolución del contenedor vacío'+(rv&&!p.fDevol?' · límite de retención ('+(p.retDias??7)+' días libres)':''),p.fDevol||rv,!!p.fDevol])}
  let first=true;const ev=E.map(e=>{let c=e[2]?'d':first?'c':'';if(!e[2])first=false;return`<li class="${c}"><b>${e[0]}</b><div style="color:var(--mut)">${fd(e[1])}</div></li>`}).join('');
  const B={Tracking:`<div class="mapw"><button class="xp" onclick="xp()">⛶ Expandir</button>${ge?mapSVG(ge,pr):'<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;padding:20px;text-align:center">Sin coordenadas para esta ruta: '+esc(p.route||p.pol||'sin ruta')+'</div>'}</div><div class="card" style="margin-top:14px"><h3>Hitos del embarque</h3><ul class="tl">${ev}</ul></div>`,
- Documentos:`<div class="card"><h3>Documento vigente</h3><div class="row">${docTag(p)}<b>${p.docNum||'Sin número'}</b><span>${fmt(p.value)}</span><span style="color:var(--mut)">${p.docFecha||''}</span><span style="flex:1"></span><button class="btn" onclick="docOpen('${p.id}')">Cambiar fase</button></div>${(p.hist||[]).length?`<div class="al i">Diferencia vs. primer documento: <b>${((p.value/(p.hist[0].monto||1)-1)*100).toFixed(1)}%</b> (${fmt(p.hist[0].monto)} → ${fmt(p.value)})</div>`:''}</div><div class="card tw" style="margin-top:14px"><h3>Historial (informativo)</h3>${(p.hist||[]).length?`<table><tr><th>Fase</th><th>N.º</th><th>Monto</th><th>Reemplazado</th></tr>${p.hist.map(h=>`<tr><td>${h.tipo}</td><td>${h.num||'—'}</td><td>${fmt(h.monto)}</td><td>${h.cambio}</td></tr>`).join('')}</table>`:'<small>Aún no hay documentos anteriores.</small>'}</div>`,
+ Documentos:`${window.expCard?expCard(p):''}<div class="card" style="margin-top:14px"><h3>Documento vigente</h3><div class="row">${docTag(p)}<b>${p.docNum||'Sin número'}</b><span>${fmt(p.value)}</span><span style="color:var(--mut)">${p.docFecha||''}</span><span style="flex:1"></span><button class="btn" onclick="docOpen('${p.id}')">Cambiar fase</button></div>${(p.hist||[]).length?`<div class="al i">Diferencia vs. primer documento: <b>${((p.value/(p.hist[0].monto||1)-1)*100).toFixed(1)}%</b> (${fmt(p.hist[0].monto)} → ${fmt(p.value)})</div>`:''}</div><div class="card tw" style="margin-top:14px"><h3>Historial (informativo)</h3>${(p.hist||[]).length?`<table><tr><th>Fase</th><th>N.º</th><th>Monto</th><th>Reemplazado</th></tr>${p.hist.map(h=>`<tr><td>${h.tipo}</td><td>${h.num||'—'}</td><td>${fmt(h.monto)}</td><td>${h.cambio}</td></tr>`).join('')}</table>`:'<small>Aún no hay documentos anteriores.</small>'}</div>`,
  Mensajes:`<div class="card">Aún no hay mensajes. Aquí se registrará la comunicación con la naviera y el agente de carga.</div>`,
  Novedades:`<div class="card"><h3>Novedades</h3>${alerts().filter(x=>x.m.startsWith(p.id)).map(x=>`<div class="al ${x.t}">${x.m}</div>`).join('')||'<div class="al i">Sin novedades: el embarque sigue su curso normal.</div>'}</div>`,
  'Cargos y Saldos':`<div class="card tw"><h3>Cargos y saldos</h3><table><tr><th>Concepto</th><th>Monto</th></tr><tr><td>Flete cotizado (${p.cont})</td><td>${fmt(p.freight)}</td></tr><tr><td>Flete pagado del contenedor</td><td>${fmt(fleteCont(fgOf(p)))}</td></tr><tr><td><b>Flete prorrateado de esta factura</b></td><td><b>${fmt(fleteProp(p))}</b></td></tr><tr><td>Gastos de origen y destino (prorrateados)</td><td>${fmt(gastosProp(p))}</td></tr><tr><td>Promedio histórico de la ruta</td><td>${fmt(av)}</td></tr><tr><td>Diferencia vs. promedio</td><td style="color:${p.freight>av?'var(--bad)':'var(--ok)'}">${p.freight&&av?((p.freight/av-1)*100).toFixed(1)+'%':'—'}</td></tr><tr><td>Valor de la mercancía</td><td>${fmt(p.value)}</td></tr><tr><td>Flete / valor de mercancía</td><td>${p.value?(p.freight/p.value*100).toFixed(1)+'%':'—'}</td></tr></table></div>`,
@@ -3831,7 +3831,7 @@ async function rvTok(o){const u8=new TextEncoder().encode(JSON.stringify(o));try
 async function rvDec(t){const u8=unb64u(t.slice(1));if(t[0]=='z'){const ds=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(ds).text())}return JSON.parse(new TextDecoder().decode(u8))}
 async function rvLink(b,c){const p=c.p,pp={};['st','etd','eta','pol','pod','origen','route','ee','estC'].forEach(f=>{if(p[f]!==undefined)pp[f]=p[f]});
   const cf=cbCfg(),vig=+cfg().vig||7,o={v:1,k:c.k,bd:c.badge,p:pp,g:ntNow(),exp:add((p.eta&&p.eta>T)?p.eta:T,vig),b:{n:b.name,e:b.email||'',c:b.code||'',a:b.assistants||[]},tr:cf.trafico||'',sb:cf.submit||'',th:cfg().temaComp||'petroleo',
-    r:c.L.map(x=>[x.dep||'',x.docNum||x.id,x.tipoDoc||'Pedido',x.prov||'',Number(x.value)||0,hasOC(x)?String(x.ocErp):'',x.id])};
+    r:c.L.map(x=>[x.dep||'',x.docNum||x.id,x.tipoDoc||'Pedido',x.prov||'',Number(x.value)||0,hasOC(x)?String(x.ocErp):'',x.id,(window.docUrl&&docUrl(x,'FACTURA'))||'',(window.docUrl&&docUrl(x,'BL'))||''])};
   return cbBase()+'#r/'+await rvTok(o)}
 async function build(b,withMaps){
   const w=win(),C=conts(b,w.d,w.h);if(!C.length)return null;
@@ -3839,7 +3839,7 @@ async function build(b,withMaps){
   const cards=[],resumen=[];
   for(let i=0;i<C.length;i++){const c=C[i],p=c.p,dep=c.L,link=c.ok?await rvLink(b,c):'';
     const sin=dep.filter(x=>!hasOC(x));sinTot+=sin.length;docTot+=dep.length;const montoC=dep.reduce((a,x)=>a+(Number(x.value)||0),0);montoTot+=montoC;if(!c.ok)porConf++;
-    const rows=dep.map(x=>{const d=(dsub[x.id]||{}),arch=rsDocName(x);let href=d.fac||'';if(!href){n++;const t='@@DOC'+n+'@@';docs.push({token:t,archivo:arch,ruta:rsRutaFactura(x),fallback:cbLink(b,x.id)});href=t}
+    const rows=dep.map(x=>{const d=(dsub[x.id]||{}),arch=rsDocName(x);let href=d.fac||(window.docUrl&&docUrl(x,'FACTURA'))||'';if(!href){n++;const t='@@DOC'+n+'@@';docs.push({token:t,archivo:arch,ruta:rsRutaFactura(x),fallback:cbLink(b,x.id)});href=t}
       const oc=hasOC(x)?'<b>OC '+esc(x.ocErp)+'</b>':'<b style="color:#92400e;background:#fef3c7">&nbsp;Pendiente&nbsp;</b><div style="color:#b91c1c;font-size:11.5px;margin-top:3px">Se requiere la orden de compra</div>';
       return `<tr><td style="${TD}">${esc(x.dep||'')}</td><td style="${TD}">${esc(x.docNum||x.id)}</td><td style="${TD}">${esc(x.prov||'—')}</td><td align="right" style="${TD};text-align:right">${mon(x.value)}</td><td style="${TD}">${oc}</td><td style="${TD}"><a href="${href}" style="color:#1d4ed8">Descargar</a></td></tr>`}).join('');
     const al=sin.length?`<div style="background:#fef2f2;border:1px solid #fecaca;padding:8px 12px;margin:0 0 10px;font-size:13px;color:#7f1d1d"><b>Aún no tenemos registrada la orden de compra de ${sin.length==1?'1 documento':sin.length+' documentos'}:</b> ${sin.map(x=>'<b>'+esc(x.docNum||x.id)+'</b> ('+esc(x.tipoDoc||'Pedido')+')').join(', ')}. Se requiere la orden de compra.</div>`:'';
@@ -3969,7 +3969,7 @@ window.rsAsig=(id,q)=>{const n=depList()[q];if(n==null)return;const T=rsTB(),A={
 window.rsSet=(k,v)=>{if(k=='desde'||k=='hasta'){const w=win(),o=k=='desde'?'hasta':'desde',a=k=='desde'?v:w.d,b=k=='hasta'?v:w.h;if(v&&a&&b&&a>b)set(o,v)}set(k,(k=='todos'||k=='todosDeps'||k=='progOn')?!!v:v);rsRepaint()};
 window.rsReset=()=>{set('desde','');set('hasta','');rsRepaint()};
 /* ===== Documentos → Dropbox → (flujo Power Automate) → SharePoint, en 2 carpetas: consolidador y proveedor ===== */
-const DOC_PEND='/documentos/pendientes',DOC_CONF='/documentos/confirmados',DOC_TIPOS=['FACTURA','PACKING LIST','BL','CERTIFICADO DE ORIGEN','OTRO'];
+const DOC_PEND='/documentos/pendientes',DOC_CONF='/documentos/confirmados',DOC_TIPOS=['FACTURA','BL','PACKING LIST','CERTIFICADO DE ORIGEN','PEDIDO','ORDEN DE COMPRA','OTRO'];
 window.rsTipo={};
 const ok2=x=>ok(x).replace(/[#%]/g,'').replace(/[. ]+$/,'');
 const rsFill=(t,v)=>String(t).replace(/\{(\w+)\}/g,(m,k)=>v[k]!=null?v[k]:m).replace(/\/{2,}/g,'/');
@@ -3994,8 +3994,9 @@ async function dbxPut(path,buf){const hash=await dbxHash(buf),arg=JSON.stringify
     const j=await r.json();if(j.size===buf.byteLength&&j.content_hash===hash)return j;throw new Error('El archivo llegó incompleto')}catch(e){fallo=e;if(i<3)await new Promise(f=>setTimeout(f,2000*i))}}throw fallo}
 async function dbxExiste(path){await dbxTok();const r=await fetch('https://api.dropboxapi.com/2/files/get_metadata',{method:'POST',headers:{Authorization:'Bearer '+dbxAcceso.token,'Content-Type':'application/json'},body:JSON.stringify({path})});
   if(r.ok)return true;if(r.status==409)return false;if(r.status==401)dbxAcceso.vence=0;throw new Error('Dropbox respondió '+r.status)}
+async function dbxLeer(path){await dbxTok();const r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+dbxAcceso.token,'Dropbox-API-Arg':JSON.stringify({path})}});if(!r.ok)return'';return await r.text()}
 async function dbxBorrar(path){try{await dbxTok();await fetch('https://api.dropboxapi.com/2/files/delete_v2',{method:'POST',headers:{Authorization:'Bearer '+dbxAcceso.token,'Content-Type':'application/json'},body:JSON.stringify({path})})}catch(e){}}
-const rsDocSet=(id,rec)=>{S.docUp=S.docUp||{};const a=S.docUp[id]=S.docUp[id]||[],k=a.findIndex(d=>d.tipo==rec.tipo);if(k>=0)a[k]=rec;else a.push(rec);try{save()}catch(e){}return rec};
+const rsDocSet=(id,rec)=>{S.docUp=S.docUp||{};const a=S.docUp[id]=S.docUp[id]||[],k=a.findIndex(d=>d.tipo==rec.tipo&&(rec.tipo!='OTRO'||d.n==rec.n));if(k>=0)a[k]=rec;else a.push(rec);try{save()}catch(e){}return rec};
 const OKEXT=['pdf','xls','xlsx','xlsm','csv','doc','docx','jpg','jpeg','png','webp','heic'];
 window.rsSubir=async function(id,fl){const p=S.pos.find(x=>x.id==id);if(!p||!fl)return;const tipo=window.rsTipo[id]||'FACTURA',ex=((/\.([A-Za-z0-9]{2,5})$/.exec(fl.name)||[])[1]||'pdf').toLowerCase();
   if(!OKEXT.includes(ex)){toastRS('Formato no permitido: .'+ex+'. Usa PDF, Excel, Word o imagen.');return}
@@ -4005,7 +4006,7 @@ window.rsSubir=async function(id,fl){const p=S.pos.find(x=>x.id==id);if(!p||!fl)
   const destinos=rsRutas(p,nm).map(d=>Object.assign(d,{carpeta:d.ruta.slice(0,d.ruta.lastIndexOf('/'))})),rec=rsDocSet(id,{tipo,n:nm,estado:'subiendo',f:ntNow(),destinos});rsRepaint();
   try{const buf=await fl.arrayBuffer();if(buf.byteLength<200)throw new Error('El archivo parece vacío');
     await dbxPut(DOC_PEND+'/'+nm,buf);
-    const man={v:1,archivo:nm,tipo,factura:p.docNum||p.id,proveedor:p.prov||'',bl:p.bl||'',agente:p.agente||'',subido:ntNow(),destinos};
+    const man={v:2,enlace:true,archivo:nm,tipo,factura:p.docNum||p.id,proveedor:p.prov||'',bl:p.bl||'',agente:p.agente||'',subido:ntNow(),destinos};
     await dbxPut(DOC_PEND+'/'+nm+'.json',new TextEncoder().encode(JSON.stringify(man,null,1)).buffer);
     rec.estado='dropbox';rec.dbx=Date.now();rsDocSet(id,rec);toastRS('En Dropbox ✓ · el flujo lo pasa a SharePoint en unos minutos.')}
   catch(e){rec.estado='error';rec.err=e.message;rsDocSet(id,rec);toastRS('No se pudo subir: '+e.message)}
@@ -4016,7 +4017,7 @@ window.rsDrop=(e,id)=>{e.preventDefault();const fl=e.dataTransfer&&e.dataTransfe
 let rsRevBusy=0;
 async function rsDocRevisar(){if(rsRevBusy||!dbxOn())return;const pend=[];Object.keys(S.docUp||{}).forEach(id=>S.docUp[id].forEach(d=>{if(d.estado=='dropbox')pend.push(d)}));if(!pend.length)return;rsRevBusy=1;
   try{let ch=0;for(const d of pend){const okp=DOC_CONF+'/'+d.n+'.ok';
-    if(await dbxExiste(okp)){d.estado='sharepoint';d.sp=Date.now();ch++;await dbxBorrar(okp);toastRS('✔ Llegó a SharePoint: '+d.n)}
+    if(await dbxExiste(okp)){let oj={};try{oj=JSON.parse(await dbxLeer(okp)||'{}')}catch(e){}const u=oj.urlProveedor||oj.url||oj.urlConsolidador||'';d.estado='sharepoint';d.sp=Date.now();if(u)d.url=u;if(oj.urlConsolidador)d.urlC=oj.urlConsolidador;if(oj.urlProveedor)d.urlP=oj.urlProveedor;try{window.expEnlace&&expEnlace(d)}catch(e){}ch++;await dbxBorrar(okp);toastRS('✔ Llegó a SharePoint: '+d.n)}
     else if(Date.now()-(d.dbx||0)>900000||(Date.now()-(d.dbx||0)>120000&&!(await dbxExiste(DOC_PEND+'/'+d.n+'.json')))){d.estado='perdido';ch++}}
     if(ch){try{save()}catch(e){}rsRepaint()}}catch(e){}finally{rsRevBusy=0}}
 window.rsDocRevisar=rsDocRevisar;setInterval(rsDocRevisar,12000);
@@ -4085,7 +4086,7 @@ function rvView(){const d=RV.d;if(!d)return rvHead()+`<div class="card"><h3>Enla
   const p=d.p,done=p.st=='En puerto'||p.st=='Entregada',tr=Math.max(0,days(p.etd,p.eta)),pe=Math.max(0,days(T,p.eta)),tx=Math.min(tr,Math.max(0,days(p.etd,T))),[ro,rd]=routeEnds(p).map(v=>v||'—');
   const k=(l,v)=>`<div style="min-width:120px"><small style="color:var(--mut);text-transform:uppercase;font-size:11px">${l}</small><div style="font-weight:700">${v}</div></div>`;
   const rows=d.r.map((x,i)=>{const key=d.k+'|'+x[6],env=RV.sent[key],oc=x[5]?`<b>OC ${esc(x[5])}</b>`:env?`<b style="color:#047857">✔ OC ${esc(env)} enviada</b><div style="font-size:11.5px;color:var(--mut)">Pendiente de verificación en el sistema</div>`:`<span class="tag" style="background:#d98e04">Pendiente</span><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input id="rvoc${i}" placeholder="N.º de orden de compra" style="flex:1;min-width:150px"><button class="btn" onclick="rvReg(${i})">Registrar</button></div>`;
-    return `<div style="padding:12px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:10px"><div><b>${esc(x[1])}</b> <small style="color:var(--mut)">${esc(x[2])} · ${esc(x[0])}</small><div style="font-size:13px">${esc(x[3]||'—')}</div></div><b style="white-space:nowrap">${mon(x[4])}</b></div><div style="margin-top:8px">${oc}</div></div>`}).join('');
+    return `<div style="padding:12px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:10px"><div><b>${esc(x[1])}</b> <small style="color:var(--mut)">${esc(x[2])} · ${esc(x[0])}</small><div style="font-size:13px">${esc(x[3]||'—')}</div></div><b style="white-space:nowrap">${mon(x[4])}</b></div><div style="margin-top:8px">${oc}</div>${x[7]||x[8]?`<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${x[7]?`<a class="btn g" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(x[7])}">📄 Ver factura</a>`:''}${x[8]?`<a class="btn g" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(x[8])}">🚢 Ver BL</a>`:''}</div>`:''}</div>`}).join('');
   return rvHead(d.b.n)+(RV.msg?`<div class="al ${RV.msg[0]=='✔'?'i':'w'}">${esc(RV.msg)}</div>`:'')+`<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag" style="background:${done?'#2e8b57':'var(--mar,#2563eb)'}">${done?'Ruta completada':esc(d.bd)}</span></div><h3 style="margin:8px 0 10px">Contenedor ${esc(d.k)}</h3>
    ${rvGeo(p)?`<div class="mapw" id="rvmap"><button class="xp" onclick="xp()">⛶ Expandir</button>${mapSVG(rvGeo(p),ntProg(p))}</div>`:`<div style="padding:18px;border:1px dashed var(--line);border-radius:12px"><b>${esc(ro)}</b> → <b>${esc(rd)}</b></div>`}
    <div style="display:flex;gap:18px;flex-wrap:wrap;margin:14px 0 4px">${k('Origen',esc(ro))}${k('Destino',esc(rd))}${k('Zarpe',fs(p.etd))}${k('Llegada a puerto',fs(p.eta))}${k(done?'Estado':'Días pendientes',done?'Llegó a puerto':pe+' días')}${k('Tránsito',tr+' días')}</div></div>
@@ -5442,6 +5443,53 @@ const _cs=cfSec;cfSec=function(){let h=_cs.apply(this,arguments);if(CFS=='gen'){
 })();
 </script>
 
+
+<script id="exp-js">
+/* Expediente de documentos: factura, BL, packing list… (SharePoint por Dropbox + Power Automate) */
+(function(){
+const E=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SL=[['FACTURA','Factura del proveedor','🧾'],['BL','BL (Bill of Lading)','🚢'],['PACKING LIST','Packing list','📦'],['CERTIFICADO DE ORIGEN','Certificado de origen','🏷️'],['PEDIDO','Pedido','📝'],['ORDEN DE COMPRA','Orden de compra','📑']];
+const BLOB={};
+const recs=(p,t)=>((S.docUp||{})[p.id]||[]).filter(d=>d.tipo==t);
+window.docUrl=(p,t)=>{const d=recs(p,t).find(x=>x.url);return d?d.url:''};
+window.expEnlace=d=>{/* deja el enlace también en el propio registro (campo «factura») */
+  const p=S.pos.find(x=>(((S.docUp||{})[x.id])||[]).includes(d));if(!p||!d.url)return;
+  const k={FACTURA:'linkFactura',BL:'linkBL','PACKING LIST':'linkPL'}[d.tipo];if(k)p[k]=d.url};
+const sub=(id,fl,t)=>{window.rsTipo[id]=t;rsSubir(id,fl)};
+window.expAdj=(id,t)=>{window.rsTipo[id]=t;rsPick(id)};
+window.expDrop=(e,id,t)=>{e.preventDefault();e.currentTarget.classList.remove('exdr');const fl=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(fl)sub(id,fl,t)};
+window.expOver=e=>{e.preventDefault();e.currentTarget.classList.add('exdr')};
+window.expOut=e=>e.currentTarget.classList.remove('exdr');
+const _rs=window.rsSubir;
+window.rsSubir=function(id,fl){try{if(fl){const t=window.rsTipo[id]||'FACTURA';BLOB[id+'|'+t]={u:URL.createObjectURL(fl),m:fl.type||'',n:fl.name}}}catch(e){}return _rs.apply(this,arguments)};
+window.expVer=(id,t)=>{const p=S.pos.find(x=>x.id==id);if(!p)return;const d=recs(p,t).slice(-1)[0]||{},b=BLOB[id+'|'+t];
+  if(b&&(/pdf|image/.test(b.m)||/\.(pdf|jpe?g|png|webp)$/i.test(b.n))){let m=document.getElementById('exm');if(!m){m=document.createElement('div');m.id='exm';document.body.appendChild(m);m.addEventListener('click',ev=>{if(ev.target===m)m.classList.remove('on')})}
+    m.innerHTML='<div class="exmc"><div class="exmh"><b>'+E(d.n||b.n)+'</b><span style="flex:1"></span>'+(d.url?'<a class="btn g" target="_blank" rel="noopener" href="'+E(d.url)+'">Abrir en SharePoint</a>':'')+'<button class="btn g" onclick="document.getElementById(\'exm\').classList.remove(\'on\')">Cerrar</button></div>'+(/image/.test(b.m)||/\.(jpe?g|png|webp)$/i.test(b.n)?'<div class="exmi"><img src="'+E(b.u)+'"></div>':'<iframe src="'+E(b.u)+'"></iframe>')+'</div>';m.classList.add('on');return}
+  if(d.url){window.open(d.url,'_blank','noopener');return}
+  toastRS('Todavía no hay enlace: espera a que el flujo lo pase a SharePoint.')};
+const slot=(p,t,lab,ico)=>{const L=recs(p,t),d=L.slice(-1)[0],id=E(p.id),T2=E(t);
+  const est=d?rsChip(d):'<span style="color:var(--mut);font-size:12px">Sin adjuntar</span>';
+  const ver=d&&(d.url||BLOB[p.id+'|'+t])?`<button class="btn g" onclick="expVer('${id}','${T2}')">👁 Vista previa</button>`:'';
+  const ab=d&&d.url?`<a class="btn g" style="text-decoration:none" target="_blank" rel="noopener" href="${E(d.url)}">Abrir</a>`:'';
+  return `<div class="exs ${t=='FACTURA'?'exf':''}" ondragover="expOver(event)" ondragleave="expOut(event)" ondrop="expDrop(event,'${id}','${T2}')"><i>${ico}</i><div class="exb"><b>${lab}</b><div>${est}</div>${d?`<small style="color:var(--mut)">${E(d.n||'')}</small>`:''}</div><div class="exa">${ver}${ab}<button class="btn ${d?'g':''}" onclick="expAdj('${id}','${T2}')">${d?'Reemplazar':'＋ Adjuntar'}</button></div></div>`};
+window.expCard=p=>{const otros=((S.docUp||{})[p.id]||[]).filter(d=>d.tipo=='OTRO');
+  return `<div class="card exc"><h3>Expediente de documentos</h3><p style="margin:0 0 10px;color:var(--mut);font-size:12.5px">Adjunta aquí la factura del proveedor y los demás documentos. Cada archivo se guarda en la carpeta del proveedor y en la del agente/consolidador (o DIRECTO), y queda su enlace para el comprador. También puedes arrastrar el archivo sobre cada fila.</p>${SL.map(x=>slot(p,x[0],x[1],x[2])).join('')}${otros.map(d=>`<div class="exs"><i>📎</i><div class="exb"><b>Otro</b><div>${rsChip(d)}</div><small style="color:var(--mut)">${E(d.n)}</small></div><div class="exa">${d.url?`<a class="btn g" style="text-decoration:none" target="_blank" rel="noopener" href="${E(d.url)}">Abrir</a>`:''}</div></div>`).join('')}<div style="margin-top:8px"><button class="btn g" onclick="expAdj('${E(p.id)}','OTRO')">＋ Otro documento</button></div>${typeof dbxOn=='function'&&!dbxOn()?'<div class="al w" style="margin-top:10px">Dropbox no está conectado (Compradores › Resumen). Mientras tanto el archivo se descarga a tu equipo.</div>':''}</div>`};
+/* formulario «+»: campo de adjunto según la fase del documento */
+const MAPF={'Factura':'FACTURA','Pedido':'PEDIDO','Orden de compra':'ORDEN DE COMPRA','Proforma':'PEDIDO'};
+let FL=null;
+const _of=window.openForm;
+window.openForm=function(){const r=_of.apply(this,arguments);try{FL=null;const fm=document.getElementById('fm'),dn=document.getElementById('f_docnum');if(!fm||!dn||document.getElementById('f_adj'))return r;
+  const lab=dn.closest('label'),d=document.createElement('div');d.className='w exadj';d.innerHTML='<div id="f_adjl" style="font-weight:600;font-size:13px;margin-bottom:6px"></div><label class="exfl"><span id="f_adjt">＋ Adjuntar documento</span><input type="file" id="f_adj" accept="application/pdf,.pdf,.xls,.xlsx,.xlsm,.csv,.doc,.docx,image/*"></label><small style="display:block;color:var(--mut);margin-top:4px">Se guarda en las carpetas del proveedor y del agente, y queda el enlace para el comprador.</small>';
+  (lab&&lab.nextSibling?lab.parentNode.insertBefore(d,lab.nextSibling):fm.appendChild(d));
+  const ph=()=>{const s=document.getElementById('f_doc'),t=s?s.value:'Factura';document.getElementById('f_adjl').textContent=t=='Factura'?'Factura del proveedor (archivo)':'Documento adjunto ('+t+')'};
+  const s=document.getElementById('f_doc');if(s)s.addEventListener('change',ph);ph();
+  document.getElementById('f_adj').addEventListener('change',e=>{FL=e.target.files[0]||null;document.getElementById('f_adjt').textContent=FL?'✔ '+FL.name:'＋ Adjuntar documento'})}catch(e){}return r};
+const _sf=window.saveForm;
+window.saveForm=function(){const n=S.pos.length,fl=FL,sel=(document.getElementById('f_doc')||{}).value||'Factura';const r=_sf.apply(this,arguments);
+  try{if(fl&&S.pos.length>n){const p=S.pos[S.pos.length-1];FL=null;setTimeout(()=>sub(p.id,fl,MAPF[sel]||'FACTURA'),300)}}catch(e){}return r};
+const st=document.createElement('style');st.textContent='.exc .exs{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;margin:0 0 8px;transition:.15s;flex-wrap:wrap}.exc .exs.exf{border-style:solid;border-color:var(--mar,#2563eb);background:color-mix(in srgb,var(--mar,#2563eb) 6%,var(--card))}.exc .exs.exdr{background:color-mix(in srgb,#3b82f6 14%,var(--card));border-color:#3b82f6}.exs>i{font-style:normal;font-size:22px}.exb{flex:1;min-width:150px}.exb b{font-size:13.5px}.exa{display:flex;gap:6px;flex-wrap:wrap}.exadj{border:1px dashed var(--line);border-radius:12px;padding:10px}.exfl{display:block;cursor:pointer;padding:10px;border-radius:10px;background:color-mix(in srgb,var(--mut) 12%,var(--card));text-align:center;font-weight:600}.exfl input{display:none}#exm{position:fixed;inset:0;z-index:460;background:#0a1224cc;display:none;align-items:center;justify-content:center;padding:12px}#exm.on{display:flex}.exmc{background:var(--card);border-radius:14px;width:min(960px,100%);height:min(88vh,100%);display:flex;flex-direction:column;overflow:hidden}.exmh{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}.exmc iframe{flex:1;border:0;width:100%}.exmi{flex:1;overflow:auto;text-align:center}.exmi img{max-width:100%}';document.head.appendChild(st);
+})();
+</script>
 </body></html>
 
 <style id="cl-ship-tabs-css">
