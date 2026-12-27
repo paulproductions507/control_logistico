@@ -2,7 +2,7 @@
 <html lang="es"><head>
 <script id="cl-pre">try{var e=false;try{e=self!==top}catch(x){e=true}if(!e&&!/^#[cr]\//.test(location.hash)&&!sessionStorage.getItem("ct_skip"))document.documentElement.classList.add("cl-need","cl-lock")}catch(x){}</script>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("ct_theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script><meta charset="utf-8">
-<meta name="app-build" content="20261227-0010">
+<meta name="app-build" content="20261227-0930">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <title>Connection Logistics</title>
@@ -1517,7 +1517,7 @@ function cbExportData(){const bs=cbList().filter(b=>b.active!==false);bs.forEach
 function cbExportPortal(){const c=document.documentElement.cloneNode(true),p0={...S.pos[0]};Object.assign(p0,{id:'DEMO-0001',prov:'—',docNum:'',ocErp:'',bl:'',equipos:[],value:0,vh:0,landed:0,freight:0,dep:'—',hist:[]});c.querySelector('#xdata').textContent=JSON.stringify([p0]);['#v','#nav'].forEach(s=>{const e=c.querySelector(s);if(e)e.innerHTML=''});['#modal .f','#fm','#m2b'].forEach(s=>{const e=c.querySelector(s);if(e)e.innerHTML=''});['#mdash','#tccfg','#ctoast','#ctcloud','#ctcloud-css','#ctcl','#ctlogin','#cl-login','#cl-login-css','#cl-login-js','#cl-pre'].forEach(s=>{const e=c.querySelector(s);if(e)e.remove()});c.querySelector('head').insertAdjacentHTML('beforeend','<meta name="ct-portal" content="1">');c.querySelector('body').className='portal';cbDl('portal.html','<!doctype html>\n'+c.outerHTML)}
 /* ---------- vista Compras (configuración) ---------- */
 V.cmp=()=>{cbMotSync();const bs=cbList(),deps=cbDeps(),owner={};bs.forEach(b=>b.depts.forEach(d=>owner[d]=b.name));const sin=deps.filter(d=>!owner[d]),Q=cmQueue(),cf=cbCfg(),lg=cmLog()||{},IB=cbInbox(),pi=IB.filter(x=>x.estado=='Pendiente').length;
- const tabs=`<nav class="cfn">${[['resumen','📧','Resumen semanal',''],['buyers','👥','Compradores',''],['avisos','🔔','Avisos',Q.length?`<u>${Q.length}</u>`:''],['sol','📥','Solicitudes',pi?`<u>${pi}</u>`:''],['exp','📁','Expediente y etiquetas',''],['ajustes','⚙','Ajustes y publicación','']].map(([k,ic,l,bd])=>`<button class="${cbTab==k?'on':''}" onclick="cbTab='${k}';draw()"><i>${ic}</i>${l}${bd}</button>`).join('')}</nav>`;let body='';
+ if(cbTab=='ajustes'&&!(window.tmOn&&tmOn()))cbTab='resumen';const tabs=`<nav class="cfn">${[['resumen','📧','Resumen semanal',''],['buyers','👥','Compradores',''],['avisos','🔔','Avisos',Q.length?`<u>${Q.length}</u>`:''],['sol','📥','Solicitudes',pi?`<u>${pi}</u>`:''],['exp','📁','Expediente y etiquetas',''],['ajustes','⚙','Ajustes y publicación','']].filter(x=>x[0]!='ajustes'||(window.tmOn&&tmOn())).map(([k,ic,l,bd])=>`<button class="${cbTab==k?'on':''}" onclick="cbTab='${k}';draw()"><i>${ic}</i>${l}${bd}</button>`).join('')}</nav>`;let body='';
  if(cbTab=='buyers')body=`<div class="row"><b>Compradores y asistentes</b><span style="flex:1"></span><button class="btn" onclick="cbAdd()">+ Agregar comprador</button><button class="btn g" onclick="cbExportDir()">⬇ Directorio para el flujo</button></div>
   <p style="color:var(--mut);margin:6px 0 14px">Marca los departamentos de cada comprador. Cada departamento tiene un solo comprador: si lo marcas en otro, se mueve. Puedes agregar o quitar asistentes cuando cambie el equipo.</p>
   ${sin.length?`<div class="al w">Departamentos sin comprador: <b>${sin.map(esc).join(', ')}</b></div>`:''}
@@ -3862,12 +3862,12 @@ async function build(b,withMaps){
 /* ---- Dropbox (misma app de RECIBOS, carpeta /compras/pendientes). El envío automático lo hace el servidor (Firebase); aquí solo envío manual. ---- */
 const DBX_KEY='7pwhxr8uwihw96r',DBX_REDIRECT=location.origin+location.pathname,DBX_CARPETA='/compras/pendientes',DK='ct_dbx_rt';
 let dbxAcceso={token:'',vence:0};
-const dbxRT=()=>{try{return localStorage.getItem(DK)||''}catch(e){return''}};
+const dbxRT=()=>{try{const sh=(typeof S!=='undefined'&&S.dbx&&S.dbx.rt)||'';return sh||localStorage.getItem(DK)||''}catch(e){return''}};
 const dbxOn=()=>!!dbxRT();
 const b64url=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const sha256=d=>crypto.subtle.digest('SHA-256',d);
 async function dbxToken(params){const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams(Object.assign({client_id:DBX_KEY},params))});const j=await r.json().catch(()=>({}));
-  if(!r.ok){if(j.error=='invalid_grant'&&params.grant_type=='refresh_token'){try{localStorage.removeItem(DK)}catch(e){}rsRepaint()}throw new Error('Dropbox no autorizó. Conecta Dropbox otra vez.')}
+  if(!r.ok){if(j.error=='invalid_grant'&&params.grant_type=='refresh_token'){const sh=S.dbx&&S.dbx.rt;if(sh&&params.refresh_token===sh){S.dbx=Object.assign({},S.dbx,{rt:'',malo:Date.now()});try{save()}catch(e){}}else{try{localStorage.removeItem(DK)}catch(e){}}rsRepaint()}throw new Error('Dropbox no autorizó. Conecta Dropbox otra vez.')}
   dbxAcceso={token:j.access_token,vence:Date.now()+(j.expires_in-120)*1000};return j}
 async function dbxHash(buf){const p=[];for(let i=0;i<buf.byteLength;i+=4194304)p.push(new Uint8Array(await sha256(buf.slice(i,i+4194304))));const t=new Uint8Array(p.length*32);p.forEach((x,i)=>t.set(x,i*32));return[...new Uint8Array(await sha256(t))].map(b=>b.toString(16).padStart(2,'0')).join('')}
 async function dbxSubir(nombre,obj){
@@ -3887,12 +3887,16 @@ async function dbxRegreso(){const q=new URLSearchParams(location.search),code=q.
   if(!code||q.get('state')!==sessionStorage.getItem('dbxState'))return;
   history.replaceState(null,'',location.pathname+location.hash);
   try{const j=await dbxToken({grant_type:'authorization_code',code,redirect_uri:DBX_REDIRECT,code_verifier:sessionStorage.getItem('dbxVerifier')});
-    localStorage.setItem(DK,j.refresh_token);toastRS('Dropbox conectado');rsRepaint()}catch(e){toastRS('No se pudo conectar Dropbox: '+e.message)}}
+    localStorage.setItem(DK,j.refresh_token);S.dbx={rt:j.refresh_token,f:ntNow()};try{save()}catch(e){}toastRS('Dropbox conectado para todos los equipos y para el robot');rsRepaint()}catch(e){toastRS('No se pudo conectar Dropbox: '+e.message)}}
 window.rsDbxOn=async()=>{const verifier=b64url(crypto.getRandomValues(new Uint8Array(48))),estado=b64url(crypto.getRandomValues(new Uint8Array(16)));
   sessionStorage.setItem('dbxVerifier',verifier);sessionStorage.setItem('dbxState',estado);
   const q=new URLSearchParams({client_id:DBX_KEY,response_type:'code',redirect_uri:DBX_REDIRECT,state:estado,code_challenge:b64url(await sha256(new TextEncoder().encode(verifier))),code_challenge_method:'S256',token_access_type:'offline'});
   location.href='https://www.dropbox.com/oauth2/authorize?'+q};
-window.rsDbxOff=()=>{try{localStorage.removeItem(DK)}catch(e){}dbxAcceso={token:'',vence:0};rsRepaint()};
+window.rsDbxOff=()=>{if(!confirm('Esto desconecta Dropbox en TODOS los equipos y para el robot. ¿Continuar?'))return;try{localStorage.removeItem(DK)}catch(e){}S.dbx={rt:'',off:Date.now()};try{save()}catch(e){}dbxAcceso={token:'',vence:0};rsRepaint()};
+/* Si este equipo ya tenía Dropbox conectado y la nube aún no tiene la clave, se comparte sola (así todos los equipos y el robot quedan conectados) */
+(()=>{let hecho=false;const t=setInterval(async()=>{try{if(hecho)return;if(!(window.rsRobotListo&&rsRobotListo()))return;if(S.dbx&&S.dbx.rt){hecho=true;clearInterval(t);return}
+  const loc=localStorage.getItem(DK)||'';if(!loc){hecho=true;clearInterval(t);return}
+  await dbxToken({grant_type:'refresh_token',refresh_token:loc});if(S.dbx&&S.dbx.rt){hecho=true;clearInterval(t);return}S.dbx={rt:loc,f:ntNow(),auto:1};save();hecho=true;clearInterval(t)}catch(e){}},4000)})();
 window.rsDbxKey=async()=>{try{await navigator.clipboard.writeText(dbxRT());toastRS('Clave copiada. Pégala en GitHub como secreto DROPBOX_REFRESH_TOKEN (es secreta).')}catch(e){toastRS('No se pudo copiar: '+e.message)}};
 window.rsAhora=()=>{set('forzar',Date.now());toastRS('Solicitado: el robot lo ejecuta en su próxima ronda (máx. 10 min).');rsRepaint()};
 
@@ -3934,7 +3938,7 @@ const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'
 function dbxSec(SEC,H){const c=cfg(),on=dbxOn(),A=S.rsAuto,u=A&&A.ultimo,vis=A&&A.visto?+A.visto:0,vivo=vis&&Date.now()-vis<30*36e5;
   const dsel=DIAS.map((n,i)=>`<option value="${i}" ${(c.progDia==null?5:+c.progDia)==i?'selected':''}>${n}</option>`).join('');
   const est=!A?'<span style="color:#b45309">Sin señal del robot todavía: falta instalar el robot de GitHub (ver instrucciones).</span>':vivo?'<span style="color:#047857"><b>Robot activo</b></span>':'<span style="color:#b91c1c"><b>El robot no ha reportado en más de 30 horas</b>: revisa GitHub → Actions.</span>';
-  const hist=(A&&A.historial||[]).slice(0,5).map(h=>`<div style="font-size:12px;color:var(--mut)">${h.ok?'✔':'✖'} ${esc(h.fecha||'')} · ${h.n||0} correo(s)${h.prueba?' · PRUEBA':''}${rsRetr(h)}${h.error?' · '+esc(h.error):''}</div>`).join('');
+  const hist=(A&&A.historial||[]).slice(0,5).map(h=>`<div style="font-size:12px;color:var(--mut)">${h.ok?'✔':'✖'} ${esc(h.fecha||'')} · ${h.n||0} correo(s)${h.prueba?' · PRUEBA':''}${rsRetr(h)}${h.error?' · '+esc(h.error):''}</div>`).join('')+(()=>{try{const d0=c.progDia==null?5:+c.progDia,hm=String(c.progHora||'15:00').split(':').map(Number),t=(((d0*1440+(hm[0]||0)*60+(hm[1]||0)-rsAdel(c))%10080)+10080)%10080,q=x=>String(x).padStart(2,'0'),oc=paOcc({progDia:Math.floor(t/1440),progHora:q(Math.floor(t%1440/60))+':'+q(t%60)}),H2=(A&&A.historial)||[],env=H2.some(h=>h.k==oc.key&&h.ok),it=(A&&A.intentos||{})[oc.key]||0;return '<div style="font-size:12px;margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(148,163,184,.15)"><b>Diagnóstico</b> · Último turno programado del robot: '+esc(oc.key)+' (hora Panamá) → '+(env?'<span style="color:#047857">enviado</span>':'<span style="color:#b91c1c">sin envío registrado</span>')+(it?' · intentos fallidos: '+it:'')+'. Dropbox: '+(dbxOn()?'<span style="color:#047857">conectado (compartido)</span>':'<span style="color:#b91c1c">sin conectar</span>')+'.'+(S.dbx&&S.dbx.malo?' <span style="color:#b91c1c">La clave anterior de Dropbox dejó de valer.</span>':'')+'</div>'}catch(e){return''}})();
   return `<div style="${SEC}"><div style="${H}">Envío automático (lo hace un robot gratuito de GitHub, sin abrir la app)</div>
    <div style="margin:0 0 8px;font-size:13px">${est}${u?'<br><small style="color:var(--mut)">Último envío: '+esc(u.fecha||'')+' · '+(u.ok?u.n+' correo(s)':'falló')+(u.prueba?' · modo PRUEBA':'')+'</small>':''}</div>
    <label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-size:13px;cursor:pointer"><input type="checkbox" style="width:18px;height:18px;margin:1px 0 0;flex:none;cursor:pointer" ${c.progOn?'checked':''} onchange="rsSet('progOn',this.checked)"><span><b>Activar envío automático semanal</b></span></label>
@@ -3996,6 +4000,7 @@ async function dbxPut(path,buf){const hash=await dbxHash(buf),arg=JSON.stringify
 async function dbxExiste(path){await dbxTok();const r=await fetch('https://api.dropboxapi.com/2/files/get_metadata',{method:'POST',headers:{Authorization:'Bearer '+dbxAcceso.token,'Content-Type':'application/json'},body:JSON.stringify({path})});
   if(r.ok)return true;if(r.status==409)return false;if(r.status==401)dbxAcceso.vence=0;throw new Error('Dropbox respondió '+r.status)}
 async function dbxLeer(path){await dbxTok();const r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+dbxAcceso.token,'Dropbox-API-Arg':JSON.stringify({path})}});if(!r.ok)return'';return await r.text()}
+window.dbxOn=dbxOn;window.dbxBlob=async path=>{try{await dbxTok();const r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+dbxAcceso.token,'Dropbox-API-Arg':JSON.stringify({path}).replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))}});return r.ok?await r.blob():null}catch(e){return null}};
 async function dbxBorrar(path){try{await dbxTok();await fetch('https://api.dropboxapi.com/2/files/delete_v2',{method:'POST',headers:{Authorization:'Bearer '+dbxAcceso.token,'Content-Type':'application/json'},body:JSON.stringify({path})})}catch(e){}}
 const rsDocSet=(id,rec)=>{S.docUp=S.docUp||{};const a=S.docUp[id]=S.docUp[id]||[],k=a.findIndex(d=>d.tipo==rec.tipo&&!!d.ct==!!rec.ct&&(['FACTURA','BL','PACKING LIST','CERTIFICADO DE ORIGEN','PEDIDO','ORDEN DE COMPRA'].includes(rec.tipo)||d.n==rec.n));if(k>=0)a[k]=rec;else a.push(rec);try{save()}catch(e){}return rec};
 const OKEXT=['pdf','xls','xlsx','xlsm','csv','doc','docx','jpg','jpeg','png','webp','heic'];
@@ -4037,7 +4042,7 @@ function panel(){const c=cfg(),w=win(),bs=rsBuyers(),ds=dk(),
   return `<div id="rs-panel"><div class="cfh"><h2>Resumen semanal de embarques</h2></div>
   <p style="margin:0;color:var(--mut);font-size:13px">Genera un correo por comprador con sus contenedores, mapa de ruta, enlace "Ver ruta" sin login y enlaces a los documentos. El envío semanal es automático (robot de GitHub → Dropbox → SharePoint → correo). Los botones «Generar» son solo para envíos manuales.</p>
 
-  ${dbxSec(SEC,H)}
+  ${(window.tmOn&&tmOn())?dbxSec(SEC,H):''}
 
   <div style="${SEC}"><div style="${H}">1 · Período</div>
    <div class="pf">${inp('Desde','desde',w.d,'date')}${inp('Hasta','hasta',w.h,'date')}</div>
@@ -4049,8 +4054,8 @@ function panel(){const c=cfg(),w=win(),bs=rsBuyers(),ds=dk(),
    ${(window.tmOn&&tmOn())||c.todosDeps?chk('todosDeps',c.todosDeps,'<b>PRUEBA</b>: enviar solo a PRUEBA 1 y PRUEBA 2 (tú eliges los departamentos de cada uno abajo)'+' <small style="color:var(--mut)">(desmarcar para producción)</small>')+depSel(c):''}
    ${modo}</div>
 
-  <div style="${SEC}"><div style="${H}">3 · Portal y documentos</div>
-   <p style="margin:0 0 8px;color:var(--mut);font-size:12px">El botón “Ver ruta” abre un visor seguro de solo lectura: el enlace lleva dentro los datos de ese contenedor, así que <b>no hay que subir archivos a GitHub</b>. Solo hace falta que esta aplicación esté publicada en la dirección de abajo.</p><div class="pf">${inp('Dirección publicada del portal','base',c.base)}${inp('Vigencia del enlace tras recibir en CDF (días)','vig',c.vig,'number')}${inp('Carpeta de documentos en SharePoint (ruta)','docs',c.docs)}${inp('Enlace web de la carpeta de documentos','url',c.url)}</div></div>
+${(window.tmOn&&tmOn())?`  <div style="${SEC}"><div style="${H}">3 · Portal y documentos</div>
+   <p style="margin:0 0 8px;color:var(--mut);font-size:12px">El botón “Ver ruta” abre un visor seguro de solo lectura: el enlace lleva dentro los datos de ese contenedor, así que <b>no hay que subir archivos a GitHub</b>. Solo hace falta que esta aplicación esté publicada en la dirección de abajo.</p><div class="pf">${inp('Dirección publicada del portal','base',c.base)}${inp('Vigencia del enlace tras recibir en CDF (días)','vig',c.vig,'number')}${inp('Carpeta de documentos en SharePoint (ruta)','docs',c.docs)}${inp('Enlace web de la carpeta de documentos','url',c.url)}</div></div>`:''}
 
   <div style="${SEC}"><div style="${H}">4 · Compradores</div>
   <div class="row" style="margin:0 0 10px;gap:8px;flex-wrap:wrap"><button class="btn" onclick="rsGenAll()">Generar todos los resúmenes</button><button class="btn g" onclick="rsOpen()">Abrir carpeta de documentos</button></div>
@@ -4789,15 +4794,15 @@ function cfSec(){
  if(CFS=='resp'){return cfCard('Respaldo','Una copia diaria de todos los datos de la app.',
    cfRow('Respaldo automático','El robot guarda cada día una copia en Dropbox (carpeta /respaldos): 7 diarias rotativas y 12 mensuales.','<span style="color:var(--mut)">Automático</span>')+
    cfRow('Descargar ahora','Genera un archivo con todo lo que hay hoy en la app.',cfBtn('Descargar respaldo','rsRespaldoManual()','ok')))}
- if(CFS=='dbx'){const on=!!(()=>{try{return localStorage.getItem('ct_dbx_rt')}catch(e){return''}})(),A=S.rsAuto;
+ if(CFS=='dbx'){const on=dbxOn(),A=S.rsAuto;
   return cfCard('Dropbox','Conexión usada para el envío del resumen y el respaldo.',
-   cfRow('Estado',on?'Conectado en este equipo.':'Sin conectar en este equipo.',on?cfBtn('Copiar clave para el robot','rsDbxKey()')+cfBtn('Desconectar','rsDbxOff()'):cfBtn('Conectar Dropbox','rsDbxOn()','ok')))+
+   cfRow('Estado',on?'Conectado (compartido con todos los equipos y el robot).':'Sin conectar. Conéctalo una vez y queda para todos.',on?cfBtn('Copiar clave para el robot','rsDbxKey()')+cfBtn('Desconectar','rsDbxOff()'):cfBtn('Conectar Dropbox','rsDbxOn()','ok')))+
   cfCard('Robot de GitHub','Genera y envía el resumen semanal y el respaldo diario.',
    cfRow('Última señal',A&&A.visto?new Date(A.visto).toLocaleString('es-PA'):'Todavía no reporta',A&&A.visto&&Date.now()-A.visto<30*36e5?'<span style="color:#10b981">Activo</span>':'<span style="color:#f59e0b">Revisar en GitHub → Actions</span>')+
    cfRow('Último envío',A&&A.ultimo?esc(A.ultimo.fecha||'')+' · '+(A.ultimo.ok?(A.ultimo.n+' correo(s)'):'falló'):'—',''))}
  return cfCard('Datos','Importar y actualizar la información.',cfRow('Actualizar desde Excel','Agrega las filas nuevas y actualiza lo que cambió.',cfBtn('Actualizar desde Excel','xOpen()','ok')))+
   cfCard('Sistema','Opciones que siguen en la ventana anterior.',cfRow('Mapa sin conexión, Puente NetSuite y Apariencia','Descarga de mapas, asociación de órdenes de compra y estilo del Panel general.',cfBtn('Abrir','tcCfgLegacy()','ok')))}
-V.cfg=()=>`<div class="vh"><h2>Configuración</h2><span>Dashboard / Ajustes</span></div><div class="cfx"><nav class="cfn">${CFSEC.map(([k,i,t])=>`<button class="${CFS==k?'on':''}" onclick="cfgGo('${k}')"><i>${i}</i>${t}</button>`).join('')}</nav><div>${cfSec()}</div></div>`;
+V.cfg=()=>{const TECN=['resp','dbx','gen'];if(!(window.tmOn&&tmOn())&&TECN.includes(CFS))CFS='cmp';return `<div class="vh"><h2>Configuración</h2><span>Dashboard / Ajustes</span></div><div class="cfx"><nav class="cfn">${CFSEC.filter(x=>(window.tmOn&&tmOn())||!TECN.includes(x[0])).map(([k,i,t])=>`<button class="${CFS==k?'on':''}" onclick="cfgGo('${k}')"><i>${i}</i>${t}</button>`).join('')}</nav><div>${cfSec()}</div></div>`};
 VIEWS.push(['cfg','Configuración']);NI.cfg='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 /* el engranaje del encabezado abre esta página; la ventana anterior queda para mapa, NetSuite y apariencia */
 window.tcCfgLegacy=window.tcCfg;window.tcCfg=function(){go('cfg')};
@@ -5416,6 +5421,7 @@ new MutationObserver(()=>{const o=document.getElementById('ntm'),b=o&&o.querySel
 <script id="upd-js">
 /* ===== Actualización automática: avisa o actualiza sola cuando se sube una versión nueva ===== */
 (()=>{
+if(navigator.webdriver)return;/* el robot de GitHub nunca debe recargarse solo */
 const LK='ct_upd_idle',gI=()=>{try{const v=localStorage.getItem(LK);return v==null?10:Math.max(0,+v||0)}catch(e){return 10}},
  mine=()=>{const m=document.querySelector('meta[name="app-build"]');return m?m.content:''};
 let remote='',act=Date.now(),t0=Date.now(),chk=false;
@@ -5470,8 +5476,7 @@ const MIME=n=>/\.pdf$/i.test(n)?'application/pdf':/\.png$/i.test(n)?'image/png':
 const modal=(b,d)=>{let m=document.getElementById('exm');if(!m){m=document.createElement('div');m.id='exm';document.body.appendChild(m);m.addEventListener('click',ev=>{if(ev.target===m)m.classList.remove('on')})}
   const img=/image/.test(b.m);m.innerHTML='<div class="exmc"><div class="exmh"><b>'+E(d.n||b.n)+'</b><span style="flex:1"></span>'+(d.url?'<a class="btn g" target="_blank" rel="noopener" href="'+E(d.url)+'">Abrir en SharePoint</a>':'')+'<a class="btn g" download="'+E(d.n||b.n)+'" href="'+E(b.u)+'">Descargar</a><button class="btn g" onclick="document.getElementById(\'exm\').classList.remove(\'on\')">Cerrar</button></div>'+(img?'<div class="exmi"><img src="'+E(b.u)+'"></div>':'<iframe src="'+E(b.u)+'"></iframe>')+'</div>';m.classList.add('on')};
 window.expVer=async(id,n)=>{const p=S.pos.find(x=>x.id==id);if(!p)return;const d=((S.docUp||{})[id]||[]).find(x=>x.n==n)||{},k=id+'|'+n;let b=BLOB[k];
-  if(!b&&d.n&&MIME(d.n)&&typeof dbxOn=='function'&&dbxOn()){try{toastRS('Cargando vista previa…');await dbxTok();const r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+dbxAcceso.token,'Dropbox-API-Arg':JSON.stringify({path:DOC_ARCH+'/'+d.n}).replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))}});
-      if(r.ok){const bl=await r.blob();b=BLOB[k]={u:URL.createObjectURL(new Blob([bl],{type:MIME(d.n)})),m:MIME(d.n),n:d.n}}}catch(e){}}
+  if(!b&&d.n&&MIME(d.n)&&window.dbxOn&&dbxOn()){toastRS('Cargando vista previa…');const bl=await dbxBlob('/documentos/archivo/'+d.n);if(bl)b=BLOB[k]={u:URL.createObjectURL(new Blob([bl],{type:MIME(d.n)})),m:MIME(d.n),n:d.n}}
   if(b&&(/pdf|image/.test(b.m)||MIME(b.n))){modal(b.m?b:Object.assign({},b,{m:MIME(b.n)}),d);return}
   if(d.url){window.open(d.url,'_blank','noopener');return}
   toastRS('Todavía no hay enlace: espera a que el flujo lo pase a SharePoint.')};
@@ -5494,7 +5499,7 @@ window.expCard=p=>{const L=grp(p),rp=L[0],ids=L.map(x=>x.id);
   <label id="exa_ck" style="display:none;flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="exa_c" onchange="expAddT()"> Aplicar a un proveedor / factura</label>
   <label id="exa_pw">Aplicar a<select id="exa_p">${sel}</select></label>
   <button class="btn" onclick="expAddGo('${E(rp.id)}')">Elegir archivo y subir</button></div>
-  ${typeof dbxOn=='function'&&!dbxOn()?'<div class="al w" style="margin-top:10px">Dropbox no está conectado (Compradores › Resumen). Mientras tanto el archivo se descarga a tu equipo.</div>':''}</div>`};
+  ${window.dbxOn&&!dbxOn()?'<div class="al w" style="margin-top:10px">Dropbox no está conectado (Compradores › Resumen). Mientras tanto el archivo se descarga a tu equipo.</div>':''}</div>`};
 window.expAddT=()=>{const t=document.getElementById('exa_t').value,ck=document.getElementById('exa_ck'),pw=document.getElementById('exa_pw'),c=document.getElementById('exa_c');const ch=['FLETE','IMPUESTOS','OTROS GASTOS','OTRO'].includes(t),ap=t=='FACTURA';ck.style.display=ch?'flex':'none';pw.style.display=ap||(ch&&c.checked)?'':'none'};
 window.expAddGo=rid=>{const t=document.getElementById('exa_t').value,ch=['FLETE','IMPUESTOS','OTROS GASTOS','OTRO'].includes(t),c=document.getElementById('exa_c').checked,pid=document.getElementById('exa_p').value;
   const prov=t=='FACTURA'||(ch&&c),id=prov?pid:rid,solo=!prov;const f=document.createElement('input');f.type='file';f.accept='application/pdf,.pdf,.xls,.xlsx,.xlsm,.csv,.doc,.docx,image/*,.jpg,.jpeg,.png,.webp,.heic';f.onchange=()=>{if(f.files[0])sub(id,f.files[0],t,solo)};f.click()};
