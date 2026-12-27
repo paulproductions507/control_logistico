@@ -2,7 +2,7 @@
 <html lang="es"><head>
 <script id="cl-pre">try{var e=false;try{e=self!==top}catch(x){e=true}if(!e&&!/^#[cr]\//.test(location.hash)&&!sessionStorage.getItem("ct_skip"))document.documentElement.classList.add("cl-need","cl-lock")}catch(x){}</script>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("ct_theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script><meta charset="utf-8">
-<meta name="app-build" content="20261226-1410">
+<meta name="app-build" content="20261226-2100">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <title>Connection Logistics</title>
@@ -3796,7 +3796,7 @@ const rsN=x=>String(x||'').trim().toUpperCase();
 /* departamentos de cada comprador de prueba: los que elijas en el panel (si no has elegido, PRUEBA 1 y PRUEBA 2) */
 const rsTB=()=>{const A=cfg().pruebaAsig||{};return RS_TB0.map(b=>{const a=A[b.id];return Object.assign({},b,{depts:Array.isArray(a)?a.slice():b.depts.slice()})})};
 const rsDeDep=(b,p)=>(b.depts||[]).some(d=>rsN(d)===rsN(p.dep));
-window.rsBuyers=()=>cfg().todosDeps?rsTB():cbList().filter(x=>x.active!==false&&x.email);
+window.rsBuyers=()=>cfg().todosDeps?(cfg().p2on?rsTB():(T=>[Object.assign({},T[0],{depts:[...new Set(T.flatMap(b=>b.depts))]})])(rsTB())):cbList().filter(x=>x.active!==false&&x.email);
 window.rsVig=()=>Math.max(0,parseInt(cfg().vig,10)||7);
 const MS=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],ML=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const pd=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?{y:+m[1],m:+m[2]-1,d:+m[3]}:null};
@@ -3941,7 +3941,7 @@ function dbxSec(SEC,H){const c=cfg(),on=dbxOn(),A=S.rsAuto,u=A&&A.ultimo,vis=A&&
    <div class="pf"><label style="display:block;margin:0;font-size:12px;color:var(--mut)">Día<select style="width:100%;margin-top:3px" onchange="rsSet('progDia',this.value)">${dsel}</select></label><label style="display:block;margin:0;font-size:12px;color:var(--mut)">Hora (Panamá)<input type="time" style="width:100%;margin-top:3px" value="${esc(c.progHora||'15:00')}" onchange="rsSet('progHora',this.value)"></label></div>
    <label style="display:block;margin:10px 0 0;font-size:12px;color:var(--mut)">Adelanto del robot (minutos antes)<input type="number" min="0" max="60" style="width:100%;margin-top:3px" value="${rsAdel(c)}" onchange="rsSet('adel',this.value)"></label>
    <small style="display:block;margin-top:4px;color:var(--mut)">El robot revisa cada ~10 min y tarda ~3 min en enviar. Con ${rsAdel(c)} min de adelanto, el correo llega cerca de la hora programada.</small>
-   <small style="display:block;margin-top:8px;color:var(--mut)">${c.todosDeps?'Modo PRUEBA activo: solo reciben correo PRUEBA 1 ('+RS_TB0[0].email+') y PRUEBA 2 ('+RS_TB0[1].email+'), cada uno con los departamentos que elijas abajo. Nadie más recibe nada.':'Modo PRODUCCIÓN: cada correo va a su comprador (con copia a sus asistentes).'} El cambio de modo aplica desde el siguiente envío.</small>
+   <small style="display:block;margin-top:8px;color:var(--mut)">${c.todosDeps?'Modo PRUEBA activo: solo recibe correo PRUEBA 1 ('+RS_TB0[0].email+')'+(c.p2on?' y PRUEBA 2 ('+RS_TB0[1].email+'), cada uno con los departamentos que elijas abajo.':', con todos los departamentos en un solo correo.')+' Nadie más recibe nada.':'Modo PRODUCCIÓN: cada correo va a su comprador (con copia a sus asistentes).'} El cambio de modo aplica desde el siguiente envío.</small>
    <div class="row" style="margin:10px 0 0;gap:8px;flex-wrap:wrap"><button class="btn g" onclick="rsAhora()">Probar ahora (el robot lo hace en la próxima ronda, máx. 10 min)</button></div>
    ${hist?'<div style="margin-top:10px">'+hist+'</div>':''}
    <details style="margin-top:12px"><summary style="cursor:pointer;font-size:12.5px;color:var(--mut)">Dropbox, respaldo y clave para el robot</summary><div class="row" style="margin:8px 0 0"><button class="btn g" onclick="rsRespaldoManual()">Descargar respaldo ahora</button></div>
@@ -3962,11 +3962,12 @@ const depList=()=>[...new Set(S.pos.map(p=>p.dep).filter(Boolean))].sort((a,b)=>
 window.rsDep=i=>{const n=depList()[i],c=cfg(),a=(c.pruebaDeps||[]).slice(),j=a.indexOf(n);if(j>=0)a.splice(j,1);else{if(a.length>=3){toastRS('Máximo 3 departamentos en la prueba.');return}a.push(n)}set('pruebaDeps',a.length?a:'');rsRepaint()};
 window.depSel=depSel;
 function depSel(c){if(!c.todosDeps)return'';const T=rsTB(),dl=depList(),col=['#f59e0b','#3b82f6'];
-  return T.map((b,k)=>`<div style="margin:8px 0 10px 28px"><div style="font-size:12px;color:var(--mut);margin-bottom:6px"><b>${esc(b.name)}</b> → ${esc(b.email)} · departamentos elegidos: <b>${b.depts.length}</b></div><div style="display:flex;flex-wrap:wrap;gap:6px">${dl.map((n,q)=>{const on=b.depts.some(d=>rsN(d)==rsN(n));return`<button type="button" onclick="rsAsig('${b.id}',${q})" style="padding:5px 11px;border-radius:14px;border:1px solid ${on?col[k]:'rgba(148,163,184,.5)'};background:${on?col[k]+'47':'transparent'};color:inherit;font-size:12px;cursor:pointer">${esc(n)}</button>`}).join('')}</div></div>`).join('')+`<div style="margin:0 0 6px 28px;font-size:12px;color:var(--mut)">Un departamento solo puede estar en un comprador. En producción los departamentos «PRUEBA…» nunca se envían.</div>`}
+  const p2=`<label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0 6px 28px;font-size:13px;cursor:pointer"><input type="checkbox" style="width:18px;height:18px;margin:1px 0 0;flex:none" ${c.p2on?'checked':''} onchange="rsSet('p2on',this.checked)"><span>Incluir también a <b>PRUEBA 2</b> (${esc(RS_TB0[1].email)}) <small style="color:var(--mut)">· sin marcar, todo te llega a ti (PRUEBA 1) en un solo correo con todos los departamentos</small></span></label>`;
+  return p2+(c.p2on?'':'<div style="margin:0 0 8px 28px;font-size:12px;color:var(--mut)">Se enviará <b>un solo correo</b> a PRUEBA 1 ('+esc(RS_TB0[0].email)+') con todos los departamentos.</div>')+(c.p2on?T:[]).map((b,k)=>`<div style="margin:8px 0 10px 28px"><div style="font-size:12px;color:var(--mut);margin-bottom:6px"><b>${esc(b.name)}</b> → ${esc(b.email)} · departamentos elegidos: <b>${b.depts.length}</b></div><div style="display:flex;flex-wrap:wrap;gap:6px">${dl.map((n,q)=>{const on=b.depts.some(d=>rsN(d)==rsN(n));return`<button type="button" onclick="rsAsig('${b.id}',${q})" style="padding:5px 11px;border-radius:14px;border:1px solid ${on?col[k]:'rgba(148,163,184,.5)'};background:${on?col[k]+'47':'transparent'};color:inherit;font-size:12px;cursor:pointer">${esc(n)}</button>`}).join('')}</div></div>`).join('')+`<div style="margin:0 0 6px 28px;font-size:12px;color:var(--mut)">Un departamento solo puede estar en un comprador. En producción los departamentos «PRUEBA…» nunca se envían.</div>`}
 window.rsAsig=(id,q)=>{const n=depList()[q];if(n==null)return;const T=rsTB(),A={};T.forEach(b=>A[b.id]=b.depts.slice());const o=T.find(b=>b.id==id).id,x=T.find(b=>b.id!=id).id;
   if(A[o].some(d=>rsN(d)==rsN(n)))A[o]=A[o].filter(d=>rsN(d)!=rsN(n));else{A[o].push(n);A[x]=A[x].filter(d=>rsN(d)!=rsN(n))}
   set('pruebaAsig',A);rsRepaint()}
-window.rsSet=(k,v)=>{if(k=='desde'||k=='hasta'){const w=win(),o=k=='desde'?'hasta':'desde',a=k=='desde'?v:w.d,b=k=='hasta'?v:w.h;if(v&&a&&b&&a>b)set(o,v)}set(k,(k=='todos'||k=='todosDeps'||k=='progOn')?!!v:v);rsRepaint()};
+window.rsSet=(k,v)=>{if(k=='desde'||k=='hasta'){const w=win(),o=k=='desde'?'hasta':'desde',a=k=='desde'?v:w.d,b=k=='hasta'?v:w.h;if(v&&a&&b&&a>b)set(o,v)}set(k,(k=='todos'||k=='todosDeps'||k=='progOn'||k=='p2on')?!!v:v);rsRepaint()};
 window.rsReset=()=>{set('desde','');set('hasta','');rsRepaint()};
 /* ===== Documentos → Dropbox → (flujo Power Automate) → SharePoint, en 2 carpetas: consolidador y proveedor ===== */
 const DOC_PEND='/documentos/pendientes',DOC_CONF='/documentos/confirmados',DOC_ARCH='/documentos/archivo',DOC_TIPOS=['FACTURA','BL','PACKING LIST','CERTIFICADO DE ORIGEN','PEDIDO','ORDEN DE COMPRA','FLETE','IMPUESTOS','OTROS GASTOS','OTRO'];
@@ -4045,8 +4046,7 @@ function panel(){const c=cfg(),w=win(),bs=rsBuyers(),ds=dk(),
   <div style="${SEC}"><div style="${H}">2 · Contenido del correo</div>
    <label style="display:block;margin:0 0 4px;font-size:12px;color:var(--mut)">Mapa en el correo<select style="width:100%;margin-top:3px" onchange="rsSet('mapaModo',this.value)"><option value="ruta" ${c.mapaModo!='sat'?'selected':''}>Mapa de la ruta (igual al de las notificaciones)</option><option value="sat" ${c.mapaModo=='sat'?'selected':''}>Satélite genérico por enlace (respaldo)</option></select></label>
    ${chk('todos',c.todos,'Incluir también los contenedores que siguen en tránsito sin novedad')}
-   ${chk('todosDeps',c.todosDeps,'<b>PRUEBA</b>: enviar solo a PRUEBA 1 y PRUEBA 2 (tú eliges los departamentos de cada uno abajo)'+' <small style="color:var(--mut)">(desmarcar para producción)</small>')}
-   ${depSel(c)}
+   ${(window.tmOn&&tmOn())||c.todosDeps?chk('todosDeps',c.todosDeps,'<b>PRUEBA</b>: enviar solo a PRUEBA 1 y PRUEBA 2 (tú eliges los departamentos de cada uno abajo)'+' <small style="color:var(--mut)">(desmarcar para producción)</small>')+depSel(c):''}
    ${modo}</div>
 
   <div style="${SEC}"><div style="${H}">3 · Portal y documentos</div>
@@ -5551,3 +5551,16 @@ html.rv.tpet .pth i{background:transparent}
 html.rv.tpet .pth i img{filter:grayscale(1) contrast(5) brightness(1.4);mix-blend-mode:lighten}
 html.rv #rvmap #mp use,html.rv #rvmap #mp .lb,html.rv #rvmap #mp .ol{transition:opacity .5s}
 html.rv #rvmap:not(.hd) #mp use,html.rv #rvmap:not(.hd) #mp .lb,html.rv #rvmap:not(.hd) #mp .ol{opacity:0}</style>
+<script id="tm-js">
+/* Modo de prueba oculto: 5 toques seguidos en el nombre de la app lo activan o desactivan (solo en este equipo) */
+(function(){
+const K='ct_testmode';
+window.tmOn=()=>{try{return localStorage.getItem(K)==='1'}catch(e){return false}};
+const ban=()=>{let b=document.getElementById('tmb');if(!window.tmOn()){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='tmb';b.textContent='🧪 Modo de prueba';b.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:300;background:#f59e0b;color:#000;font:700 11px Inter,sans-serif;padding:3px 10px;border-radius:10px;opacity:.9;pointer-events:none';document.body.appendChild(b)}};
+let n=0,t=0;
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('aside .lt');if(!el)return;const now=Date.now();n=now-t<1200?n+1:1;t=now;
+  if(n>=5){n=0;const on=!window.tmOn();try{localStorage.setItem(K,on?'1':'0')}catch(x){}ban();try{toastRS(on?'🧪 Modo de prueba ACTIVADO (solo en este equipo)':'Modo de prueba desactivado')}catch(x){}try{draw()}catch(x){}}});
+ban();
+})();
+</script>
