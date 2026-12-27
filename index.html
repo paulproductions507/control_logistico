@@ -2,7 +2,7 @@
 <html lang="es"><head>
 <script id="cl-pre">try{var e=false;try{e=self!==top}catch(x){e=true}if(!e&&!/^#[cr]\//.test(location.hash)&&!sessionStorage.getItem("ct_skip"))document.documentElement.classList.add("cl-need","cl-lock")}catch(x){}</script>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("ct_theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script><meta charset="utf-8">
-<meta name="app-build" content="20261227-0930">
+<meta name="app-build" content="20261227-1300">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <title>Connection Logistics</title>
@@ -3942,8 +3942,8 @@ function dbxSec(SEC,H){const c=cfg(),on=dbxOn(),A=S.rsAuto,u=A&&A.ultimo,vis=A&&
   return `<div style="${SEC}"><div style="${H}">Envío automático (lo hace un robot gratuito de GitHub, sin abrir la app)</div>
    <div style="margin:0 0 8px;font-size:13px">${est}${u?'<br><small style="color:var(--mut)">Último envío: '+esc(u.fecha||'')+' · '+(u.ok?u.n+' correo(s)':'falló')+(u.prueba?' · modo PRUEBA':'')+'</small>':''}</div>
    <label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-size:13px;cursor:pointer"><input type="checkbox" style="width:18px;height:18px;margin:1px 0 0;flex:none;cursor:pointer" ${c.progOn?'checked':''} onchange="rsSet('progOn',this.checked)"><span><b>Activar envío automático semanal</b></span></label>
-   <div class="pf"><label style="display:block;margin:0;font-size:12px;color:var(--mut)">Día<select style="width:100%;margin-top:3px" onchange="rsSet('progDia',this.value)">${dsel}</select></label><label style="display:block;margin:0;font-size:12px;color:var(--mut)">Hora (Panamá)<input type="time" style="width:100%;margin-top:3px" value="${esc(c.progHora||'15:00')}" onchange="rsSet('progHora',this.value)"></label></div>
-   <label style="display:block;margin:10px 0 0;font-size:12px;color:var(--mut)">Adelanto del robot (minutos antes)<input type="number" min="0" max="60" style="width:100%;margin-top:3px" value="${rsAdel(c)}" onchange="rsSet('adel',this.value)"></label>
+   <div class="pf"><label style="display:block;margin:0;font-size:12px;color:var(--mut)">Día<select style="width:100%;margin-top:3px" onchange="rsProg('progDia',this.value)">${dsel}</select></label><label style="display:block;margin:0;font-size:12px;color:var(--mut)">Hora (Panamá)<input type="time" style="width:100%;margin-top:3px" value="${esc(c.progHora||'15:00')}" onchange="rsProg('progHora',this.value)"></label></div>
+   <label style="display:block;margin:10px 0 0;font-size:12px;color:var(--mut)">Adelanto del robot (minutos antes)<input type="number" min="0" max="60" style="width:100%;margin-top:3px" value="${rsAdel(c)}" onchange="rsProg('adel',this.value)"></label><div style="margin-top:10px"><button class="btn" id="rsPG" onclick="rsProgSave()">Guardar horario</button> <small style="color:var(--mut)">Cambia día, hora y adelanto, y luego pulsa guardar.</small></div>
    <small style="display:block;margin-top:4px;color:var(--mut)">El robot revisa cada ~10 min y tarda ~3 min en enviar. Con ${rsAdel(c)} min de adelanto, el correo llega cerca de la hora programada.</small>
    <small style="display:block;margin-top:8px;color:var(--mut)">${c.todosDeps?'Modo PRUEBA activo: solo recibe correo PRUEBA 1 ('+RS_TB0[0].email+')'+(c.p2on?' y PRUEBA 2 ('+RS_TB0[1].email+'), cada uno con los departamentos que elijas abajo.':', con todos los departamentos en un solo correo.')+' Nadie más recibe nada.':'Modo PRODUCCIÓN: cada correo va a su comprador (con copia a sus asistentes).'} El cambio de modo aplica desde el siguiente envío.</small>
    <div class="row" style="margin:10px 0 0;gap:8px;flex-wrap:wrap"><button class="btn g" onclick="rsAhora()">Probar ahora (el robot lo hace en la próxima ronda, máx. 10 min)</button></div>
@@ -3971,6 +3971,7 @@ function depSel(c){if(!c.todosDeps)return'';const T=rsTB(),dl=depList(),col=['#f
 window.rsAsig=(id,q)=>{const n=depList()[q];if(n==null)return;const T=rsTB(),A={};T.forEach(b=>A[b.id]=b.depts.slice());const o=T.find(b=>b.id==id).id,x=T.find(b=>b.id!=id).id;
   if(A[o].some(d=>rsN(d)==rsN(n)))A[o]=A[o].filter(d=>rsN(d)!=rsN(n));else{A[o].push(n);A[x]=A[x].filter(d=>rsN(d)!=rsN(n))}
   set('pruebaAsig',A);rsRepaint()}
+window.rsPend={};window.rsProg=(k,v)=>{rsPend[k]=v};window.rsProgSave=()=>{const p=rsPend;rsPend={};const ks=Object.keys(p);if(!ks.length){toastRS('No hay cambios de horario por guardar');return}ks.forEach(k=>set(k,p[k]));rsRepaint();toastRS('✔ Horario guardado')};
 window.rsSet=(k,v)=>{if(k=='desde'||k=='hasta'){const w=win(),o=k=='desde'?'hasta':'desde',a=k=='desde'?v:w.d,b=k=='hasta'?v:w.h;if(v&&a&&b&&a>b)set(o,v)}set(k,(k=='todos'||k=='todosDeps'||k=='progOn'||k=='p2on')?!!v:v);rsRepaint()};
 window.rsReset=()=>{set('desde','');set('hasta','');rsRepaint()};
 /* ===== Documentos → Dropbox → (flujo Power Automate) → SharePoint, en 2 carpetas: consolidador y proveedor ===== */
@@ -4761,9 +4762,9 @@ function cfSec(){
  if(CFS=='cmp'){const c=rsCfgGet(),dep=[...new Set(S.pos.map(p=>p.dep).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b))),pd=c.pruebaDeps||[],A=S.rsAuto,vivo=A&&A.visto&&Date.now()-A.visto<30*36e5,dsel=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'].map((n,i)=>`<option value="${i}" ${(c.progDia==null?5:+c.progDia)==i?'selected':''}>${n}</option>`).join('');
   return cfCard('Envío automático','El robot de GitHub genera y envía el resumen sin abrir la app.',
    cfRow('Activar envío semanal',vivo?'<span style="color:#10b981">Robot activo</span>':'<span style="color:#f59e0b">Sin señal reciente del robot</span>',cfChk(c.progOn,"rsSet('progOn',this.checked)",''))+
-   cfRow('Día y hora (Panamá)','El correo sale ese día cerca de esa hora (el robot revisa cada ~10 min).',`<select onchange="rsSet('progDia',this.value)">${dsel}</select><input type="time" value="${esc(c.progHora||'15:00')}" onchange="rsSet('progHora',this.value)">`)+
+   cfRow('Día y hora (Panamá)','El correo sale ese día cerca de esa hora (el robot revisa cada ~10 min).',`<select onchange="rsProg('progDia',this.value)">${dsel}</select><input type="time" value="${esc(c.progHora||'15:00')}" onchange="rsProg('progHora',this.value)">`)+
    cfRow('Tema de la página del comprador','Color del encabezado y del logo en el enlace «Ver ruta» que reciben los compradores. Aplica a los enlaces nuevos.',`<select onchange="rsSet('temaComp',this.value)"><option value="petroleo" ${(c.temaComp||'petroleo')=='petroleo'?'selected':''}>Verde petróleo (color de la empresa)</option><option value="azul" ${c.temaComp=='azul'?'selected':''}>Azul original</option></select>`)+
-   cfRow('Adelanto del robot (min)','Minutos antes de la hora programada en que el robot arranca, para que el correo llegue a tiempo.',`<input type="number" min="0" max="60" value="${rsAdel(c)}" onchange="rsSet('adel',this.value)">`))+
+   cfRow('Adelanto del robot (min)','Minutos antes de la hora programada en que el robot arranca, para que el correo llegue a tiempo.',`<input type="number" min="0" max="60" value="${rsAdel(c)}" onchange="rsProg('adel',this.value)">`)+cfRow('Aplicar cambios de horario','Cambia día, hora y adelanto, y luego pulsa guardar.',cfBtn('Guardar horario','rsProgSave()','ok')))+
   cfCard('Modo de envío','En PRUEBA solo reciben correo los compradores de prueba (PRUEBA 1 y PRUEBA 2).',
    cfRow('Modo PRUEBA','Desmárcalo para enviar a cada comprador (con copia a sus asistentes).',cfChk(c.todosDeps,"rsSet('todosDeps',this.checked)",'Activo'))+
    (c.todosDeps?cfRow('Departamentos de los compradores de prueba','Elige qué departamentos recibe cada uno. Solo ellos reciben correo.',depSel(c),true):''))+
