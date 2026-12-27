@@ -2,7 +2,7 @@
 <html lang="es"><head>
 <script id="cl-pre">try{var e=false;try{e=self!==top}catch(x){e=true}if(!e&&!/^#[cr]\//.test(location.hash)&&!sessionStorage.getItem("ct_skip"))document.documentElement.classList.add("cl-need","cl-lock")}catch(x){}</script>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("ct_theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script><meta charset="utf-8">
-<meta name="app-build" content="20261226-2100">
+<meta name="app-build" content="20261227-0010">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <title>Connection Logistics</title>
@@ -5207,8 +5207,11 @@ function sugerir(d){const R=ZL().filter(z=>nz(z.prov)==nz(d.prov)),top=k=>{const
 const PROMPT=`Eres un asistente de logística. Lee este documento comercial (factura, proforma, cotización, pedido o listado) y devuelve SOLO un JSON con estas claves:
 {"tipo":"Factura|Proforma|Cotización|Pedido|Excel / listado|Otro","numero":"número del documento","proveedor":"nombre del vendedor/proveedor que emite el documento","fecha":"AAAA-MM-DD o vacío","total":número total en USD,"bultos":número de cartones/bultos/cajas o null,"peso_kg":número o null,"cbm":número o null,"traspaso":"número de traspaso si aparece o vacío","lineas":[{"descripcion":"","cantidad":0,"total":0}]}
 No inventes datos: si algo no aparece, usa "" o null. Los números sin símbolos ni separadores de miles.`;
+const MODS=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-3.6-flash','gemini-2.5-flash-lite'];
 async function gem(parts){if(!gk())throw new Error('SINCLAVE');if(uso()>=450)throw new Error('LIMITE_DIA');
- const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MOD+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':gk()},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',temperature:0}})});
+ let pref='';try{pref=localStorage.getItem('ct_gm')||''}catch(e){}const L=(pref?[pref]:[]).concat(MODS.filter(m=>m!=pref));let r=null;
+ for(const m of L){r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':gk()},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',temperature:0}})});
+  if(r.status==404||r.status==503){if(m==pref){try{localStorage.removeItem('ct_gm')}catch(e){}}continue}try{if(r.ok)localStorage.setItem('ct_gm',m)}catch(e){}break}
  if(r.status==429)throw new Error('RATE');if(r.status==400||r.status==403){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error(/API key/i.test(m)?'CLAVE':'PET:'+m)}if(!r.ok)throw new Error('HTTP '+r.status);
  const j=await r.json(),t=(((j.candidates||[])[0]||{}).content||{}).parts;usoMas();usoTxt();if(!t)throw new Error('VACIO');
  return JSON.parse(t.map(p=>p.text||'').join('').replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,''))}
