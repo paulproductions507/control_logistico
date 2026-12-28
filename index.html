@@ -2,7 +2,7 @@
 <html lang="es"><head>
 <script id="cl-pre">try{var e=false;try{e=self!==top}catch(x){e=true}if(!e&&!/^#[cr]\//.test(location.hash)&&!sessionStorage.getItem("ct_skip"))document.documentElement.classList.add("cl-need","cl-lock")}catch(x){}</script>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("ct_theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script><meta charset="utf-8">
-<meta name="app-build" content="20261227-1300">
+<meta name="app-build" content="20261227-1930">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <title>Connection Logistics</title>
@@ -999,7 +999,7 @@ ${nChip(tr?'NOTIFICACIÓN DE TRÁFICO':'SEGUIMIENTO DE CARGA','#14532d','#bbf7d0
 ${nBar(pr,'#0f9d8a',esc(a||'Origen'),esc(b||'Destino'))}${tlH}${ctl}${inv}${sh}
 <p style="margin:22px 0 0;color:#64748b;font-size:12px">Mensaje automático de Connection Logistics · generado ${ntNow()}. Las novedades de este contenedor llegarán en este mismo hilo.</p></div></div>`}
 /* ---------- mapa como imagen (con tiempos) ---------- */
-function ntProg(p){let v=prog(p);if(!(v>0)&&p.st!='Entregada'&&p.etd&&p.eta&&p.etd<=T){const tot=days(p.etd,p.eta);if(tot>0)v=Math.min(.96,Math.max(.02,days(p.etd,T)/tot))}return v}
+function ntProg(p){if(p.st=='Entregada')return 1;if(p.st=='En puerto')return .97;if(p.st=='Planeada')return 0;if(p.etd&&p.eta&&days(p.etd,p.eta)>0){if(p.etd>T)return 0;if(p.eta<=T)return .97;return Math.min(.96,Math.max(.03,days(p.etd,T)/days(p.etd,p.eta)))}let v=prog(p);if(!(v>0)&&p.st!='Entregada'&&p.etd&&p.eta&&p.etd<=T){const tot=days(p.etd,p.eta);if(tot>0)v=Math.min(.96,Math.max(.02,days(p.etd,T)/tot))}return v}
 async function ntMapa(p,skip){const W0=1000,H0=520,FH=140,g=routeGeo(p),pr=ntProg(p),cv=document.createElement('canvas');cv.width=W0;cv.height=H0+FH;const c=cv.getContext('2d'),e=p.ee||[];
  c.fillStyle='#0a3552';c.fillRect(0,0,W0,H0);
  if(g){c.save();c.beginPath();c.rect(0,0,W0,H0);c.clip();const[vx,vy,vw,vh]=view(g),k=Math.max(W0/vw,H0/vh),w=W0/k,h=H0/k,x=vx+(vw-w)/2,y=vy+(vh-h)/2;
@@ -3817,7 +3817,7 @@ function conts(b,d,h){
   const g=new Map();
   S.pos.filter(p=>(cfg().todosDeps?rsDeDep(b,p):(esDe(b,p)&&!rsEsPrueba(p.dep)))&&p.st!='Entregada'&&p.st!='Planeada'&&p.etd).forEach(p=>{const raw=String((contNums(p)||[])[0]||'').trim(),ok=isCont(raw),k=ok?contNorm(raw):'~'+(contNorm(raw)||('BL'+(p.bl||p.id)));if(!g.has(k))g.set(k,{ok,raw,L:[]});g.get(k).L.push(p)});
   const out=[];g.forEach((G,key)=>{const L=G.L,k=G.ok?key:G.raw,p=L[0],z=p.etd>=d&&p.etd<=h,pu=p.st=='En puerto',ll=p.eta&&p.eta>=T&&p.eta<=add(T,7);
-    const badge=z?'Zarpó esta semana':pu?'En puerto':ll?'Llega esta semana':'En tránsito',nov=z||(pu&&p.eta>=d)||ll;
+    const ep=p.eta&&p.eta<=T,badge=z?'Zarpó esta semana':(pu||ep)?'En puerto':ll?'Llega esta semana':'En tránsito',nov=z||(pu&&p.eta>=d)||ll;
     if(cfg().todos||nov||!G.ok)out.push({k,ok:G.ok,L,p,badge,nov,z,pu})});
   out.sort((a,b)=>(b.nov-a.nov)||(a.p.eta||'').localeCompare(b.p.eta||''));return out}
 async function mapa(p){try{const u=await ntMapa(p);if(!u)return'';return await new Promise(r=>{const im=new Image();im.onload=()=>{const w=640,c=document.createElement('canvas');c.width=w;c.height=Math.round(im.height*w/im.width);c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.72))};im.onerror=()=>r('');im.src=u})}catch(e){return''}}
@@ -3837,7 +3837,7 @@ async function rvLink(b,c){const p=c.p,pp={};['st','etd','eta','pol','pod','orig
 async function build(b,withMaps){
   const w=win(),C=conts(b,w.d,w.h);if(!C.length)return null;
   const docs=[],mapas=[],dsub=cbDocs();let n=0,sinTot=0,docTot=0,montoTot=0,porConf=0;
-  const cards=[],resumen=[];
+  const cards=[],resumen=[],urgN=[];
   for(let i=0;i<C.length;i++){const c=C[i],p=c.p,dep=c.L,link=c.ok?await rvLink(b,c):'';
     const sin=dep.filter(x=>!hasOC(x));sinTot+=sin.length;docTot+=dep.length;const montoC=dep.reduce((a,x)=>a+(Number(x.value)||0),0);montoTot+=montoC;if(!c.ok)porConf++;
     const rows=dep.map(x=>{const d=(dsub[x.id]||{}),arch=rsDocName(x);let href=d.fac||(window.docUrl&&docUrl(x,'FACTURA'))||'';if(!href){n++;const t='@@DOC'+n+'@@';docs.push({token:t,archivo:arch,ruta:rsRutaFactura(x),fallback:cbLink(b,x.id)});href=t}
@@ -3845,7 +3845,8 @@ async function build(b,withMaps){
       return `<tr><td style="${TD}">${esc(x.dep||'')}</td><td style="${TD}">${esc(x.docNum||x.id)}</td><td style="${TD}">${esc(x.prov||'—')}</td><td align="right" style="${TD};text-align:right">${mon(x.value)}</td><td style="${TD}">${oc}</td><td style="${TD}"><a href="${href}" style="color:#1d4ed8">Descargar</a></td></tr>`}).join('');
     const al=sin.length?`<div style="background:#fef2f2;border:1px solid #fecaca;padding:8px 12px;margin:0 0 10px;font-size:13px;color:#7f1d1d"><b>Aún no tenemos registrada la orden de compra de ${sin.length==1?'1 documento':sin.length+' documentos'}:</b> ${sin.map(x=>'<b>'+esc(x.docNum||x.id)+'</b> ('+esc(x.tipoDoc||'Pedido')+')').join(', ')}. Se requiere la orden de compra.</div>`:'';
     const tr=Math.max(0,days(p.etd,p.eta)),pe=Math.max(0,days(T,p.eta)),tx=Math.min(tr,Math.max(0,days(p.etd,T))),[bg,fg]=BC[c.badge];
-    resumen.push({k:c.k,ok:c.ok,badge:c.badge,bg,fg,eta:fs(p.eta),nd:dep.length,sin:sin.length,monto:montoC});
+    const qi=ptInfo(p),urg=!!(qi&&qi.lim&&qi.q<=3),sit=qi&&qi.en>0?'En puerto '+qi.en+' d'+(qi.lim?'<div style="font-size:11px;color:'+(urg?'#b91c1c':'#6b7280')+'">Retiro libre hasta '+fs(qi.lim)+(qi.q>=0?' · '+qi.q+' d':' · vencido')+'</div>':''):(pe>0?'Llega en '+pe+' d':'Llega hoy');if(urg)urgN.push(c.k+(qi.q>=0?' ('+qi.q+' d)':' (vencido)'));
+    resumen.push({k:c.k,ok:c.ok,badge:c.badge,bg,fg,eta:fs(p.eta),nd:dep.length,sin:sin.length,monto:montoC,sit});
     const th=[['Departamento','left'],['Factura','left'],['Proveedor','left'],['Monto','right'],['Orden de compra','left'],['Documento','left']].map(a=>`<th align="${a[1]}" bgcolor="#f3f4f6" style="padding:7px 8px;border:${BR};background:#f3f4f6;color:#374151;font-size:12px">${a[0]}</th>`).join('');
     const titulo=c.ok?`Contenedor ${esc(c.k)}`:`Contenedor por confirmar`,sub=c.ok?'':`<div style="font-size:12.5px;color:#92400e;margin:-4px 0 10px">${c.raw?'Registrado como: “'+esc(c.raw)+'”. ':'Aún no se ha registrado el número. '}Debe tener 4 letras y 7 dígitos (ej. MSDU5345934). Mientras se confirma no podemos mostrar la ruta.</div>`;
     const pill=c.ok?`<span style="background:${bg};color:${fg};padding:3px 9px;font-size:12px;font-weight:bold">${c.badge}</span>`:`<span style="background:#e5e7eb;color:#374151;padding:3px 9px;font-size:12px;font-weight:bold">Sin registrar</span> <span style="background:${bg};color:${fg};padding:3px 9px;font-size:12px;font-weight:bold">${c.badge}</span>`;
@@ -3853,9 +3854,11 @@ async function build(b,withMaps){
     cards.push(`<table width="100%" cellpadding="0" cellspacing="0" style="border:${BR};margin:0 0 18px;font:13px Arial,sans-serif;background:#fff;border-collapse:separate"><tr><td style="padding:14px 16px"><table width="100%" cellpadding="0" cellspacing="0"><tr><td>${pill}<div style="font-size:17px;font-weight:bold;margin:8px 0 10px">${titulo}</div></td><td align="right" valign="top">${btn}</td></tr></table>${sub}<table cellpadding="0" cellspacing="0" style="margin-bottom:10px"><tr>${kp('Zarpe',fs(p.etd))}${kp('Tránsito marítimo',tr+' días')}${kp('Días transcurridos',tx+' días')}${(()=>{const q=ptInfo(p);return q&&q.en>0?kp('Días en puerto',q.en+' días'):kp('Días pendientes',pe+' días')})()}${kp('Llegada a puerto',fs(p.eta))}${(()=>{const q=ptInfo(p);return q&&q.lim?kp('Almacenaje libre hasta',fs(q.lim)+' · '+(q.q>=0?'quedan '+q.q+' día'+(q.q==1?'':'s'):'vencido hace '+(-q.q)+' día'+(q.q==-1?'':'s'))):''})()}</tr></table>${al}<table width="100%" border="1" bordercolor="#e5e7eb" cellpadding="6" cellspacing="0" style="font-size:12.5px;border-collapse:collapse;border:${BR}"><tr>${th}</tr>${rows}</table></td></tr></table>`)}
   const cnt=k=>resumen.filter(r=>r.ok&&r.badge==k).length,pl=(x,s,pp)=>x+' '+(x==1?s:pp);
   const est=[['Zarpó esta semana',cnt('Zarpó esta semana')],['En puerto',cnt('En puerto')],['Llega esta semana',cnt('Llega esta semana')],['En tránsito',cnt('En tránsito')],['Por confirmar',porConf]].filter(a=>a[1]).map(a=>a[0]+': <b>'+a[1]+'</b>').join(' &nbsp;·&nbsp; ');
-  const RH=['Contenedor','Estado','Llegada a puerto','Documentos','OC pendientes','Monto'].map((t,i)=>`<th align="${i==5?'right':'left'}" bgcolor="#f3f4f6" style="padding:7px 8px;border:${BR};background:#f3f4f6;color:#374151;font-size:12px">${t}</th>`).join('');
-  const RR=resumen.map(r=>`<tr><td style="${TD}"><b>${r.ok?esc(r.k):'Por confirmar'}</b>${r.ok||!r.k?'':'<div style="font-size:11px;color:#6b7280">'+esc(r.k)+'</div>'}</td><td style="${TD}"><span style="background:${r.bg};color:${r.fg};padding:2px 8px;font-size:12px;font-weight:bold">${r.badge}</span></td><td style="${TD}">${r.eta}</td><td style="${TD}">${r.nd}</td><td style="${TD}">${r.sin?'<b style="color:#b91c1c">'+r.sin+'</b>':'0'}</td><td align="right" style="${TD};text-align:right">${mon(r.monto)}</td></tr>`).join('');
-  const resBox=`<table width="100%" cellpadding="0" cellspacing="0" style="border:${BR};margin:0 0 20px;font:13px Arial,sans-serif;background:#fff"><tr><td style="padding:14px 16px"><div style="font-size:16px;font-weight:bold;margin:0 0 8px">Resumen de tu mercancía</div><div style="font-size:14px;line-height:1.7;margin:0 0 10px">Tienes <b>${pl(C.length,'contenedor','contenedores')}</b> con <b>${pl(docTot,'documento','documentos')}</b> por <b>${mon(montoTot)}</b>.${est?'<br>'+est:''}<br>${sinTot?'<span style="color:#b91c1c"><b>Órdenes de compra pendientes: '+sinTot+'</b></span> — necesitamos que las registres para poder liberar la mercancía.':'<b style="color:#065f46">No tienes órdenes de compra pendientes.</b>'}</div><table width="100%" border="1" bordercolor="#e5e7eb" cellpadding="6" cellspacing="0" style="font-size:12.5px;border-collapse:collapse;border:${BR}"><tr>${RH}</tr>${RR}</table></td></tr></table>`;
+  const RH=['Contenedor','Estado','Llegada a puerto','Situación','Documentos','OC pendientes','Monto'].map((t,i)=>`<th align="${i==6?'right':'left'}" bgcolor="#f3f4f6" style="padding:7px 8px;border:${BR};background:#f3f4f6;color:#374151;font-size:12px">${t}</th>`).join('');
+  const RR=resumen.map(r=>`<tr><td style="${TD}"><b>${r.ok?esc(r.k):'Por confirmar'}</b>${r.ok||!r.k?'':'<div style="font-size:11px;color:#6b7280">'+esc(r.k)+'</div>'}</td><td style="${TD}"><span style="background:${r.bg};color:${r.fg};padding:2px 8px;font-size:12px;font-weight:bold">${r.badge}</span></td><td style="${TD}">${r.eta}</td><td style="${TD}">${r.sit}</td><td style="${TD}">${r.nd}</td><td style="${TD}">${r.sin?'<b style="color:#b91c1c">'+r.sin+'</b>':'0'}</td><td align="right" style="${TD};text-align:right">${mon(r.monto)}</td></tr>`).join('');
+  const kt=(n,l,c,bg)=>`<td width="25%" style="padding:0 3px"><table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${bg||'#f9fafb'}" style="border:${BR};padding:12px 4px;background:${bg||'#f9fafb'}"><div style="font-size:22px;font-weight:bold;color:${c||'#111827'};line-height:1.1">${n}</div><div style="font-size:10.5px;color:#6b7280;text-transform:uppercase;margin-top:4px">${l}</div></td></tr></table></td>`,
+  kpis=`<table width="100%" cellpadding="0" cellspacing="0" style="margin:0 -3px 14px"><tr>${kt(C.length,'Contenedores')}${kt(docTot,'Facturas')}${kt(mon(montoTot),'Monto total')}${sinTot?kt(sinTot,'OC pendientes','#b91c1c','#fef2f2'):kt('0','OC pendientes','#065f46','#ecfdf5')}</tr></table>${urgN.length?'<div style="background:#fffbeb;border:1px solid #fcd34d;padding:9px 12px;margin:0 0 14px;font-size:13px;color:#78350f"><b>⚠ Almacenaje por vencer:</b> '+urgN.map(esc).join(', ')+'. Coordina el retiro para evitar cargos.</div>':''}`;
+  const resBox=`<table width="100%" cellpadding="0" cellspacing="0" style="border:${BR};margin:0 0 20px;font:13px Arial,sans-serif;background:#fff"><tr><td style="padding:14px 16px">${kpis}<div style="font-size:16px;font-weight:bold;margin:0 0 8px">Resumen de tu mercancía</div><div style="font-size:14px;line-height:1.7;margin:0 0 10px">Tienes <b>${pl(C.length,'contenedor','contenedores')}</b> con <b>${pl(docTot,'documento','documentos')}</b> por <b>${mon(montoTot)}</b>.${est?'<br>'+est:''}<br>${sinTot?'<span style="color:#b91c1c"><b>Órdenes de compra pendientes: '+sinTot+'</b></span> — necesitamos que las registres para poder liberar la mercancía.':'<b style="color:#065f46">No tienes órdenes de compra pendientes.</b>'}</div><table width="100%" border="1" bordercolor="#e5e7eb" cellpadding="6" cellspacing="0" style="font-size:12.5px;border-collapse:collapse;border:${BR}"><tr>${RH}</tr>${RR}</table></td></tr></table>`;
   const html=`<div style="width:100%;font:14px Arial,sans-serif;color:#111827"><div style="padding:6px 0 14px;margin:0 0 6px;border-bottom:3px solid #111827;color:#000"><div style="font-size:13px;letter-spacing:.14em;font-weight:bold;color:#374151">REPORTE DE COMPRAS</div><div style="font-size:28px;font-weight:bold;margin-top:6px;line-height:1.2;color:#000">Resumen semanal de embarques</div><div style="font-size:17px;margin-top:8px;color:#111827">${fl(w.d,w.h)}</div></div><div style="padding:18px 0 16px;font-size:15px;line-height:1.7"><b>Estimado comprador:</b> este es el resumen de tu mercancía con novedades del ${fa(w.d,w.h)}. Usa <b>Ver ruta</b> para seguir cada contenedor.</div>${resBox}${cards.join('')}<div style="color:#6b7280;font-size:11px;text-align:center">Tráfico · Grupo Primavera</div></div>`;
   const pay={tipo:'COMPRAS_RESUMEN',v:2,id:'RS|'+b.id+'|'+w.h,importancia:sinTot?'alta':'normal',asunto:(cfg().todosDeps?'[PRUEBA · '+b.name+'] ':'')+'[Compras] Resumen semanal de embarques · '+fc(w.d,w.h),para:[b.email],cc:b.assistants||[],comprador:b.name,contenedores:C.length,html,mapas:mapas.map(m=>({nombre:m.nombre,base64:m.base64})),docs,carpetaDocs:cfg().docs,generado:ntNow()};
   return{pay,mapas,C}}
@@ -5186,11 +5189,11 @@ function css(){if(document.getElementById('zai-css'))return;const s=document.cre
 #zai .zag input,#zai .zag select{font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-width:0;width:100%;box-sizing:border-box}
 #zai .zaw{background:#fff7e0;border:1px solid #f0c24b;color:#7a5600;border-radius:8px;padding:6px 9px;font-size:12.5px;margin:4px 0}
 #zai .zaf{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line);background:var(--card)}#zai .zaf input{flex:1;font-size:15px;padding:9px 12px;border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--ink)}
-#zai .zaf button{border:0;background:#0b6a96;color:#fff;border-radius:50%;width:40px;height:40px;font-size:17px;cursor:pointer}#zai .zaf button.a{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+#zai .zaf button{border:0;background:#0b6a96;color:#fff;border-radius:50%;width:40px;height:40px;font-size:17px;cursor:pointer}#zai .zaf button.a{background:var(--bg);color:var(--ink);border:1px solid var(--line)}#zai .zaf button.rec{background:#dc2626;color:#fff;border-color:#dc2626;animation:zald .8s infinite alternate}
 #zai .zald{display:inline-block;width:8px;height:8px;border-radius:50%;background:#0b6a96;animation:zald 1s infinite alternate}@keyframes zald{to{opacity:.2}}`;document.head.appendChild(s)}
 function mount(){css();let d=document.getElementById('zai');if(d)return d;d=document.createElement('div');d.id='zai';
- d.innerHTML=`<div class="zac"><div class="zah"><b>🤖 Asistente de Zona Libre</b><small id="zaiu"></small><button onclick="zaiClose()" aria-label="Cerrar">✕</button></div><div id="zail"></div>
- <div class="zaf"><button class="a" title="Adjuntar documento" onclick="document.getElementById('zaifl').click()">📎</button><input id="zaii" placeholder="Escribe aquí…" autocomplete="off"><button onclick="zaiSend()" aria-label="Enviar">➤</button></div>
+ d.innerHTML=`<div class="zac"><div class="zah"><b>🤖 Asistente</b><small id="zaiu"></small><button onclick="zaiClose()" aria-label="Cerrar">✕</button></div><div id="zail"></div>
+ <div class="zaf"><button class="a" title="Adjuntar documento" onclick="document.getElementById('zaifl').click()">📎</button><input id="zaii" placeholder="Escribe o toca 🎤 y dime qué necesitas…" autocomplete="off"><button id="zaim" class="a" title="Hablar" onclick="zaiMic()" aria-label="Hablar">🎤</button><button onclick="zaiSend()" aria-label="Enviar">➤</button></div>
  <input type="file" id="zaifl" hidden accept="application/pdf,image/*,.xlsx,.csv,.txt"></div>`;document.body.appendChild(d);
  d.addEventListener('click',e=>{if(e.target===d)zaiClose()});
  d.querySelector('#zaii').addEventListener('keydown',e=>{if(e.key=='Enter')zaiSend()});
@@ -5199,7 +5202,7 @@ const L=()=>document.getElementById('zail');
 function say(h,who){const m=document.createElement('div');m.className='zam '+(who=='u'?'zau':'zab');m.innerHTML=h;L().appendChild(m);L().scrollTop=L().scrollHeight;return m}
 const chips=(a)=>`<div class="zaq">${a.map(([t,f,p])=>`<button class="${p?'p':''}" onclick="${f}">${E(t)}</button>`).join('')}</div>`;
 const usoTxt=()=>{const e=document.getElementById('zaiu');if(e)e.textContent=gk()?'IA hoy: '+uso():'sin clave de IA'};
-window.zaiOpen=()=>{mount().classList.add('on');if(!L().children.length){say('¡Hola! Soy tu asistente de Zona Libre. Puedo registrar pedidos leyendo el documento, buscar pedidos, programar entregas y cambiar fechas.');menu()}usoTxt();setTimeout(()=>document.getElementById('zaii').focus(),50)};
+window.zaiOpen=()=>{mount().classList.add('on');if(!L().children.length){say('¡Hola! Háblame o escríbeme normal, por ejemplo: «busca la factura 83178», «ponle la OC 223623 a la factura de Crayola» o «cambia la ETA del contenedor EGSU6014630 al 30 de diciembre». También registro pedidos de Zona Libre leyendo el documento. Siempre te pido confirmación antes de cambiar algo.');menu()}usoTxt();setTimeout(()=>document.getElementById('zaii').focus(),50)};
 window.zaiClose=()=>{const d=document.getElementById('zai');if(d)d.classList.remove('on')};
 function menu(){ST.wait=null;say('¿Qué quieres hacer hoy?'+chips([['📄 Registrar un pedido','zaiReg()',1],['📋 Por gestionar','zaiGest()'],['🔎 Buscar un pedido','zaiBus()'],['🚚 Programar una entrega','zaiGest()'],['📅 Cambiar fecha de entrega','zaiFechas()']]))}
 window.zaiMenu=menu;
@@ -5306,13 +5309,63 @@ window.zaiSend=async()=>{const i=document.getElementById('zaii'),t=i.value.trim(
     const m={tipo:'tdoc',numero:'ndoc',proveedor:'prov',departamento:'dep',tramitador:'tram',total:'montoIni',bultos:'bultosIni'};let c2=0;Object.keys(j||{}).forEach(x=>{if(m[x]&&j[x]!==''&&j[x]!=null){d[m[x]]=/total|bultos/.test(x)?num(j[x]):String(j[x]);c2++}});
     if(c2){say('Actualizado.');tarjeta()}else say('No entendí qué cambiar. Corrígelo directamente en los campos de arriba.')}catch(e){say(errTxt(e))}ST.busy=false;return}
   say('Corrígelo directamente en los campos de arriba, o dime por ejemplo «el valor es 2,500».');return}
+ if(gk()&&!/^(menu|inicio|hola|ayuda)/.test(k)&&t.split(/\s+/).length>3){agente(t);return}
  if(/registr|pedido nuevo|nuevo pedido|crear/.test(k)){zaiReg();return}
  if(/gestion|programar|entrega/.test(k)&&!/cambiar|mover|pasar/.test(k)){zaiGest();return}
  if(/cambiar|mover|pasar|reprogram/.test(k)&&/fecha|entrega|dia/.test(k)){zaiFechas();return}
  if(/^(menu|inicio|hola|ayuda)/.test(k)){menu();return}
  const V0=t.match(/^(?:factura|proforma|pedido|cotizacion)\s+de\s+(.+?)\s+(?:por|de|valor|total)\s+\$?([\d][\d.,]*)/i);
  if(V0){const pv=resolverProv(V0[1]),d=nuevo({tdoc:/proforma/i.test(t)?'Proforma':/pedido/i.test(t)?'Pedido':/cotiz/i.test(t)?'Cotización':'Factura',prov:pv.p,montoIni:num(V0[2])});if(pv.nuevo)d.av.push('«'+d.prov+'» es un proveedor nuevo.');sugerir(d);ST.draft=d;preguntar();return}
+ if(gk()||!/^[\w\-\/ ]{1,25}$/.test(t)){agente(t);return}
  buscar(t)};
+/* ---------- Agente: texto o voz → entiende, busca y propone cambios (siempre pide confirmación) ---------- */
+const AGH=[],WL={ocErp:['Orden de compra','t'],etd:['ETD (zarpe)','d'],eta:['ETA (llegada)','d'],value:['Monto del documento','n'],vessel:['Buque','t'],docNum:['N.º de documento','t']};
+const contNumsSafe=p=>(p.equipos||[]).map(e=>e&&e.n).filter(Boolean);
+const agKey=p=>[p.id,p.docNum,p.ocErp,p.prov,p.dep,p.route,p.bl,p.booking,p.vessel,p.cont,p.estC].concat(contNumsSafe(p)).map(nz).join(' ');
+function agFila(p){return{id:p.id,doc:(p.tipoDoc||'')+' '+(p.docNum||''),proveedor:p.prov,depto:p.dep,oc:p.ocErp||'',contenedor:contNumsSafe(p).join(','),bl:p.bl||'',ruta:p.route||'',estado:p.st,etd:p.etd,eta:p.eta,monto:p.value}}
+function agBuscar(q){const ks=nz(q).split(' ').filter(x=>x.length>1);if(!ks.length)return[];
+ const R=S.pos.filter(p=>{const h=agKey(p);return ks.every(k=>h.includes(k))}).slice(0,6).map(agFila);
+ const Z=(typeof ZL=='function'?ZL():[]).filter(z=>{const h=[z.id,z.prov,z.ndoc,z.nFact,z.oc,z.dep,z.traspaso].map(nz).join(' ');return ks.every(k=>h.includes(k))}).slice(0,4).map(z=>({id:z.id,zonaLibre:true,proveedor:z.prov,documento:z.nFact||z.ndoc,monto:z.montoIni,entrega:z.fProg||''}));
+ return R.concat(Z)}
+const AGSYS=()=>`Eres el asistente de Tráfico de Grupo Primavera (Panamá). Hoy es ${T}. Ayudas a consultar y actualizar pedidos/facturas de importación. El usuario habla en español, a veces dictado por voz (puede haber errores de transcripción: números de contenedor, OC o facturas mal separados).
+Responde SIEMPRE un JSON con UNA de estas formas:
+1) {"tool":"buscar","q":"palabras clave"}  → para buscar pedidos por id, factura, OC, proveedor, contenedor, BL, depto. Úsalo antes de responder o cambiar algo. Busca con pocos términos.
+2) {"say":"respuesta corta en español","cambios":[{"id":"ID exacto del pedido","campo":"ocErp|etd|eta|value|vessel|docNum","valor":"..."}]}  → respuesta final. "cambios" solo si el usuario pide modificar algo y ya encontraste el pedido en los resultados. Fechas AAAA-MM-DD, monto solo número. Nunca inventes ids: usa los de los resultados.
+Reglas: si hay varios pedidos posibles y no sabes cuál, pregunta (sin cambios). Si no encuentras nada, dilo. Si piden algo que no puedes hacer (borrar, crear, cambiar estados), explica qué sí puedes: consultar, cambiar OC, ETD, ETA, monto, buque, n.º de documento. Sé breve.`;
+async function agente(t){if(!gk()){pedirClave();say('Para entender lo que me pides necesito la clave gratuita de Google (una sola vez).');return}
+ if(ST.busy)return;ST.busy=true;const w=say('Pensando <span class="zald"></span>');
+ try{const sc=[];let j=null;
+  for(let i=0;i<4;i++){j=await gem([{text:AGSYS()+'\nCONVERSACIÓN PREVIA: '+JSON.stringify(AGH.slice(-6))+'\nUSUARIO: '+t+'\nRESULTADOS DE BÚSQUEDAS: '+JSON.stringify(sc)}]);
+   if(j&&j.tool=='buscar'&&i<3){sc.push({q:j.q,resultados:agBuscar(j.q)});continue}break}
+  w.remove();const txt=String((j&&j.say)||'No entendí. ¿Me lo repites con el número de factura, OC o contenedor?');
+  AGH.push({u:t,a:txt});const cam=[],nota=[];
+  ((j&&j.cambios)||[]).forEach(c=>{const p=S.pos.find(x=>String(x.id)==String(c.id)),f=WL[c.campo];if(!p||!f){nota.push('Ignoré un cambio que no pude validar.');return}
+   let v=c.valor;if(f[1]=='d'){v=pFecha(v);if(!v){nota.push('La fecha de '+f[0]+' no es válida.');return}}else if(f[1]=='n'){v=num(v);if(v==null){nota.push('El monto no es válido.');return}}else v=String(v==null?'':v).trim();
+   if(c.campo=='ocErp')v=v.toUpperCase().replace(/^OC\s*/,'');if(v===''){nota.push('Valor vacío ignorado.');return}if(String(p[c.campo]==null?'':p[c.campo])==String(v))return;
+   cam.push({id:p.id,campo:c.campo,valor:v,antes:p[c.campo],etq:f[0],doc:(p.docNum||p.id)+' · '+(p.prov||'')})});
+  say(E(txt)+nota.map(n=>'<div class="zaw">'+E(n)+'</div>').join(''));
+  if(cam.length){ST.ag=cam;say('<b>Voy a hacer estos cambios:</b><br>'+cam.map(c=>'• <b>'+E(c.etq)+'</b> de '+E(c.doc)+': '+E(c.antes==null||c.antes===''?'(vacío)':String(c.antes))+' → <b>'+E(String(c.valor))+'</b>').join('<br>')+'<br><br><button class="zabt ok" onclick="zaiAgOk()">✔ Confirmar</button> <button class="zabt" onclick="zaiAgNo()">Cancelar</button>')}}
+ catch(e){w.remove();say(errTxt(e))}ST.busy=false}
+window.zaiAgNo=()=>{ST.ag=null;say('Listo, no cambié nada.')};
+window.zaiAgOk=()=>{const L2=ST.ag;if(!L2||!L2.length){say('No hay cambios pendientes.');return}ST.ag=null;const hechos=[];
+ L2.forEach(c=>{const p=S.pos.find(x=>String(x.id)==String(c.id));if(!p)return;
+  if(c.campo=='eta'||c.campo=='etd'){const ee=new Set(p.ee||[]);if(c.campo=='eta'&&typeof etaTrack=='function')etaTrack(p,c.valor);p[c.campo]=c.valor;ee.delete(c.campo);ee.delete('nd');p.ee=[...ee]}else p[c.campo]=c.valor;
+  if(typeof propagar=='function'&&(c.campo=='eta'||c.campo=='etd'))try{propagar(p)}catch(e){}
+  hechos.push(c)});
+ save();draw();toast('✔ '+hechos.length+' cambio(s) aplicado(s)');say('✔ Listo, actualicé '+hechos.length+' dato(s).'+chips([['Menú','zaiMenu()']]))};
+/* ---------- Voz ---------- */
+let REC=null,HOY=false;
+window.zaiMic=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=document.getElementById('zaim'),inp=document.getElementById('zaii');
+ if(!SR){say('Este navegador no permite dictado dentro de la app. Usa el micrófono 🎤 del teclado de tu teléfono: funciona igual, escribe lo que dices.');return}
+ if(HOY&&REC){REC.stop();return}
+ try{REC=new SR();REC.lang='es-PA';REC.interimResults=true;REC.continuous=false;
+  REC.onresult=e=>{let s='';for(const r of e.results)s+=r[0].transcript;inp.value=s};
+  REC.onend=()=>{HOY=false;b.classList.remove('rec');if(inp.value.trim())zaiSend()};
+  REC.onerror=e=>{HOY=false;b.classList.remove('rec');say(e.error=='not-allowed'?'No tengo permiso para usar el micrófono. Actívalo en los ajustes del navegador.':'No pude escuchar ('+E(e.error)+'). Prueba con el micrófono del teclado.')};
+  inp.value='';HOY=true;b.classList.add('rec');REC.start()}catch(e){HOY=false;say('No pude iniciar el micrófono. Usa el del teclado del teléfono.')}};
+/* botón flotante: el asistente está disponible en toda la aplicación */
+setInterval(()=>{try{if(document.getElementById('zaifab')||navigator.webdriver||document.documentElement.classList.contains('rv')||/^#r\//.test(location.hash))return;if(!(window.ctFb&&ctFb.user&&ctFb.user()))return;
+ const b=document.createElement('button');b.id='zaifab';b.type='button';b.title='Asistente';b.textContent='🤖';b.onclick=()=>zaiOpen();b.style.cssText='position:fixed;left:14px;bottom:14px;z-index:200;width:52px;height:52px;border-radius:50%;border:0;background:#0b6a96;color:#fff;font-size:24px;box-shadow:0 6px 20px #0005;cursor:pointer';document.body.appendChild(b)}catch(e){}},2000);
 const _V=V.zl;V.zl=function(){const h=_V.apply(this,arguments);return typeof h=='string'?h.replace('<span>Dashboard / Operación</span>','<span>Dashboard / Operación</span><button type="button" class="btn" style="margin-left:8px;background:#0b6a96;border-color:#0b6a96" onclick="zaiOpen()">🤖 Asistente</button>'):h};
 })();
 </script>
