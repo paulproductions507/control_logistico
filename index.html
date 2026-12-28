@@ -5231,7 +5231,8 @@ function sugerir(d){const R=ZL().filter(z=>nz(z.prov)==nz(d.prov)),top=k=>{const
  if(!d.dep){d.dep=top('dep');if(!d.dep){const q=S.pos.filter(p=>nz(p.prov)==nz(d.prov)&&p.dep);if(q.length)d.dep=q[0].dep}}if(!d.tram)d.tram=top('tram')}
 const PROMPT=`Eres un asistente de logística. Lee este documento comercial (factura, proforma, cotización, pedido o listado) y devuelve SOLO un JSON con estas claves:
 {"tipo":"Factura|Proforma|Cotización|Pedido|Excel / listado|Otro","numero":"número del documento","proveedor":"nombre del vendedor/proveedor que emite el documento","fecha":"AAAA-MM-DD o vacío","total":número total en USD,"bultos":número de cartones/bultos/cajas o null,"peso_kg":número o null,"cbm":número o null,"traspaso":"número de traspaso si aparece o vacío","lineas":[{"descripcion":"","cantidad":0,"total":0}]}
-No inventes datos: si algo no aparece, usa "" o null. Los números sin símbolos ni separadores de miles.`;
+No inventes datos: si algo no aparece, usa "" o null. Los números sin símbolos ni separadores de miles.
+Si es una "Declaración de Movimiento Comercial Electrónico" de aduana (también escaneada o rayada), añade: "dmce":"Salida" o "Traspaso" según el título, "numero_dmce", "consignado" (destinatario o consignado), "total" = TOTAL CIF, "bultos" = TOTAL BULTOS, "proveedor" = compañía emisora o exportadora, y "facturas":[{"numero":"","monto":0}] con TODAS las de Detalle de facturas. Si no lo es, "dmce":"".`;
 const MODS=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-3.6-flash','gemini-2.5-flash-lite'];
 async function gem(parts){if(!gk())throw new Error('SINCLAVE');if(uso()>=450)throw new Error('LIMITE_DIA');
  let pref='';try{pref=localStorage.getItem('ct_gm')||''}catch(e){}const L=(pref?[pref]:[]).concat(MODS.filter(m=>m!=pref));let r=null;
@@ -5254,7 +5255,7 @@ async function onFile(f){if(ST.busy)return;say('📎 '+E(f.name),'u');
   if(/\.xlsx$/.test(n))parts.push({text:await xlsTxt(f)});else if(/\.(csv|txt)$/.test(n))parts.push({text:(await f.text()).slice(0,40000)});
   else if(/\.xls$/.test(n)){w.remove();say('Ese Excel es del formato antiguo (.xls). Guárdalo como .xlsx o envíame una foto/PDF.');ST.busy=false;return}
   else parts.push({inlineData:{mimeType:f.type||(/pdf$/.test(n)?'application/pdf':'image/jpeg'),data:await b64(f)}});
-  const j=await gem(parts);w.remove();armar(j,f.name)}catch(e){w.remove();if(String(e.message)=='SINCLAVE'||String(e.message)=='CLAVE'){pedirClave();say(errTxt(e))}else say(errTxt(e)+chips([['✍ Escribirlo a mano','zaiManual()'],['Menú','zaiMenu()']]))}
+  const j=await gem(parts);w.remove();j.dmce?dmce(j,f.name):armar(j,f.name)}catch(e){w.remove();if(String(e.message)=='SINCLAVE'||String(e.message)=='CLAVE'){pedirClave();say(errTxt(e))}else say(errTxt(e)+chips([['✍ Escribirlo a mano','zaiManual()'],['Menú','zaiMenu()']]))}
  ST.busy=false}
 function armar(j,fn){const tipos=ZLT,t=tipos.find(x=>nz(x)==nz(j.tipo))||tipos.find(x=>nz(x).split(' ')[0]==nz(j.tipo).split(' ')[0])||'Otro';
  const pv=resolverProv(j.proveedor),d=nuevo({tdoc:t,ndoc:String(j.numero||'').trim(),prov:pv.p,montoIni:num(j.total),bultosIni:num(j.bultos),peso:num(j.peso_kg),cbm:num(j.cbm),traspaso:String(j.traspaso||'').trim(),obs:'',archivo:fn});
@@ -5497,7 +5498,7 @@ function tarjetaPlan(){document.querySelectorAll('#zail .zpl').forEach(e=>e.pare
  say('<div class="zpl"><b>Verifica antes de aplicar</b>'+ST.plan.map((o,i)=>{if(o.op=='registrar'){const b=(typeof cbList=='function'?cbList():[]).find(x=>(x.depts||[]).some(y=>nz(y)==nz(o.dep)));
    return`<div style="margin-top:8px"><b>Registrar ${E(o.tipo)} · ${AR[o.area]}</b></div><div class="zag"><label class="w">Proveedor ${o.cod?'(código '+E(o.cod)+')':''}<input data-i="${i}" data-k="prov" list="zpv${i}" value="${E(o.prov)}"><datalist id="zpv${i}">${o.opc.map(x=>`<option value="${E(x.n)}">${E(x.c)}</option>`).join('')}</datalist></label><label>Departamento<input data-i="${i}" data-k="dep" value="${E(o.dep)}"></label>${Object.keys(o.c).map(k=>inpF(i,k,o.c[k],o.area)).join('')}</div><button class="zabt" onclick="zaiDoc(${i})">📎 ${o.file?'Cambiar documento':'Adjuntar documento para verificar'}</button>${o.file?'<div><small>Leído: '+E(o.file)+'</small></div>':''}${(o.dif||[]).map(x=>'<div class="zaw">'+E(x)+'</div>').join('')}<small>Comprador: ${b?E(b.name):'según departamento'}</small>${o.dup&&o.dup.length?'<div class="zaw">Ojo: ya existe '+E(o.dup.join(', '))+'. Si es el mismo, cancela.</div>':''}${o.opc.length>1?'<div class="zaw">Hay varios proveedores parecidos: elige el correcto.</div>':''}`}
   if(!o.m.length)return`<div class="zaw">No encontré «${E(o.ref)}». No haré cambios en ese.</div>`;
-  const zl=o.m[0].zl;return`<div style="margin-top:8px"><b>Actualizar</b></div><div class="zag"><label class="w">Registro<select data-i="${i}" data-k="sel">${o.m.length>1?'<option value="">Elige cuál…</option>':''}${o.m.slice(0,20).map((r,j)=>`<option value="${j}">${E(etq(r))}</option>`).join('')}</select></label>${Object.keys(o.c).map(k=>inpF(i,k,o.c[k],zl?'zl':'imp')).join('')}</div>`}).join('')+
+  const zl=o.m[0].zl;return`<div style="margin-top:8px"><b>Actualizar</b></div><div class="zag"><label class="w">Registro<select data-i="${i}" data-k="sel">${o.m.length>1?'<option value="">Elige cuál…</option>':''}${o.m.slice(0,20).map((r,j)=>`<option value="${j}">${E(etq(r))}</option>`).join('')}</select></label>${Object.keys(o.c).map(k=>inpF(i,k,o.c[k],zl?'zl':'imp')).join('')}</div><button class="zabt" onclick="zaiDoc(${i})">📎 ${o.file?'Cambiar':'Adjuntar factura o documento'}</button>${(o.dif||[]).map(x=>'<div class="zaw">'+E(x)+'</div>').join('')}`}).join('')+
   '<br><button class="zabt ok" onclick="zaiPlanOk()">✔ Confirmar y aplicar</button> <button class="zabt" onclick="zaiPlanNo()">Cancelar</button></div>')}
 function leerPlan(){document.querySelectorAll('#zail .zpl [data-k]').forEach(e=>{const o=ST.plan[e.dataset.i],k=e.dataset.k;if(k=='sel')o.sel=e.value;else if(k=='prov'){if(e.value!=o.prov){o.prov=e.value.trim();const x=(o.opc||[]).find(x=>x.n==o.prov);o.cod=x?x.c:''}}else if(k=='dep')o.dep=e.value.trim();else o.c[k]=e.value.trim()})}
 function poner(o,zl,c){for(const [k,v] of Object.entries(c)){if(v===''||v==null||!(zl?FZ:FI)[k])continue;const x=NUMS.test(k)?num(v):v;if(x==null)continue;
@@ -5511,13 +5512,34 @@ window.zaiDoc=i=>{const x=document.createElement('input');x.type='file';x.accept
   try{const n=f.name.toLowerCase(),parts=[{text:PROMPT}];
    if(/\.xlsx$/.test(n))parts.push({text:await xlsTxt(f)});else if(/\.(csv|txt)$/.test(n))parts.push({text:(await f.text()).slice(0,40000)});else parts.push({inlineData:{mimeType:f.type||(/pdf$/.test(n)?'application/pdf':'image/jpeg'),data:await b64(f)}});
    const j=await gem(parts);leerPlan();const o=ST.plan&&ST.plan[i];
-   if(o){const zl=o.area=='zl';o.file=f.name;o.dif=[];
+   if(j.dmce)dmce(j,f.name);
+   else if(o){const r=o.op=='actualizar'?o.m[+o.sel||0]:null,zl=r?r.zl:o.area=='zl',fin=zl&&r&&(o.c.nFact||o.c.fFact||/factura/i.test(j.tipo));
+    if(fin){if(o.c.montoIni){o.c.montoFin=o.c.montoIni;delete o.c.montoIni}if(o.c.bultosIni){o.c.bultosFin=o.c.bultosIni;delete o.c.bultosIni}}o.file=f.name;o.dif=[];
     const pon=(k,v,t)=>{if(v==null||v==='')return;const a=o.c[k];if(a&&(NUMS.test(k)?num(a)!=num(v):cl(a)!=cl(v)))o.dif.push(t+': dictaste '+a+', el documento dice '+v+'. Puse el del documento.');o.c[k]=v};
-    pon(zl?'montoIni':'value',num(j.total),'Monto');pon(zl?'bultosIni':'bultos',num(j.bultos),'Cartones');pon(zl?'ndoc':'docNum',String(j.numero||'').trim(),'Número');
+    pon(zl?(fin?'montoFin':'montoIni'):'value',num(j.total),'Monto');pon(zl?(fin?'bultosFin':'bultosIni'):'bultos',num(j.bultos),'Cartones');pon(fin?'nFact':zl?'ndoc':'docNum',String(j.numero||'').trim(),'Número');
     if(num(j.total)==null)o.dif.push('No encontré el total en el documento: revisa el monto.');
-    if(j.proveedor){const p=prove(j.proveedor);if(!o.prov){o.prov=p.n;o.cod=p.c}else if(nz(p.n)!=nz(o.prov))o.dif.push('Proveedor en el documento: '+j.proveedor+'. Verifica cuál es.')}}
+    if(j.proveedor&&!r){const p=prove(j.proveedor);if(!o.prov){o.prov=p.n;o.cod=p.c}else if(nz(p.n)!=nz(o.prov))o.dif.push('Proveedor en el documento: '+j.proveedor+'. Verifica cuál es.')}}
   }catch(e){say(errTxt(e))}
   w.remove();ST.busy=false;if(ST.plan)tarjetaPlan()};x.click()};
+const aplicarD=(r,d)=>{if(d.tipo=='Traspaso')r.traspaso=d.num;else{r.salida=d.num;if(!String(r.obs||'').includes(d.num))r.obs=((r.obs||'')+' · Salida '+d.num).replace(/^ · /,'')}
+ if(!r.nFact)r.nFact=d.n;if(r.montoFin==null||r.montoFin==='')r.montoFin=d.m;if(d.b&&!r.bultosFin)r.bultosFin=d.b;if(!r.fFact)r.fFact=T};
+const enlazar=()=>{const ok=[];S.zlDmce=(S.zlDmce||[]).filter(d=>{const m=ZL().filter(z=>cl(z.nFact)==cl(d.n));if(m.length!=1)return true;aplicarD(m[0],d);ok.push(d.tipo+' '+d.num+' → '+m[0].id);return false});if(ok.length){save();draw();say('🔗 Enlacé: '+E(ok.join(', ')))}};
+let DM=null;
+function dmce(j,fn){const tipo=/trasp/i.test(j.dmce)?'Traspaso':'Salida',num_=String(j.numero_dmce||j.numero||'').trim(),F=(j.facturas||[]).filter(x=>x.numero),av=[];
+ if(!num_||!F.length){say('No pude leer el número o las facturas. Prueba con una imagen más clara.');return}
+ if(!(tipo=='Traspaso'?/sababa/i:/primavera/i).test(j.consignado||''))av.push('Revisa el consignado: '+(j.consignado||'no legible'));
+ const sum=F.reduce((a,x)=>a+(num(x.monto)||0),0);if(Math.abs(sum-(num(j.total)||0))>.01)av.push('Las facturas suman '+fmt(sum)+' y el CIF es '+fmt(num(j.total)||0)+'.');
+ const p1=nz(j.proveedor).split(' ').filter(w=>w.length>1&&!/^(imp|exp|sa|s|a|y)$/.test(w))[0]||'';
+ DM=F.map(x=>{const n=String(x.numero).trim(),m=num(x.monto),ex=ZL().filter(z=>cl(z.nFact)==cl(n)),
+  c=ex.length?ex:ZL().filter(z=>Math.abs((+(z.montoFin||z.montoIni)||0)-m)<1&&(!p1||nz(z.prov).includes(p1)));
+  return{tipo,num:num_,n,m,b:F.length==1?num(j.bultos):null,file:fn,sel:c.length==1?c[0].id:'',como:ex.length?'por número':c.length==1?'por monto, verifica':''}});
+ say('<div class="zpl"><b>'+tipo+' '+E(num_)+'</b><br><small>'+E(j.proveedor||'')+' · CIF '+fmt(num(j.total)||0)+' · '+E(j.bultos||0)+' bultos</small>'+av.map(a=>'<div class="zaw">'+E(a)+'</div>').join('')+
+  '<div class="zag">'+DM.map((d,k)=>'<label class="w">Factura '+E(d.n)+' · '+fmt(d.m)+' '+d.como+'<select id="zdm'+k+'"><option value="">Dejar en espera</option>'+ZL().map(z=>'<option value="'+z.id+'"'+(z.id==d.sel?' selected':'')+'>'+E(z.id+' · '+z.prov+' · '+(z.ndoc||''))+'</option>').join('')+'</select></label>').join('')+
+  '</div><button class="zabt ok" onclick="zaiDmce(this)">✔ Confirmar</button></div>')}
+window.zaiDmce=btn=>{if(!DM)return;const ok=[];S.zlDmce=S.zlDmce||[];
+ DM.forEach((d,k)=>{const id=document.getElementById('zdm'+k).value,r=ZL().find(z=>z.id==id);S.zlDmce=S.zlDmce.filter(x=>!(x.num==d.num&&x.n==d.n));if(r){aplicarD(r,d);ok.push(r.id)}else S.zlDmce.push(d)});
+ const esp=DM.filter((d,k)=>!document.getElementById('zdm'+k).value).map(d=>d.n);DM=null;btn.disabled=true;save();draw();
+ say('✔ Guardado.'+(esp.length?' En espera: factura '+E(esp.join(', '))+'.':'')+(ok.length?chips([...new Set(ok)].map(id=>['Ver '+id,"zaiVer('"+id+"')",1])):''))};
 window.zaiVer=id=>{zaiClose();if(/^ZL/.test(id)){go('zl');zlOpen(id)}else trk(id)};
 window.zaiPlanOk=()=>{if(!ST.plan)return;leerPlan();
   if(ST.plan.some(o=>o.op=='registrar'&&!o.file)&&!confirm('No has adjuntado el documento, así que el monto no está verificado. ¿Registrar de todos modos?'))return;
@@ -5528,14 +5550,14 @@ window.zaiPlanOk=()=>{if(!ST.plan)return;leerPlan();
    else{r={id:'OC-2026-'+String(1+Math.max(0,...S.pos.map(p=>+String(p.id).slice(-4)||0))).padStart(4,'0'),prov:o.prov,dep:o.dep,route:'',cont:'Sin definir',vessel:'Por asignar',naviera:'',etd:'',eta:'',st:'Planeada',freight:0,value:0,equipos:[],tipoDoc:DOCS.includes(o.tipo)?o.tipo:'Proforma',docNum:'',docFecha:T,hist:[]};norm(r);poner(r,false,o.c);S.pos.push(r)}
    if(o.cod)r.provCod=o.cod;if(o.file)r.archivo=o.file;hechos.push(r.id);ST.last=r.id}
   else if(o.m.length){const s=o.m[+o.sel||0];poner(s.o,s.zl,o.c);hechos.push(s.o.id);ST.last=s.o.id}});
- ST.plan=null;save();draw();document.querySelectorAll('#zail .zpl button').forEach(b=>b.disabled=true);
+ ST.plan=null;save();draw();document.querySelectorAll('#zail .zpl button').forEach(b=>b.disabled=true);setTimeout(enlazar);
  say(hechos.length?'✔ Aplicado en '+E(hechos.join(', '))+'.'+chips(hechos.map(id=>['Ver '+id,"zaiVer('"+id+"')",1])):'No había nada que aplicar.')};
 const PL=t=>`Interpretas órdenes dictadas (español, puede haber errores de voz; une dígitos separados) de Tráfico. Hoy: ${T}. Departamentos: ${deps().join(', ')}. Último registro usado: ${ST.last||'ninguno'}. Plan pendiente: ${ST.plan?JSON.stringify(ST.plan.map(o=>({op:o.op,ref:o.ref,area:o.area,tipo:o.tipo,proveedor:o.prov,departamento:o.dep,campos:o.c}))):'ninguno'}.
 Devuelve SOLO JSON {"ops":[...]}. Operaciones:
 {"op":"registrar","area":"zl"|"imp","tipo":"Pedido|Factura|Proforma|Cotización","proveedor":"","codigo":"código de proveedor si lo dice","departamento":"","comprador":"si lo nombra","campos":{}}
 {"op":"actualizar","ref":"número de pedido, factura, OC, contenedor, booking o id","area":"zl"|"imp"|"","campos":{}}
 {"op":"consolidar","refs":["..."]} para armar un consolidado o entrega en Zona Libre.
-Campos Zona Libre: ${JSON.stringify(FZ)}. Campos importación: ${JSON.stringify(FI)}. Usa las claves exactas, fechas AAAA-MM-DD (si anuncia un estatus sin fecha, usa hoy). El número de pedido va en ndoc (ZL) o docNum (importación). Sin área, registrar es "zl" salvo que mencione importación, contenedor, booking o BL. Consolidar cargas de importación en un contenedor = un actualizar por cada ref con contenedor y consol. Agregar una factura nueva a un contenedor = registrar en imp con tipo Factura, docNum y contenedor. Si hay plan pendiente y corrige algo, devuelve el plan completo corregido. Cartones o cajas = bultosIni (ZL) o bultos (importación). \"Instrucciones enviadas a Sababa o CIF\" = fInstr y tram. \"Factura fiscal número X\" = nFiscal y fFiscal. Un mismo dictado puede traer varias operaciones: devuélvelas todas. No inventes datos. Si es una pregunta, búsqueda o eliminación, devuelve {"ops":[]}.
+Campos Zona Libre: ${JSON.stringify(FZ)}. Campos importación: ${JSON.stringify(FI)}. Usa las claves exactas, fechas AAAA-MM-DD (si anuncia un estatus sin fecha, usa hoy). El número de pedido va en ndoc (ZL) o docNum (importación). Sin área, registrar es "zl" salvo que mencione importación, contenedor, booking o BL. Consolidar cargas de importación en un contenedor = un actualizar por cada ref con contenedor y consol. Agregar una factura nueva a un contenedor = registrar en imp con tipo Factura, docNum y contenedor. Si hay plan pendiente y corrige algo, devuelve el plan completo corregido. Cartones o cajas = bultosIni (ZL) o bultos (importación). \"Instrucciones enviadas a Sababa o CIF\" = fInstr y tram. \"Factura fiscal número X\" = nFiscal y fFiscal. Un mismo dictado puede traer varias operaciones: devuélvelas todas. Si habla de la factura final de un pedido ZL, usa nFact, montoFin y bultosFin. En \"5631 36 bultos\" son dos datos: monto 5631 y 36 bultos, nunca 5631.36. No inventes datos. Si es una pregunta, búsqueda o eliminación, devuelve {"ops":[]}.
 Usuario: "${t}"`;
 const _send2=window.zaiSend;
 window.zaiSend=async()=>{const i=document.getElementById('zaii'),t=i.value.trim(),k=nz(t);if(!t)return;
