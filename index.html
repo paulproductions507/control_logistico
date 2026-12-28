@@ -2,7 +2,7 @@
 <html lang="es"><head>
 <script id="cl-pre">try{var e=false;try{e=self!==top}catch(x){e=true}if(!e&&!/^#[cr]\//.test(location.hash)&&!sessionStorage.getItem("ct_skip"))document.documentElement.classList.add("cl-need","cl-lock")}catch(x){}</script>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("ct_theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script><meta charset="utf-8">
-<meta name="app-build" content="20261228-0900">
+<meta name="app-build" content="20261228-0640">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <title>Connection Logistics</title>
@@ -4114,7 +4114,7 @@ function rvView(){const d=RV.d;if(!d)return rvHead()+`<div class="card"><h3>Enla
   return rvHead(d.b.n)+(RV.msg?`<div class="al ${RV.msg[0]=='✔'?'i':'w'}">${esc(RV.msg)}</div>`:'')+`<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag" style="background:${done?'#2e8b57':'var(--mar,#2563eb)'}">${done?'Ruta completada':esc(d.bd)}</span></div><h3 style="margin:8px 0 10px">Contenedor ${esc(d.k)}</h3>
    ${rvGeo(p)?`<div class="mapw" id="rvmap"><button class="xp" onclick="xp()">⛶ Expandir</button>${mapSVG(rvGeo(p),ntProg(p))}</div>`:`<div style="padding:18px;border:1px dashed var(--line);border-radius:12px"><b>${esc(ro)}</b> → <b>${esc(rd)}</b></div>`}
    <div style="display:flex;gap:18px;flex-wrap:wrap;margin:14px 0 4px">${k('Origen',esc(ro))}${k('Destino',esc(rd))}${k('Zarpe',fs(p.etd))}${k('Llegada a puerto',fs(p.eta))}${(()=>{const q=ptInfo(p);return q&&q.en>0?k('Días en puerto',q.en+' días'):k(done?'Estado':'Días pendientes',done?'Llegó a puerto':pe+' días')})()}${k('Tránsito',tr+' días')}${(()=>{const q=ptInfo(p);return q&&q.lim?k('Almacenaje libre hasta',fs(q.lim)+' · '+(q.q>=0?'quedan '+q.q+' día'+(q.q==1?'':'s'):'vencido hace '+(-q.q)+' día'+(q.q==-1?'':'s'))):''})()}</div></div>
-   ${(()=>{const L=rvLand(p);return L?`<div style="margin-top:16px"><div style="font-weight:700;margin:0 0 6px">Del puerto a la bodega</div><div class="mapw" id="rvmap2" style="height:clamp(240px,40vh,380px)">${mapSVG(L.g,L.pr,{s:'2',land:1,truck:1,minW:5,zmax:11})}</div><div style="margin-top:8px">${L.txt}</div></div>`:''})()}
+   ${(()=>{const L=rvLand(p);return L&&(p.fRec||p.st=='Entregada')?`<div style="margin-top:14px;padding:12px 14px;border-radius:12px;background:rgba(16,185,129,.15);font-weight:600">${L.txt}</div>`:''})()}
    <div class="card" style="margin-top:14px"><h3>Documentos de este contenedor</h3><div>${rows}</div></div>
    <p style="color:var(--mut);font-size:12px;text-align:center;margin:14px 0">Vista de solo lectura · actualizada ${esc(d.g)} · este enlace vence el ${esc(fs(d.exp))}</p>`}
 window.rvReg=async i=>{const d=RV.d,x=d.r[i],el=document.getElementById('rvoc'+i),oc=(el&&el.value||'').trim().toUpperCase();if(oc.length<3){RV.msg='Escribe el número de la orden de compra.';draw();return}
@@ -5344,6 +5344,25 @@ function agBuscar(q){const ks=nz(q).split(' ').filter(x=>x.length>1);if(!ks.leng
  const R=S.pos.filter(p=>{const h=agKey(p);return ks.every(k=>h.includes(k))}).slice(0,6).map(agFila);
  const Z=(typeof ZL=='function'?ZL():[]).filter(z=>{const h=[z.id,z.prov,z.ndoc,z.nFact,z.nProf,z.nPed,z.tdoc,z.oc,z.dep,z.traspaso,z.tram].map(nz).join(' ');return ks.every(k=>h.includes(k))}).slice(0,4).map(agZfila);
  return R.concat(Z)}
+
+/* ---- Análisis de datos para el asistente: filtra, agrupa y calcula con código (el modelo NO calcula) ---- */
+const AGDT=/^\d{4}-\d{2}-\d{2}$/;
+function agFuente(f){return f=='zl'?(typeof ZL=='function'?ZL():[]):S.pos}
+function agCatalogo(f){const R=agFuente(f),m={};R.forEach(p=>{Object.keys(p).forEach(k=>{const v=p[k];if(v===''||v==null||typeof v=='object'||k=='id'&&false)return;const c=m[k]||(m[k]={n:0,t:{},ej:v});c.n++;const t=typeof v=='number'?'num':AGDT.test(String(v))?'fecha':'texto';c.t[t]=(c.t[t]||0)+1});});
+ return Object.keys(m).map(k=>{const c=m[k],t=Object.keys(c.t).sort((a,b)=>c.t[b]-c.t[a])[0];return k+'('+t+','+c.n+' filas, ej: '+String(c.ej).slice(0,25)+')'}).join('; ')}
+const agNum=v=>{if(v==null||v==='')return null;const n=typeof v=='number'?v:parseFloat(String(v).replace(/[$,\s]/g,''));return isFinite(n)?n:null};
+function agVal(p,expr){expr=String(expr||'');if(expr.startsWith('dias:')){const [a,b]=expr.slice(5).split(':');const x=p[a],y=p[b];if(!AGDT.test(String(x||''))||!AGDT.test(String(y||'')))return null;return days(x,y)}return agNum(p[expr])}
+function agGrupo(p,g){g=String(g||'');let m;if(m=g.match(/^(mes|anio|año)_(.+)$/)){const v=String(p[m[2]]||'');if(!AGDT.test(v))return null;return m[1]=='mes'?v.slice(0,7):v.slice(0,4)}const v=p[g];if(v==null||v==='')return null;if(g=='equipos'||typeof v=='object')return null;return String(v)}
+function agAnalizar(q){try{const R=agFuente(q.fuente=='zl'?'zl':'pos');let rows=R.slice();const F=q.filtros||{};
+ Object.keys(F).forEach(k=>{const w=nz(String(F[k]));rows=rows.filter(p=>nz(String(p[k]==null?'':p[k])).includes(w))});
+ const cf=q.campoFecha;if(cf&&(q.desde||q.hasta)){rows=rows.filter(p=>{const v=String(p[cf]||'');return AGDT.test(v)&&(!q.desde||v>=q.desde)&&(!q.hasta||v<=q.hasta)})}
+ const met=q.metrica||'contar',ex=q.valor;const out={filas_tras_filtro:rows.length};
+ const calc=L=>{if(met=='contar')return{n:L.length};const xs=L.map(p=>agVal(p,ex)).filter(x=>x!=null);if(!xs.length)return{n:L.length,con_dato:0};const sum=xs.reduce((a,b)=>a+b,0),so=[...xs].sort((a,b)=>a-b),r2=x=>Math.round(x*100)/100;
+  const o={n:L.length,con_dato:xs.length};if(met=='suma')o.suma=r2(sum);else if(met=='promedio')o.promedio=r2(sum/xs.length);else if(met=='min')o.min=so[0];else if(met=='max')o.max=so[so.length-1];else if(met=='mediana')o.mediana=r2(so.length%2?so[(so.length-1)/2]:(so[so.length/2-1]+so[so.length/2])/2);else{o.suma=r2(sum);o.promedio=r2(sum/xs.length);o.min=so[0];o.max=so[so.length-1]}return o};
+ if(q.agrupar){const G={};rows.forEach(p=>{const k=agGrupo(p,q.agrupar);if(k==null)return;(G[k]||(G[k]=[])).push(p)});let ks=Object.keys(G).map(k=>Object.assign({grupo:k},calc(G[k])));const ord=met=='contar'?'n':(met=='promedio'?'promedio':met=='suma'?'suma':met=='min'?'min':met=='max'?'max':met=='mediana'?'mediana':'n');ks.sort((a,b)=>String(a.grupo).match(/^\d{4}/)&&String(b.grupo).match(/^\d{4}/)?String(a.grupo).localeCompare(b.grupo):(b[ord]||0)-(a[ord]||0));out.total_grupos=ks.length;out.grupos=ks.slice(0,40)}
+ out.total=calc(rows);
+ if(q.listar){const cs=(q.campos&&q.campos.length?q.campos:['id','prov','docNum','st','etd','eta']).slice(0,10);out.filas=rows.slice(0,Math.min(+q.listar||10,25)).map(p=>{const o={};cs.forEach(c=>o[c]=p[c]);return o})}
+ return out}catch(e){return{error:String(e)}}}
 const AGSYS=()=>`Eres el asistente de Tráfico de Grupo Primavera (Panamá). Hoy es ${T}. Ayudas a consultar y actualizar pedidos/facturas de importación y los pedidos de Zona Libre (ZL). El usuario habla en español, a veces dictado por voz (puede haber errores de transcripción: números de contenedor, OC, factura, proforma o pedido mal separados).
 Responde SIEMPRE un JSON con UNA de estas formas:
 1) {"tool":"buscar","q":"palabras clave"}  → busca por id, factura, proforma, pedido, OC, proveedor, contenedor, BL, depto o tramitador. Úsalo SIEMPRE antes de cambiar o eliminar algo. Busca con pocos términos (por ejemplo solo el número).
@@ -5352,12 +5371,17 @@ Campos que puedes cambiar en pedidos de importación (sin zonaLibre): ocErp, etd
 Campos en pedidos de Zona Libre (zonaLibre:true): fAprob (aprobación del comprador), fInstr (instrucciones al proveedor), fFact (factura/traspaso del proveedor), fRecTram (recepción en el tramitador), fProg (entrega programada), fEntrega (entrega en bodega), fHomolog (homologación), oc, montoFin.
 Fechas AAAA-MM-DD (entiende «hoy», «ayer», «el 30 de diciembre»); monto solo número.
 Eliminar: usa "acciones" con accion "eliminar" y el id exacto encontrado. El sistema siempre pedirá confirmación al usuario antes de ejecutar, así que NO preguntes tú si está seguro: propón la acción y explica brevemente qué eliminarías.
+3) {"tool":"analizar","fuente":"pos"|"zl","filtros":{"campo":"texto contenido"},"campoFecha":"eta","desde":"AAAA-MM-DD","hasta":"AAAA-MM-DD","agrupar":"campo | mes_campoFecha | anio_campoFecha","metrica":"contar|suma|promedio|mediana|min|max","valor":"campoNumerico | dias:campoFechaA:campoFechaB","listar":10,"campos":["id","prov"]}  → CALCULA con los datos reales (promedios, sumas, conteos, tiempos). Todo es opcional salvo fuente. «valor» es el número a promediar/sumar: un campo numérico (p. ej. freight=flete, value=monto, peso, cbm) o «dias:A:B» = días entre dos campos de fecha (p. ej. tiempo de tránsito dias:etd:eta; tiempo desde aprobación a entrega en ZL dias:fAprob:fEntrega). «agrupar» sirve para promedios por proveedor (prov), agente, naviera, depto (dep), ruta (route), mes (mes_eta), etc. Usa SOLO nombres de campo del CATÁLOGO. Puedes llamar analizar varias veces. NUNCA calcules tú mismo ni estimes: usa los números que devuelve la herramienta y menciona cuántas filas tenían dato (con_dato) para que se sepa qué tan confiable es. Si faltan datos para responder, dilo con claridad y di qué dato falta registrar. Montos en USD.
+Puedes responder preguntas de análisis logístico de toda la operación (fletes, tiempos de tránsito, retrasos eta vs etaOrig, días en puerto, proveedores, navieras, agentes, tiempos en Zona Libre, montos por departamento/mes). Responde como un analista: dato concreto primero, 1-2 líneas de interpretación.
+CATÁLOGO pedidos de importación (pos): ${agCatalogo('pos')}
+CATÁLOGO Zona Libre (zl): ${agCatalogo('zl')}
 Nunca inventes ids: usa solo los de los resultados. Si hay varios candidatos y no sabes cuál, pregunta (sin cambios ni acciones). Si no encuentras nada, dilo. No puedes crear pedidos desde cero aquí (para eso el usuario usa «Registrar un pedido»). Sé breve.`;
 async function agente(t){if(!gk()){pedirClave();say('Para entender lo que me pides necesito la clave gratuita de Google (una sola vez).');return}
  if(ST.busy)return;ST.busy=true;const w=say('Pensando <span class="zald"></span>');
  try{const sc=[];let j=null;
-  for(let i=0;i<4;i++){j=await gem([{text:AGSYS()+'\nCONVERSACIÓN PREVIA: '+JSON.stringify(AGH.slice(-6))+'\nUSUARIO: '+t+'\nRESULTADOS DE BÚSQUEDAS: '+JSON.stringify(sc)}]);
-   if(j&&j.tool=='buscar'&&i<3){sc.push({q:j.q,resultados:agBuscar(j.q)});continue}break}
+  for(let i=0;i<6;i++){j=await gem([{text:AGSYS()+'\nCONVERSACIÓN PREVIA: '+JSON.stringify(AGH.slice(-6))+'\nUSUARIO: '+t+'\nRESULTADOS DE HERRAMIENTAS: '+JSON.stringify(sc)}]);
+   if(j&&j.tool=='buscar'&&i<5){sc.push({q:j.q,resultados:agBuscar(j.q)});continue}
+   if(j&&j.tool=='analizar'&&i<5){sc.push({consulta:j,resultado:agAnalizar(j)});continue}break}
   w.remove();const txt=String((j&&j.say)||'No entendí. ¿Me lo repites con el número de factura, OC o contenedor?');
   AGH.push({u:t,a:txt});const cam=[],nota=[];
   ((j&&j.cambios)||[]).forEach(c=>{let p=S.pos.find(x=>String(x.id)==String(c.id)),f=p&&WL[c.campo],esZ=false;if(!f){const z=ZL().find(x=>String(x.id)==String(c.id));if(z&&ZWL[c.campo]){p=z;f=ZWL[c.campo];esZ=true}}if(!p||!f){nota.push('Ignoré un cambio que no pude validar.');return}
