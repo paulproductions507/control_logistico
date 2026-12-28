@@ -2,7 +2,7 @@
 <html lang="es"><head>
 <script id="cl-pre">try{var e=false;try{e=self!==top}catch(x){e=true}if(!e&&!/^#[cr]\//.test(location.hash)&&!sessionStorage.getItem("ct_skip"))document.documentElement.classList.add("cl-need","cl-lock")}catch(x){}</script>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("ct_theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script><meta charset="utf-8">
-<meta name="app-build" content="20261227-1930">
+<meta name="app-build" content="20261228-0900">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <title>Connection Logistics</title>
@@ -60,7 +60,7 @@ svg text{fill:var(--mut);font-size:10px}
 .xp{position:absolute;right:14px;top:14px;background:#fff;color:#111;border:0;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer;z-index:2}
 .pl{fill:#19c8a0;transform-box:fill-box;transform-origin:center;animation:pl 2.2s ease-out infinite}@keyframes pl{from{transform:scale(1);opacity:.55}to{transform:scale(2.6);opacity:0}}
 .fl{animation:fl 1s linear infinite}@keyframes fl{to{stroke-dashoffset:-12}}
-.bob{animation:bob 2s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-2px) rotate(4deg)}}
+.bob{animation:bob 2s ease-in-out infinite}@keyframes bob{0%,100%{transform:translate(-1.6px,0) rotate(-5deg)}50%{transform:translate(1.6px,-1.8px) rotate(5deg)}}
 .lb{fill:#fff;font-size:calc(var(--u,1)*11px);font-weight:600;letter-spacing:.08em;opacity:.85}.ol{fill:#8fd0ff;font-style:italic;font-size:calc(var(--u,1)*11px)}.pn{fill:#fff;font-size:12px;font-weight:700;paint-order:stroke;stroke:#000a;stroke-width:3px}
 .tl{list-style:none;margin:0;padding:0}.tl li{padding:0 0 14px 24px;position:relative;border-left:2px solid var(--line);margin-left:6px}.tl li:before{content:"";position:absolute;left:-7px;top:2px;width:12px;height:12px;border-radius:50%;background:var(--line)}.tl li.d:before{background:#19c8a0}.tl li.c:before{background:var(--acc);box-shadow:0 0 0 4px #0a6ed133}
 @media(prefers-reduced-motion:reduce){.pl,.fl,.bob{animation:none}}
@@ -543,31 +543,32 @@ function routeGeo(p){const[a,b]=p.route.split(' → '),A=PORTS[a],B=PORTS[b],r=M
   let lat=Math.atan2(z,Math.hypot(x,y))/r,lon=Math.atan2(y,x)/r;while(lon-prev>180)lon-=360;while(lon-prev<-180)lon+=360;prev=lon;pts.push([MX(lon),MY(lat)])}
  return{a,b,A,B,pts,pos:t=>{const k=Math.min(Math.max(t,0),1)*200,i=Math.min(Math.floor(k),199),f=k-i;return[pts[i][0]+(pts[i+1][0]-pts[i][0])*f,pts[i][1]+(pts[i+1][1]-pts[i][1])*f]}}}
 function seg(g,t0,t1){let s='';for(let i=0;i<=80;i++){const q=g.pos(t0+(t1-t0)*i/80);s+=(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}return s}
-function view(g){const xs=g.pts.map(q=>q[0]),ys=g.pts.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),R=1.6;let w=Math.max((x1-x0)*1.8,420),h=Math.max((y1-y0)*1.8,w/R*.6);if(w/h>R)h=w/R;else w=h*R;return[(x0+x1)/2-w/2,(y0+y1)/2-h/2,w,h]}
-function mapSVG(g,pr){const[vx,vy,vw,vh]=view(g),[x0,y0]=g.pts[0],[x1,y1]=g.pts[g.pts.length-1],O=[-1,0,1],
+function view(g,mw){const xs=g.pts.map(q=>q[0]),ys=g.pts.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),R=1.6;let w=Math.max((x1-x0)*1.8,mw||420),h=Math.max((y1-y0)*1.8,w/R*.6);if(w/h>R)h=w/R;else w=h*R;return[(x0+x1)/2-w/2,(y0+y1)/2-h/2,w,h]}
+function mapSVG(g,pr,o){o=o||{};const sf=o.s||'',[vx,vy,vw,vh]=view(g,o.minW),[x0,y0]=g.pts[0],[x1,y1]=g.pts[g.pts.length-1],O=[-1,0,1],
  lb=[['NORTH AMERICA',-100,45],['SOUTH AMERICA',-60,-15],['EUROPE',15,52],['AFRICA',20,5],['ASIA',90,45],['AUSTRALIA',134,-25]],ol=[['Pacific Ocean',-140,10],['Atlantic Ocean',-35,15],['Indian Ocean',78,-25],['Pacific Ocean',160,15]],
  lab=(arr,c)=>O.map(o=>arr.map(l=>`<text class="${c}" x="${MX(l[1])+o*W}" y="${MY(l[2])}" text-anchor="middle">${l[0]}</text>`).join('')).join('');
  let gr='';O.forEach(o=>{for(let l=-180;l<=180;l+=30)gr+=`<path class="nz" d="M${MX(l)+o*W} -200V2200"/>`});for(let a=-60;a<=80;a+=20)gr+=`<path class="nz" d="M-4000 ${MY(a)}H6000"/>`;
- return`<svg id="mp" viewBox="${vx} ${vy} ${vw} ${vh}" preserveAspectRatio="xMidYMid meet"><defs><linearGradient id="oc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a3552"/><stop offset=".5" stop-color="#0d5470"/><stop offset="1" stop-color="#0a3552"/></linearGradient><path id="land" d="${LP}"/></defs>
-<rect x="-4000" y="-200" width="10000" height="2400" fill="url(#oc)"/><g fill="none" stroke="#ffffff14">${gr}</g>
-${O.map(o=>`<use href="#land" x="${o*W}" fill="none" stroke="#66d9e8" stroke-opacity=".25" style="stroke-width:8px"/><use href="#land" x="${o*W}" fill="#3f6f50" stroke="#9cc3a6" style="stroke-width:1px"/>`).join('')}
-<g id="tiles"></g><rect x="-4000" y="-200" width="10000" height="2400" fill="#021a33" opacity=".2" pointer-events="none"/>
-${lab(lb,'lb')}${lab(ol,'ol')}
+ return`<svg id="mp${sf}" data-zmax="${o.zmax||7}" viewBox="${vx} ${vy} ${vw} ${vh}" preserveAspectRatio="xMidYMid meet"><defs><linearGradient id="oc${sf}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a3552"/><stop offset=".5" stop-color="#0d5470"/><stop offset="1" stop-color="#0a3552"/></linearGradient><path id="land${sf}" d="${LP}"/></defs>
+<rect x="-4000" y="-200" width="10000" height="2400" fill="url(#oc${sf})"/><g fill="none" stroke="#ffffff14">${gr}</g>
+${o.land?'':O.map(o=>`<use href="#land${sf}" x="${o*W}" fill="none" stroke="#66d9e8" stroke-opacity=".25" style="stroke-width:8px"/><use href="#land${sf}" x="${o*W}" fill="#3f6f50" stroke="#9cc3a6" style="stroke-width:1px"/>`).join('')}
+<g id="tiles${sf}"></g><rect x="-4000" y="-200" width="10000" height="2400" fill="#021a33" opacity=".2" pointer-events="none"/>
+${o.land?'':lab(lb,'lb')+lab(ol,'ol')}
 <path d="${seg(g,pr,1)}" class="fl nz" fill="none" stroke="#cfe6ff" style="stroke-width:2.5px" stroke-dasharray="7 5" stroke-linecap="round"/>
-<path id="done" class="nz" d="" fill="none" stroke="#19c8a0" style="stroke-width:4px" stroke-linecap="round"/>
+<path id="done${sf}" class="nz" d="" fill="none" stroke="#19c8a0" style="stroke-width:4px" stroke-linecap="round"/>
 <g transform="translate(${x0} ${y0})"><g class="sc"><circle r="11" fill="#12b886" stroke="#fff" stroke-width="2.5"/><text y="4" text-anchor="middle" style="fill:#fff;font-size:12px;font-weight:700">1</text><text class="pn" x="15" y="-10">${g.a}</text></g></g>
-<g transform="translate(${x1} ${y1})"><g class="sc"><circle r="11" fill="#0b1f5c" stroke="#fff" stroke-width="2.5"/><text y="4" text-anchor="middle" style="fill:#fff;font-size:12px;font-weight:700">2</text><text x="16" y="6" style="font-size:15px;fill:#fff">🏁</text><text class="pn" x="15" y="-12">${g.b}</text></g></g>
-<g id="ship" transform="translate(${x0} ${y0})"><g class="sc"><circle class="pl" r="15"/><circle class="pl" r="15" style="animation-delay:1.1s"/><circle r="16" fill="#0f9d8a" stroke="#ffffff66" stroke-width="3"/><g class="bob"><path d="M-8 1h16l-4 6h-8z" fill="#fff"/><rect x="-4" y="-5" width="8" height="6" fill="#fff"/><rect x="-1" y="-9" width="2" height="4" fill="#e4572e"/></g></g></g></svg><div class="at">Imágenes © Esri, Maxar, Earthstar Geographics</div>`}
-function fit(){const s=$('#mp');if(!s)return;const b=s.getAttribute('viewBox').split(' ').map(Number),cw=s.clientWidth,ch=s.clientHeight;if(!cw||!ch)return;
+<g transform="translate(${x1} ${y1})"><g class="sc"><circle r="11" fill="#0b1f5c" stroke="#fff" stroke-width="2.5"/><text y="4" text-anchor="middle" style="fill:#fff;font-size:12px;font-weight:700">2</text><text x="16" y="6" style="font-size:15px;fill:#fff">${o.land?'🏬':'🏁'}</text><text class="pn" x="15" y="-12">${g.b}</text></g></g>
+<g id="ship${sf}" transform="translate(${x0} ${y0})"><g class="sc"><circle class="pl" r="15"/><circle class="pl" r="15" style="animation-delay:1.1s"/><circle r="16" fill="#0f9d8a" stroke="#ffffff66" stroke-width="3"/><g class="bob">${o.truck?'<rect x="-10" y="-6" width="12" height="9" rx="1" fill="#fff"/><path d="M3 -3h5l3 4v3H3z" fill="#fff"/><circle cx="-5" cy="5" r="2.3" fill="#0b3b34" stroke="#fff" stroke-width="1"/><circle cx="6" cy="5" r="2.3" fill="#0b3b34" stroke="#fff" stroke-width="1"/>':'<path d="M-8 1h16l-4 6h-8z" fill="#fff"/><rect x="-4" y="-5" width="8" height="6" fill="#fff"/><rect x="-1" y="-9" width="2" height="4" fill="#e4572e"/>'}</g></g></g></svg><div class="at">Imágenes © Esri, Maxar, Earthstar Geographics</div>`}
+function fit(){document.querySelectorAll('svg#mp,svg#mp2').forEach(fit1)}
+function fit1(s){const b=s.getAttribute('viewBox').split(' ').map(Number),cw=s.clientWidth,ch=s.clientHeight;if(!cw||!ch)return;
  const k=Math.min(cw/b[2],ch/b[3]),w=cw/k,h=ch/k,x=b[0]+(b[2]-w)/2,y=b[1]+(b[3]-h)/2;s.style.setProperty('--u',1/k);s.querySelectorAll('.sc').forEach(e=>e.setAttribute('transform','scale('+1/k+')'));
- const z=Math.max(1,Math.min(8,Math.ceil(Math.log2(k*W/256*(/^#r\//.test(location.hash)?Math.min(2,devicePixelRatio||1)*3:1))))),n=2**z,ts=W/n,i0=Math.floor(x/ts),i1=Math.floor((x+w)/ts),j0=Math.max(0,Math.floor(y/ts)),j1=Math.min(n-1,Math.floor((y+h)/ts)),key=[z,i0,i1,j0,j1].join();if(s.dataset.k==key)return;s.dataset.k=key;let o='';
+ const z=Math.max(1,Math.min(+s.dataset.zmax||7,Math.ceil(Math.log2(k*W/256*(/^#r\//.test(location.hash)?Math.min(2,devicePixelRatio||1)*1.5:1))))),n=2**z,ts=W/n,i0=Math.floor(x/ts),i1=Math.floor((x+w)/ts),j0=Math.max(0,Math.floor(y/ts)),j1=Math.min(n-1,Math.floor((y+h)/ts)),key=[z,i0,i1,j0,j1].join();if(s.dataset.k==key)return;s.dataset.k=key;let o='';
  const need=[],anc=new Map();
  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const xw=((i%n)+n)%n,k=tcKey(z,j,xw);
   if(TC.has(k)){o+=`<image href="${TC.get(k)}" x="${i*ts}" y="${j*ts}" width="${ts+.5}" height="${ts+.5}" preserveAspectRatio="none"/>`;continue}
   for(let d=1;d<=5&&z-d>=0;d++){const m=2**d,ak=tcKey(z-d,Math.floor(j/m),Math.floor(xw/m));if(TC.has(ak)){const px=(i-(xw%m))*ts,py=(j-(j%m))*ts,id=ak+'@'+px+','+py;if(!anc.has(id))anc.set(id,`<image href="${TC.get(ak)}" x="${px}" y="${py}" width="${ts*m+.5}" height="${ts*m+.5}" preserveAspectRatio="none"/>`);break}}
   need.push([i,j,xw,k])}
- $('#tiles').innerHTML=[...anc.values()].join('')+o+need.map(([i,j,xw,k])=>`<image id="tl_${k.replace(/\//g,'_')}_${i}" x="${i*ts}" y="${j*ts}" width="${ts+.5}" height="${ts+.5}" preserveAspectRatio="none" style="opacity:0;transition:opacity .4s"/>`).join('');
- need.forEach(([i,j,xw,k])=>{const el=document.getElementById('tl_'+k.replace(/\//g,'_')+'_'+i),[zz,yy,xx]=k.split('/').map(Number);tcFetch(zz,yy,xx).then(ok=>{if(ok&&el&&el.isConnected){el.onload=()=>{el.style.opacity=1};el.setAttribute('href',TC.get(k))}})});
+ s.querySelector('[id^=tiles]').innerHTML=[...anc.values()].join('')+o+need.map(([i,j,xw,k])=>`<image id="${s.id}tl_${k.replace(/\//g,'_')}_${i}" x="${i*ts}" y="${j*ts}" width="${ts+.5}" height="${ts+.5}" preserveAspectRatio="none" style="opacity:0;transition:opacity .4s"/>`).join('');
+ need.forEach(([i,j,xw,k])=>{const el=document.getElementById(s.id+'tl_'+k.replace(/\//g,'_')+'_'+i),[zz,yy,xx]=k.split('/').map(Number);tcFetch(zz,yy,xx).then(ok=>{if(ok&&el&&el.isConnected){el.onload=()=>{el.style.opacity=1};el.setAttribute('href',TC.get(k))}})});
  tcStat()}
 function anim(){const p=S.pos.find(x=>x.id==tsel);if(!p||ttab!='Tracking'||!$('#ship'))return;fit();const g=routeGeo(p),pr=prog(p),sh=$('#ship'),dn=$('#done');let t0=null;cancelAnimationFrame(window.raf);
  const step=ts=>{if(!$('#pc'))return;t0=t0||ts;let k=Math.min((ts-t0)/2800,1);k=1-Math.pow(1-k,3);const a=pr*k,[x,y]=g.pos(a);dn.setAttribute('d',seg(g,0,Math.max(a,.0001)));sh.setAttribute('transform',`translate(${x} ${y})`);$('#pc').textContent=Math.round(a*100);$('#pb').style.width=a*100+'%';if(k<1)window.raf=requestAnimationFrame(step)};window.raf=requestAnimationFrame(step)}
@@ -1366,7 +1367,7 @@ let tcDB=null,tcBusy=false;
 const TH=new Map();let TBAD=new Set();try{TBAD=new Set(JSON.parse(localStorage.getItem('ct_badtiles')||'[]'))}catch(e){}
 const tcHash=async b=>{const u=new Uint8Array(await b.arrayBuffer());let h=2166136261;for(let i=0;i<u.length;i++){h^=u[i];h=Math.imul(h,16777619)}return u.length+':'+(h>>>0)};
 function tcDel(k){const u=TC.get(k);if(u){try{URL.revokeObjectURL(u)}catch(e){}TC.delete(k)}if(tcDB)try{tcDB.transaction('t','readwrite').objectStore('t').delete(k)}catch(e){}}
-function tcRedraw(){try{const m=document.getElementById('mp');if(m){m.dataset.k='';fit()}}catch(e){}}
+function tcRedraw(){try{document.querySelectorAll('svg#mp,svg#mp2').forEach(m=>{m.dataset.k=''});fit()}catch(e){}}
 function tcOpen(){return new Promise(r=>{try{const q=indexedDB.open('ct_tiles',1);q.onupgradeneeded=()=>q.result.createObjectStore('t');q.onsuccess=()=>{tcDB=q.result;r(tcDB)};q.onerror=()=>r(null)}catch(e){r(null)}})}
 function tcLoad(){return tcOpen().then(db=>db?new Promise(res=>{try{let fx=false;try{fx=!localStorage.getItem('ct_tilefix1');localStorage.setItem('ct_tilefix1','1')}catch(e){}const c=db.transaction('t','readwrite').objectStore('t').openCursor();c.onsuccess=()=>{const u=c.result;if(u){if(fx&&+String(u.key).split('/')[0]>=4){u.delete()}else TC.set(u.key,URL.createObjectURL(u.value));u.continue()}else res()};c.onerror=()=>res()}catch(e){res()}}):0)}
 function tcPut(k,blob){if(TC.has(k))return;TC.set(k,URL.createObjectURL(blob));if(tcDB)try{tcDB.transaction('t','readwrite').objectStore('t').put(blob,k)}catch(e){}}
@@ -1394,7 +1395,7 @@ function tcRoutesList(maxZ,ports){const seen=new Set(),L=[],add=(z,y,x)=>{const 
 function tcRoutes(){const r=tcRoutesList(6,true);if(!r.rutas){tcMsg('No encontré rutas activas para descargar');return}
  if(!r.L.length){tcMsg('✔ Las '+r.rutas+' rutas activas ya están guardadas en alta calidad');return}tcEnqueue(r.L,false);tcEst()}
 function tcEst(){const e=document.getElementById('tce');if(!e)return;const r=tcRoutesList(6,true);e.textContent=r.rutas?(r.L.length?'Pendiente en alta calidad: '+r.L.length+' imágenes (≈ '+tcMB(r.L.length)+' MB) de '+r.rutas+' rutas activas':'✔ '+r.rutas+' rutas activas guardadas en alta calidad'):''}
-function tcAuto(){if(!navigator.onLine)return;try{if(localStorage.getItem('ct_bg')==='0')return}catch(e){}const c=navigator.connection;if(c&&(c.saveData||c.type==='cellular'))return;tcWorld(3,true);tcEnqueue(tcRoutesList(5,false).L,true)}
+function tcAuto(){if(!navigator.onLine)return;try{if(localStorage.getItem('ct_bg')==='0')return}catch(e){}const c=navigator.connection;if(c&&c.saveData)return;tcWorld(3,true);tcEnqueue(tcRoutesList(5,false).L,true);const wifi=c&&(c.type==='wifi'||c.type==='ethernet'),desk=!/Mobi|iPhone|iPad|Android/i.test(navigator.userAgent||'');if(wifi||desk)tcEnqueue(tcRoutesList(6,true).L,true)}
 function tcClear(){if(Date.now()-tcClr>4000){tcClr=Date.now();const b=document.getElementById('tcclr');if(b)b.textContent='Toca otra vez para confirmar';return}
  TC.forEach(u=>URL.revokeObjectURL(u));TC.clear();if(tcDB)try{tcDB.transaction('t','readwrite').objectStore('t').clear()}catch(e){}const b=document.getElementById('tcclr');if(b)b.textContent='Borrar mapa guardado';tcStat();tcEst()}
 function tcBg(c){try{localStorage.setItem('ct_bg',c?'1':'0')}catch(e){}if(c)tcAuto()}
@@ -3815,13 +3816,13 @@ const contNorm=k=>String(k||'').toUpperCase().replace(/[\s\-_.]/g,'');
 const isCont=k=>/^[A-Z]{4}\d{7}$/.test(contNorm(k));
 function conts(b,d,h){
   const g=new Map();
-  S.pos.filter(p=>(cfg().todosDeps?rsDeDep(b,p):(esDe(b,p)&&!rsEsPrueba(p.dep)))&&p.st!='Entregada'&&p.st!='Planeada'&&p.etd).forEach(p=>{const raw=String((contNums(p)||[])[0]||'').trim(),ok=isCont(raw),k=ok?contNorm(raw):'~'+(contNorm(raw)||('BL'+(p.bl||p.id)));if(!g.has(k))g.set(k,{ok,raw,L:[]});g.get(k).L.push(p)});
+  S.pos.filter(p=>(cfg().todosDeps?rsDeDep(b,p):(esDe(b,p)&&!rsEsPrueba(p.dep)))&&p.st!='Planeada'&&p.etd&&(p.st!='Entregada'||(p.fRec&&days(p.fRec,T)>=0&&days(p.fRec,T)<=7))).forEach(p=>{const raw=String((contNums(p)||[])[0]||'').trim(),ok=isCont(raw),k=ok?contNorm(raw):'~'+(contNorm(raw)||('BL'+(p.bl||p.id)));if(!g.has(k))g.set(k,{ok,raw,L:[]});g.get(k).L.push(p)});
   const out=[];g.forEach((G,key)=>{const L=G.L,k=G.ok?key:G.raw,p=L[0],z=p.etd>=d&&p.etd<=h,pu=p.st=='En puerto',ll=p.eta&&p.eta>=T&&p.eta<=add(T,7);
-    const ep=p.eta&&p.eta<=T,badge=z?'Zarpó esta semana':(pu||ep)?'En puerto':ll?'Llega esta semana':'En tránsito',nov=z||(pu&&p.eta>=d)||ll;
+    const rcb=p.st=='Entregada',ep=p.eta&&p.eta<=T,badge=rcb?'Recibido en bodega':z?'Zarpó esta semana':(pu||ep)?'En puerto':ll?'Llega esta semana':'En tránsito',nov=rcb||z||(pu&&p.eta>=d)||ll;
     if(cfg().todos||nov||!G.ok)out.push({k,ok:G.ok,L,p,badge,nov,z,pu})});
-  out.sort((a,b)=>(b.nov-a.nov)||(a.p.eta||'').localeCompare(b.p.eta||''));return out}
+  out.sort((a,b)=>((a.badge=='Recibido en bodega')-(b.badge=='Recibido en bodega'))||(b.nov-a.nov)||(a.p.eta||'').localeCompare(b.p.eta||''));return out}
 async function mapa(p){try{const u=await ntMapa(p);if(!u)return'';return await new Promise(r=>{const im=new Image();im.onload=()=>{const w=640,c=document.createElement('canvas');c.width=w;c.height=Math.round(im.height*w/im.width);c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.72))};im.onerror=()=>r('');im.src=u})}catch(e){return''}}
-const BC={'Zarpó esta semana':['#d1fae5','#065f46'],'En puerto':['#fef3c7','#92400e'],'Llega esta semana':['#ede9fe','#5b21b6'],'En tránsito':['#dbeafe','#1e40af']};
+const BC={'Zarpó esta semana':['#d1fae5','#065f46'],'En puerto':['#fef3c7','#92400e'],'Llega esta semana':['#ede9fe','#5b21b6'],'En tránsito':['#dbeafe','#1e40af'],'Recibido en bodega':['#d1fae5','#065f46']};
 const kp=(l,v)=>`<td style="padding:0 20px 8px 0"><div style="color:#6b7280;font-size:11px;text-transform:uppercase">${l}</div><b style="font-size:14px">${v}</b></td>`;
 const BR='1px solid #e5e7eb',TD='padding:7px 8px;border:'+BR+';vertical-align:top',TESTMAIL='provira@saks.com.pa';
 /* ---- enlace seguro "Ver ruta": los datos del contenedor viajan dentro del propio enlace (no se sube nada a GitHub) ---- */
@@ -3830,7 +3831,7 @@ const unb64u=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='='
 async function rvTok(o){const u8=new TextEncoder().encode(JSON.stringify(o));try{if(typeof CompressionStream=='function'){const cs=new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'z'+b64u(new Uint8Array(await new Response(cs).arrayBuffer()))}}catch(e){}return 'j'+b64u(u8)}
 async function rvDec(t){const u8=unb64u(t.slice(1));if(t[0]=='z'){const ds=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(ds).text())}return JSON.parse(new TextDecoder().decode(u8))}
 const ptInfo=p=>{const en=days(p.eta,T);if(!p.eta||p.st=='Entregada'||!(en>=0))return null;const lim=retVence(p),q=lim?days(T,lim):null;return{en,lim,q}};
-async function rvLink(b,c){const p=c.p,pp={};['st','etd','eta','pol','pod','origen','route','ee','estC','reten','retDias'].forEach(f=>{if(p[f]!==undefined)pp[f]=p[f]});
+async function rvLink(b,c){const p=c.p,pp={};['st','etd','eta','pol','pod','origen','route','ee','estC','reten','retDias','fRec','fRecogida','fRetiro','etaCdf'].forEach(f=>{if(p[f]!==undefined)pp[f]=p[f]});
   const cf=cbCfg(),vig=+cfg().vig||7,o={v:1,k:c.k,bd:c.badge,p:pp,g:ntNow(),exp:add((p.eta&&p.eta>T)?p.eta:T,vig),b:{n:b.name,e:b.email||'',c:b.code||'',a:b.assistants||[]},tr:cf.trafico||'',sb:cf.submit||'',th:cfg().temaComp||'petroleo',
     r:c.L.map(x=>[x.dep||'',x.docNum||x.id,x.tipoDoc||'Pedido',x.prov||'',Number(x.value)||0,hasOC(x)?String(x.ocErp):'',x.id,(window.docUrl&&docUrl(x,'FACTURA'))||'',(window.docUrl&&docUrl(x,'BL'))||''])};
   return cbBase()+'#r/'+await rvTok(o)}
@@ -3845,7 +3846,7 @@ async function build(b,withMaps){
       return `<tr><td style="${TD}">${esc(x.dep||'')}</td><td style="${TD}">${esc(x.docNum||x.id)}</td><td style="${TD}">${esc(x.prov||'—')}</td><td align="right" style="${TD};text-align:right">${mon(x.value)}</td><td style="${TD}">${oc}</td><td style="${TD}"><a href="${href}" style="color:#1d4ed8">Descargar</a></td></tr>`}).join('');
     const al=sin.length?`<div style="background:#fef2f2;border:1px solid #fecaca;padding:8px 12px;margin:0 0 10px;font-size:13px;color:#7f1d1d"><b>Aún no tenemos registrada la orden de compra de ${sin.length==1?'1 documento':sin.length+' documentos'}:</b> ${sin.map(x=>'<b>'+esc(x.docNum||x.id)+'</b> ('+esc(x.tipoDoc||'Pedido')+')').join(', ')}. Se requiere la orden de compra.</div>`:'';
     const tr=Math.max(0,days(p.etd,p.eta)),pe=Math.max(0,days(T,p.eta)),tx=Math.min(tr,Math.max(0,days(p.etd,T))),[bg,fg]=BC[c.badge];
-    const qi=ptInfo(p),urg=!!(qi&&qi.lim&&qi.q<=3),sit=qi&&qi.en>0?'En puerto '+qi.en+' d'+(qi.lim?'<div style="font-size:11px;color:'+(urg?'#b91c1c':'#6b7280')+'">Retiro libre hasta '+fs(qi.lim)+(qi.q>=0?' · '+qi.q+' d':' · vencido')+'</div>':''):(pe>0?'Llega en '+pe+' d':'Llega hoy');if(urg)urgN.push(c.k+(qi.q>=0?' ('+qi.q+' d)':' (vencido)'));
+    const rcv=c.badge=='Recibido en bodega',qi=rcv?null:ptInfo(p),urg=!!(qi&&qi.lim&&qi.q<=3),sit=qi&&qi.en>0?'En puerto '+qi.en+' d'+(qi.lim?'<div style="font-size:11px;color:'+(urg?'#b91c1c':'#6b7280')+'">Retiro libre hasta '+fs(qi.lim)+(qi.q>=0?' · '+qi.q+' d':' · vencido')+'</div>':''):rcv?'Recibido el '+fs(p.fRec):(pe>0?'Llega en '+pe+' d':'Llega hoy');if(urg)urgN.push(c.k+(qi.q>=0?' ('+qi.q+' d)':' (vencido)'));
     resumen.push({k:c.k,ok:c.ok,badge:c.badge,bg,fg,eta:fs(p.eta),nd:dep.length,sin:sin.length,monto:montoC,sit});
     const th=[['Departamento','left'],['Factura','left'],['Proveedor','left'],['Monto','right'],['Orden de compra','left'],['Documento','left']].map(a=>`<th align="${a[1]}" bgcolor="#f3f4f6" style="padding:7px 8px;border:${BR};background:#f3f4f6;color:#374151;font-size:12px">${a[0]}</th>`).join('');
     const titulo=c.ok?`Contenedor ${esc(c.k)}`:`Contenedor por confirmar`,sub=c.ok?'':`<div style="font-size:12.5px;color:#92400e;margin:-4px 0 10px">${c.raw?'Registrado como: “'+esc(c.raw)+'”. ':'Aún no se ha registrado el número. '}Debe tener 4 letras y 7 dígitos (ej. MSDU5345934). Mientras se confirma no podemos mostrar la ruta.</div>`;
@@ -3853,7 +3854,7 @@ async function build(b,withMaps){
     const btn=c.ok?`<a href="${link}" style="background:#000;color:#fff;text-decoration:none;padding:9px 18px;font-weight:bold;font-size:13px">Ver ruta</a>`:'';
     cards.push(`<table width="100%" cellpadding="0" cellspacing="0" style="border:${BR};margin:0 0 18px;font:13px Arial,sans-serif;background:#fff;border-collapse:separate"><tr><td style="padding:14px 16px"><table width="100%" cellpadding="0" cellspacing="0"><tr><td>${pill}<div style="font-size:17px;font-weight:bold;margin:8px 0 10px">${titulo}</div></td><td align="right" valign="top">${btn}</td></tr></table>${sub}<table cellpadding="0" cellspacing="0" style="margin-bottom:10px"><tr>${kp('Zarpe',fs(p.etd))}${kp('Tránsito marítimo',tr+' días')}${kp('Días transcurridos',tx+' días')}${(()=>{const q=ptInfo(p);return q&&q.en>0?kp('Días en puerto',q.en+' días'):kp('Días pendientes',pe+' días')})()}${kp('Llegada a puerto',fs(p.eta))}${(()=>{const q=ptInfo(p);return q&&q.lim?kp('Almacenaje libre hasta',fs(q.lim)+' · '+(q.q>=0?'quedan '+q.q+' día'+(q.q==1?'':'s'):'vencido hace '+(-q.q)+' día'+(q.q==-1?'':'s'))):''})()}</tr></table>${al}<table width="100%" border="1" bordercolor="#e5e7eb" cellpadding="6" cellspacing="0" style="font-size:12.5px;border-collapse:collapse;border:${BR}"><tr>${th}</tr>${rows}</table></td></tr></table>`)}
   const cnt=k=>resumen.filter(r=>r.ok&&r.badge==k).length,pl=(x,s,pp)=>x+' '+(x==1?s:pp);
-  const est=[['Zarpó esta semana',cnt('Zarpó esta semana')],['En puerto',cnt('En puerto')],['Llega esta semana',cnt('Llega esta semana')],['En tránsito',cnt('En tránsito')],['Por confirmar',porConf]].filter(a=>a[1]).map(a=>a[0]+': <b>'+a[1]+'</b>').join(' &nbsp;·&nbsp; ');
+  const est=[['Zarpó esta semana',cnt('Zarpó esta semana')],['En puerto',cnt('En puerto')],['Llega esta semana',cnt('Llega esta semana')],['En tránsito',cnt('En tránsito')],['Recibido en bodega',cnt('Recibido en bodega')],['Por confirmar',porConf]].filter(a=>a[1]).map(a=>a[0]+': <b>'+a[1]+'</b>').join(' &nbsp;·&nbsp; ');
   const RH=['Contenedor','Estado','Llegada a puerto','Situación','Documentos','OC pendientes','Monto'].map((t,i)=>`<th align="${i==6?'right':'left'}" bgcolor="#f3f4f6" style="padding:7px 8px;border:${BR};background:#f3f4f6;color:#374151;font-size:12px">${t}</th>`).join('');
   const RR=resumen.map(r=>`<tr><td style="${TD}"><b>${r.ok?esc(r.k):'Por confirmar'}</b>${r.ok||!r.k?'':'<div style="font-size:11px;color:#6b7280">'+esc(r.k)+'</div>'}</td><td style="${TD}"><span style="background:${r.bg};color:${r.fg};padding:2px 8px;font-size:12px;font-weight:bold">${r.badge}</span></td><td style="${TD}">${r.eta}</td><td style="${TD}">${r.sit}</td><td style="${TD}">${r.nd}</td><td style="${TD}">${r.sin?'<b style="color:#b91c1c">'+r.sin+'</b>':'0'}</td><td align="right" style="${TD};text-align:right">${mon(r.monto)}</td></tr>`).join('');
   const kt=(n,l,c,bg)=>`<td width="25%" style="padding:0 3px"><table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${bg||'#f9fafb'}" style="border:${BR};padding:12px 4px;background:${bg||'#f9fafb'}"><div style="font-size:22px;font-weight:bold;color:${c||'#111827'};line-height:1.1">${n}</div><div style="font-size:10.5px;color:#6b7280;text-transform:uppercase;margin-top:4px">${l}</div></td></tr></table></td>`,
@@ -4080,16 +4081,29 @@ async function rvBoot(){RV.on=true;document.documentElement.classList.add('rv');
   document.documentElement.classList.toggle('tpet',!(RV.d&&RV.d.th==='azul'));
   PT.st='ok';draw()}
 const rvGeo=p=>{try{return routeGeo(p)}catch(e){return null}};
+/* Tramo terrestre: puerto de Colón/Balboa → bodega de Grupo Primavera (Vía Frangipani, Curundú) */
+const BODEGA=[-79.5401,8.9753,'Panamá'],WPT_ATL=[[-79.86,9.30,''],[-79.80,9.26,''],[-79.72,9.20,''],[-79.65,9.13,''],[-79.60,9.06,''],[-79.56,9.01,'']];
+function landGeo(p){try{const[,b]=routeEnds(p),B=PORTS[b];if(!B||B[2]!='Panamá')return null;return routeBuild(b,'Bodega Frangipani',B,BODEGA,[B,...(B[1]>9.2?WPT_ATL:[]),BODEGA])}catch(e){return null}}
+function rvLand(p){const llego=p.st=='En puerto'||p.st=='Entregada'||(p.eta&&p.eta<=T);if(!llego)return null;const g=landGeo(p);if(!g)return null;
+ const rec=p.st=='Entregada'||p.fRec,rg=p.fRecogida||p.fRetiro,ret=rg&&rg<=T;let pr=0,txt;
+ if(rec){pr=1;txt='✔ <b>Recibido en bodega</b>'+(p.fRec?' el '+fs(p.fRec):'')}
+ else if(ret){const fin=p.etaCdf||add(rg,1);pr=Math.min(.9,Math.max(.15,days(rg,T)/Math.max(1,days(rg,fin))));txt='🚚 <b>En camino a la bodega</b>'+(p.etaCdf?' · llegada estimada '+fs(p.etaCdf):'')}
+ else txt='⏳ <b>En puerto</b> · pendiente de retiro hacia la bodega';
+ return{g,pr,txt}}
 /* el barco avanza desde el origen hasta su posición actual */
 /* El mapa conserva su propio nodo entre repintados de la página: así la animación y el mapa HD ocurren UNA sola vez
    (antes, cada repintado creaba un mapa nuevo: se veía el mapa básico un instante y la animación volvía a empezar). */
-{const _drRV=draw;draw=function(){const old=RV.on&&document.getElementById('rvmap');const r=_drRV.apply(this,arguments);if(old){const nw=document.getElementById('rvmap');if(nw&&nw!==old)nw.replaceWith(old)}return r}}
+{const _drRV=draw;draw=function(){const olds=RV.on?['rvmap','rvmap2'].map(i=>document.getElementById(i)):[];const r=_drRV.apply(this,arguments);olds.forEach((old,i)=>{if(old){const nw=document.getElementById(['rvmap','rvmap2'][i]);if(nw&&nw!==old)nw.replaceWith(old)}});return r}}
 setInterval(()=>{const m=RV.on&&document.getElementById('rvmap'),s=m&&m.querySelector('#mp');if(!s||s.dataset.go||!s.clientWidth)return;fit();
   /* la animación arranca cuando ya se ven las imágenes HD (o a los 3 s si no cargan) */
-  if(!m.classList.contains('hd')){RV.w=RV.w||Date.now();if(s.querySelectorAll('#tiles image[href]').length||Date.now()-RV.w>3000)m.classList.add('hd');else return}
+  if(!m.classList.contains('hd')){RV.w=RV.w||Date.now();if(s.querySelectorAll('[id^=tiles] image[href]').length||Date.now()-RV.w>3000)m.classList.add('hd');else return}
   s.dataset.go=1;
   const g=rvGeo(RV.d.p),pr=ntProg(RV.d.p),sh=s.querySelector('#ship'),dn=s.querySelector('#done');let t0=null;
   const step=ts=>{if(!s.isConnected)return;t0=t0||ts;let k=Math.min((ts-t0)/4000,1);k=1-Math.pow(1-k,3);const a=pr*k,[x,y]=g.pos(a);dn.setAttribute('d',seg(g,0,Math.max(a,.0001)));sh.setAttribute('transform',`translate(${x} ${y})`);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)},300);
+setInterval(()=>{const m=RV.on&&document.getElementById('rvmap2'),s=m&&m.querySelector('#mp2');if(!s||s.dataset.go||!s.clientWidth)return;fit();
+  if(!m.classList.contains('hd')){RV.w2=RV.w2||Date.now();if(s.querySelectorAll('[id^=tiles] image[href]').length||Date.now()-RV.w2>3500)m.classList.add('hd');else return}
+  s.dataset.go=1;const L=rvLand(RV.d.p);if(!L)return;const g=L.g,pr=L.pr,sh=s.querySelector('#ship2'),dn=s.querySelector('#done2');let t0=null;
+  const step=ts=>{if(!s.isConnected)return;t0=t0||ts;let k=Math.min((ts-t0)/3000,1);k=1-Math.pow(1-k,3);const a=pr*k,[x,y]=g.pos(a);dn.setAttribute('d',seg(g,0,Math.max(a,.0001)));sh.setAttribute('transform',`translate(${x} ${y})`);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)},300);
 function rvHead(sub){return `<div class="pth"><i>${LOGO_DEF}</i><div><b>Seguimiento de contenedor</b><small>${esc(sub||'')}</small></div></div>`}
 function rvView(){const d=RV.d;if(!d)return rvHead()+`<div class="card"><h3>Enlace no válido</h3><p>No pudimos leer la información de este enlace. Pide a Tráfico que te lo reenvíe.</p></div>`;
   if(d.exp<T)return rvHead(d.b.n)+`<div class="card"><h3>Enlace vencido</h3><p>Este enlace venció el ${esc(fs(d.exp))}. Pide a Tráfico un resumen actualizado.</p></div>`;
@@ -4100,6 +4114,7 @@ function rvView(){const d=RV.d;if(!d)return rvHead()+`<div class="card"><h3>Enla
   return rvHead(d.b.n)+(RV.msg?`<div class="al ${RV.msg[0]=='✔'?'i':'w'}">${esc(RV.msg)}</div>`:'')+`<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag" style="background:${done?'#2e8b57':'var(--mar,#2563eb)'}">${done?'Ruta completada':esc(d.bd)}</span></div><h3 style="margin:8px 0 10px">Contenedor ${esc(d.k)}</h3>
    ${rvGeo(p)?`<div class="mapw" id="rvmap"><button class="xp" onclick="xp()">⛶ Expandir</button>${mapSVG(rvGeo(p),ntProg(p))}</div>`:`<div style="padding:18px;border:1px dashed var(--line);border-radius:12px"><b>${esc(ro)}</b> → <b>${esc(rd)}</b></div>`}
    <div style="display:flex;gap:18px;flex-wrap:wrap;margin:14px 0 4px">${k('Origen',esc(ro))}${k('Destino',esc(rd))}${k('Zarpe',fs(p.etd))}${k('Llegada a puerto',fs(p.eta))}${(()=>{const q=ptInfo(p);return q&&q.en>0?k('Días en puerto',q.en+' días'):k(done?'Estado':'Días pendientes',done?'Llegó a puerto':pe+' días')})()}${k('Tránsito',tr+' días')}${(()=>{const q=ptInfo(p);return q&&q.lim?k('Almacenaje libre hasta',fs(q.lim)+' · '+(q.q>=0?'quedan '+q.q+' día'+(q.q==1?'':'s'):'vencido hace '+(-q.q)+' día'+(q.q==-1?'':'s'))):''})()}</div></div>
+   ${(()=>{const L=rvLand(p);return L?`<div style="margin-top:16px"><div style="font-weight:700;margin:0 0 6px">Del puerto a la bodega</div><div class="mapw" id="rvmap2" style="height:clamp(240px,40vh,380px)">${mapSVG(L.g,L.pr,{s:'2',land:1,truck:1,minW:5,zmax:11})}</div><div style="margin-top:8px">${L.txt}</div></div>`:''})()}
    <div class="card" style="margin-top:14px"><h3>Documentos de este contenedor</h3><div>${rows}</div></div>
    <p style="color:var(--mut);font-size:12px;text-align:center;margin:14px 0">Vista de solo lectura · actualizada ${esc(d.g)} · este enlace vence el ${esc(fs(d.exp))}</p>`}
 window.rvReg=async i=>{const d=RV.d,x=d.r[i],el=document.getElementById('rvoc'+i),oc=(el&&el.value||'').trim().toUpperCase();if(oc.length<3){RV.msg='Escribe el número de la orden de compra.';draw();return}
@@ -5309,7 +5324,7 @@ window.zaiSend=async()=>{const i=document.getElementById('zaii'),t=i.value.trim(
     const m={tipo:'tdoc',numero:'ndoc',proveedor:'prov',departamento:'dep',tramitador:'tram',total:'montoIni',bultos:'bultosIni'};let c2=0;Object.keys(j||{}).forEach(x=>{if(m[x]&&j[x]!==''&&j[x]!=null){d[m[x]]=/total|bultos/.test(x)?num(j[x]):String(j[x]);c2++}});
     if(c2){say('Actualizado.');tarjeta()}else say('No entendí qué cambiar. Corrígelo directamente en los campos de arriba.')}catch(e){say(errTxt(e))}ST.busy=false;return}
   say('Corrígelo directamente en los campos de arriba, o dime por ejemplo «el valor es 2,500».');return}
- if(gk()&&!/^(menu|inicio|hola|ayuda)/.test(k)&&t.split(/\s+/).length>3){agente(t);return}
+ if(gk()&&!/^(menu|inicio|hola|ayuda)/.test(k)&&(t.split(/\s+/).length>1||/\d/.test(t))){agente(t);return}
  if(/registr|pedido nuevo|nuevo pedido|crear/.test(k)){zaiReg();return}
  if(/gestion|programar|entrega/.test(k)&&!/cambiar|mover|pasar/.test(k)){zaiGest();return}
  if(/cambiar|mover|pasar|reprogram/.test(k)&&/fecha|entrega|dia/.test(k)){zaiFechas();return}
@@ -5320,18 +5335,24 @@ window.zaiSend=async()=>{const i=document.getElementById('zaii'),t=i.value.trim(
  buscar(t)};
 /* ---------- Agente: texto o voz → entiende, busca y propone cambios (siempre pide confirmación) ---------- */
 const AGH=[],WL={ocErp:['Orden de compra','t'],etd:['ETD (zarpe)','d'],eta:['ETA (llegada)','d'],value:['Monto del documento','n'],vessel:['Buque','t'],docNum:['N.º de documento','t']};
+const ZWL={fAprob:['Aprobación del comprador','d'],fInstr:['Instrucciones al proveedor','d'],fFact:['Factura/traspaso del proveedor','d'],fRecTram:['Recepción en el tramitador','d'],fProg:['Entrega programada','d'],fEntrega:['Entrega en bodega','d'],fHomolog:['Homologación','d'],oc:['Orden de compra','t'],montoFin:['Monto final','n']};
+const agZfila=z=>({id:z.id,zonaLibre:true,proveedor:z.prov,documento:z.nFact||z.ndoc||z.tdoc,tipo:z.tdoc,depto:z.dep,oc:z.oc||'',monto:z.montoIni,aprobacion:z.fAprob||'',instrucciones:z.fInstr||'',factura:z.fFact||'',recTramitador:z.fRecTram||'',programada:z.fProg||'',entrega:z.fEntrega||'',etapa:(typeof zlEt=='function'?zlEt(z):'')});
 const contNumsSafe=p=>(p.equipos||[]).map(e=>e&&e.n).filter(Boolean);
 const agKey=p=>[p.id,p.docNum,p.ocErp,p.prov,p.dep,p.route,p.bl,p.booking,p.vessel,p.cont,p.estC].concat(contNumsSafe(p)).map(nz).join(' ');
 function agFila(p){return{id:p.id,doc:(p.tipoDoc||'')+' '+(p.docNum||''),proveedor:p.prov,depto:p.dep,oc:p.ocErp||'',contenedor:contNumsSafe(p).join(','),bl:p.bl||'',ruta:p.route||'',estado:p.st,etd:p.etd,eta:p.eta,monto:p.value}}
 function agBuscar(q){const ks=nz(q).split(' ').filter(x=>x.length>1);if(!ks.length)return[];
  const R=S.pos.filter(p=>{const h=agKey(p);return ks.every(k=>h.includes(k))}).slice(0,6).map(agFila);
- const Z=(typeof ZL=='function'?ZL():[]).filter(z=>{const h=[z.id,z.prov,z.ndoc,z.nFact,z.oc,z.dep,z.traspaso].map(nz).join(' ');return ks.every(k=>h.includes(k))}).slice(0,4).map(z=>({id:z.id,zonaLibre:true,proveedor:z.prov,documento:z.nFact||z.ndoc,monto:z.montoIni,entrega:z.fProg||''}));
+ const Z=(typeof ZL=='function'?ZL():[]).filter(z=>{const h=[z.id,z.prov,z.ndoc,z.nFact,z.nProf,z.nPed,z.tdoc,z.oc,z.dep,z.traspaso,z.tram].map(nz).join(' ');return ks.every(k=>h.includes(k))}).slice(0,4).map(agZfila);
  return R.concat(Z)}
-const AGSYS=()=>`Eres el asistente de Tráfico de Grupo Primavera (Panamá). Hoy es ${T}. Ayudas a consultar y actualizar pedidos/facturas de importación. El usuario habla en español, a veces dictado por voz (puede haber errores de transcripción: números de contenedor, OC o facturas mal separados).
+const AGSYS=()=>`Eres el asistente de Tráfico de Grupo Primavera (Panamá). Hoy es ${T}. Ayudas a consultar y actualizar pedidos/facturas de importación y los pedidos de Zona Libre (ZL). El usuario habla en español, a veces dictado por voz (puede haber errores de transcripción: números de contenedor, OC, factura, proforma o pedido mal separados).
 Responde SIEMPRE un JSON con UNA de estas formas:
-1) {"tool":"buscar","q":"palabras clave"}  → para buscar pedidos por id, factura, OC, proveedor, contenedor, BL, depto. Úsalo antes de responder o cambiar algo. Busca con pocos términos.
-2) {"say":"respuesta corta en español","cambios":[{"id":"ID exacto del pedido","campo":"ocErp|etd|eta|value|vessel|docNum","valor":"..."}]}  → respuesta final. "cambios" solo si el usuario pide modificar algo y ya encontraste el pedido en los resultados. Fechas AAAA-MM-DD, monto solo número. Nunca inventes ids: usa los de los resultados.
-Reglas: si hay varios pedidos posibles y no sabes cuál, pregunta (sin cambios). Si no encuentras nada, dilo. Si piden algo que no puedes hacer (borrar, crear, cambiar estados), explica qué sí puedes: consultar, cambiar OC, ETD, ETA, monto, buque, n.º de documento. Sé breve.`;
+1) {"tool":"buscar","q":"palabras clave"}  → busca por id, factura, proforma, pedido, OC, proveedor, contenedor, BL, depto o tramitador. Úsalo SIEMPRE antes de cambiar o eliminar algo. Busca con pocos términos (por ejemplo solo el número).
+2) {"say":"respuesta corta","cambios":[{"id":"ID exacto","campo":"...","valor":"..."}],"acciones":[{"accion":"eliminar","id":"ID exacto"}]}  → respuesta final.
+Campos que puedes cambiar en pedidos de importación (sin zonaLibre): ocErp, etd, eta, value, vessel, docNum.
+Campos en pedidos de Zona Libre (zonaLibre:true): fAprob (aprobación del comprador), fInstr (instrucciones al proveedor), fFact (factura/traspaso del proveedor), fRecTram (recepción en el tramitador), fProg (entrega programada), fEntrega (entrega en bodega), fHomolog (homologación), oc, montoFin.
+Fechas AAAA-MM-DD (entiende «hoy», «ayer», «el 30 de diciembre»); monto solo número.
+Eliminar: usa "acciones" con accion "eliminar" y el id exacto encontrado. El sistema siempre pedirá confirmación al usuario antes de ejecutar, así que NO preguntes tú si está seguro: propón la acción y explica brevemente qué eliminarías.
+Nunca inventes ids: usa solo los de los resultados. Si hay varios candidatos y no sabes cuál, pregunta (sin cambios ni acciones). Si no encuentras nada, dilo. No puedes crear pedidos desde cero aquí (para eso el usuario usa «Registrar un pedido»). Sé breve.`;
 async function agente(t){if(!gk()){pedirClave();say('Para entender lo que me pides necesito la clave gratuita de Google (una sola vez).');return}
  if(ST.busy)return;ST.busy=true;const w=say('Pensando <span class="zald"></span>');
  try{const sc=[];let j=null;
@@ -5339,20 +5360,22 @@ async function agente(t){if(!gk()){pedirClave();say('Para entender lo que me pid
    if(j&&j.tool=='buscar'&&i<3){sc.push({q:j.q,resultados:agBuscar(j.q)});continue}break}
   w.remove();const txt=String((j&&j.say)||'No entendí. ¿Me lo repites con el número de factura, OC o contenedor?');
   AGH.push({u:t,a:txt});const cam=[],nota=[];
-  ((j&&j.cambios)||[]).forEach(c=>{const p=S.pos.find(x=>String(x.id)==String(c.id)),f=WL[c.campo];if(!p||!f){nota.push('Ignoré un cambio que no pude validar.');return}
-   let v=c.valor;if(f[1]=='d'){v=pFecha(v);if(!v){nota.push('La fecha de '+f[0]+' no es válida.');return}}else if(f[1]=='n'){v=num(v);if(v==null){nota.push('El monto no es válido.');return}}else v=String(v==null?'':v).trim();
+  ((j&&j.cambios)||[]).forEach(c=>{let p=S.pos.find(x=>String(x.id)==String(c.id)),f=p&&WL[c.campo],esZ=false;if(!f){const z=ZL().find(x=>String(x.id)==String(c.id));if(z&&ZWL[c.campo]){p=z;f=ZWL[c.campo];esZ=true}}if(!p||!f){nota.push('Ignoré un cambio que no pude validar.');return}
+   let v=c.valor;if(f[1]=='d'){const x0=nz(String(v));v=x0=='hoy'?T:x0=='ayer'?add(T,-1):x0=='manana'?add(T,1):pFecha(v);if(!v){nota.push('La fecha de '+f[0]+' no es válida.');return}}else if(f[1]=='n'){v=num(v);if(v==null){nota.push('El monto no es válido.');return}}else v=String(v==null?'':v).trim();
    if(c.campo=='ocErp')v=v.toUpperCase().replace(/^OC\s*/,'');if(v===''){nota.push('Valor vacío ignorado.');return}if(String(p[c.campo]==null?'':p[c.campo])==String(v))return;
-   cam.push({id:p.id,campo:c.campo,valor:v,antes:p[c.campo],etq:f[0],doc:(p.docNum||p.id)+' · '+(p.prov||'')})});
+   cam.push({id:p.id,zl:esZ,campo:c.campo,valor:v,antes:p[c.campo],etq:f[0],doc:(esZ?(p.nFact||p.ndoc||p.id):(p.docNum||p.id))+' · '+(p.prov||'')})});
+  const acc=[];((j&&j.acciones)||[]).forEach(a=>{if(!a||a.accion!='eliminar')return;const q=S.pos.find(x=>String(x.id)==String(a.id)),z=q?null:ZL().find(x=>String(x.id)==String(a.id));if(!q&&!z){nota.push('No encontré lo que había que eliminar.');return}acc.push({accion:'eliminar',id:(q||z).id,zl:!!z,doc:(q?(q.docNum||q.id):(z.nFact||z.ndoc||z.id))+' · '+((q||z).prov||'')+(z?' (Zona Libre)':'')})});
   say(E(txt)+nota.map(n=>'<div class="zaw">'+E(n)+'</div>').join(''));
-  if(cam.length){ST.ag=cam;say('<b>Voy a hacer estos cambios:</b><br>'+cam.map(c=>'• <b>'+E(c.etq)+'</b> de '+E(c.doc)+': '+E(c.antes==null||c.antes===''?'(vacío)':String(c.antes))+' → <b>'+E(String(c.valor))+'</b>').join('<br>')+'<br><br><button class="zabt ok" onclick="zaiAgOk()">✔ Confirmar</button> <button class="zabt" onclick="zaiAgNo()">Cancelar</button>')}}
+  if(cam.length||acc.length){ST.ag=cam.concat(acc);say((cam.length?'<b>Voy a hacer estos cambios:</b><br>'+cam.map(c=>'• <b>'+E(c.etq)+'</b> de '+E(c.doc)+': '+E(c.antes==null||c.antes===''?'(vacío)':String(c.antes))+' → <b>'+E(String(c.valor))+'</b>').join('<br>')+'<br><br>':'')+(acc.length?'<b style="color:#dc2626">⚠ Voy a ELIMINAR (no se puede deshacer):</b><br>'+acc.map(a=>'• '+E(a.doc)).join('<br>')+'<br><br>':'')+'<button class="zabt ok" onclick="zaiAgOk()">✔ Confirmar</button> <button class="zabt" onclick="zaiAgNo()">Cancelar</button>')}}
  catch(e){w.remove();say(errTxt(e))}ST.busy=false}
 window.zaiAgNo=()=>{ST.ag=null;say('Listo, no cambié nada.')};
 window.zaiAgOk=()=>{const L2=ST.ag;if(!L2||!L2.length){say('No hay cambios pendientes.');return}ST.ag=null;const hechos=[];
- L2.forEach(c=>{const p=S.pos.find(x=>String(x.id)==String(c.id));if(!p)return;
+ L2.forEach(c=>{if(c.accion=='eliminar'){if(c.zl){S.zl=ZL().filter(z=>z.id!=c.id);try{ZLSEL.delete(c.id)}catch(e){}}else S.pos=S.pos.filter(x=>String(x.id)!=String(c.id));hechos.push(c);return}
+  const p=c.zl?ZL().find(x=>String(x.id)==String(c.id)):S.pos.find(x=>String(x.id)==String(c.id));if(!p)return;
   if(c.campo=='eta'||c.campo=='etd'){const ee=new Set(p.ee||[]);if(c.campo=='eta'&&typeof etaTrack=='function')etaTrack(p,c.valor);p[c.campo]=c.valor;ee.delete(c.campo);ee.delete('nd');p.ee=[...ee]}else p[c.campo]=c.valor;
   if(typeof propagar=='function'&&(c.campo=='eta'||c.campo=='etd'))try{propagar(p)}catch(e){}
   hechos.push(c)});
- save();draw();toast('✔ '+hechos.length+' cambio(s) aplicado(s)');say('✔ Listo, actualicé '+hechos.length+' dato(s).'+chips([['Menú','zaiMenu()']]))};
+ save();draw();toast('✔ '+hechos.length+' cambio(s) aplicado(s)');say('✔ Listo, hice '+hechos.length+' cambio(s).'+chips([['Menú','zaiMenu()']]))};
 /* ---------- Voz ---------- */
 let REC=null,HOY=false;
 window.zaiMic=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=document.getElementById('zaim'),inp=document.getElementById('zaii');
@@ -5612,7 +5635,9 @@ html.rv.tpet{--mar:#0b6a96}
 html.rv.tpet .btn{background:var(--mar);border-color:var(--mar);color:#fff}
 html.rv.tpet .pth i{background:transparent}
 html.rv.tpet .pth i img{filter:grayscale(1) contrast(5) brightness(1.4);mix-blend-mode:lighten}
+html.stable #mp .bob,html.stable #mp2 .bob{animation:bob 2.6s ease-in-out infinite!important}html.stable #mp .pl,html.stable #mp2 .pl{animation:pl 2.2s ease-out infinite!important}
 html.rv #rvmap #mp use,html.rv #rvmap #mp .lb,html.rv #rvmap #mp .ol{transition:opacity .5s}
+html.rv #rvmap2 #mp2 use,html.rv #rvmap2 #mp2 .lb{transition:opacity .5s}
 html.rv #rvmap:not(.hd) #mp use,html.rv #rvmap:not(.hd) #mp .lb,html.rv #rvmap:not(.hd) #mp .ol{opacity:0}</style>
 <script id="tm-js">
 /* Modo de prueba oculto: 5 toques seguidos en el nombre de la app lo activan o desactivan (solo en este equipo) */
