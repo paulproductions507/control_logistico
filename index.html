@@ -5485,12 +5485,14 @@ function prove(n,c){const L=typeof zwProv=='function'?zwProv():[];if(c){const x=
  return ex?{n:ex.n,c:ex.c,op:[]}:{n:resolverProv(n).p,c:'',op:m.slice(0,30)}}
 function preparar(o){if(o.op=='registrar'){const pv=prove(o.proveedor,o.codigo),area=o.area=='imp'?'imp':'zl',c={...(o.campos||{})};
    let dep=o.departamento?deps().find(x=>nz(x)==nz(o.departamento))||o.departamento:'';if(!dep&&pv.n){const h=[...ZL(),...S.pos].find(x=>nz(x.prov)==nz(pv.n)&&x.dep);if(h)dep=h.dep}
-   return{op:'registrar',area,tipo:o.tipo||'Pedido',prov:pv.n,cod:pv.c,opc:pv.op,dep,c}}
+  if(!dep&&o.comprador&&typeof cbList=='function'){const x=cbList().filter(x=>nz(x.name).includes(nz(o.comprador)));if(x.length==1&&(x[0].depts||[]).length==1)dep=x[0].depts[0]}
+  const num_=cl(c.ndoc||c.docNum||c.nFact),dup=num_?hallar(num_,area).filter(r=>r.v.some(v=>cl(v)==num_)&&nz(r.o.prov)==nz(pv.n)).map(etq):[];
+   return{op:'registrar',area,tipo:o.tipo||'Pedido',prov:pv.n,cod:pv.c,opc:pv.op,dep,c,dup}}
  const m=hallar(o.ref,o.area);return{op:'actualizar',ref:o.ref,m,c:o.campos||{}}}
 function inpF(i,k,v,area){const L=(area=='zl'?FZ:FI)[k];if(!L)return'';const d=/^(f[A-Z]|etd$|eta$|consol$)/.test(k);return`<label>${L}<input data-i="${i}" data-k="${k}" type="${d?'date':'text'}" value="${E(v)}"></label>`}
 function tarjetaPlan(){document.querySelectorAll('#zail .zpl').forEach(e=>e.parentNode.remove());
  say('<div class="zpl"><b>Verifica antes de aplicar</b>'+ST.plan.map((o,i)=>{if(o.op=='registrar'){const b=(typeof cbList=='function'?cbList():[]).find(x=>(x.depts||[]).some(y=>nz(y)==nz(o.dep)));
-   return`<div style="margin-top:8px"><b>Registrar ${E(o.tipo)} · ${AR[o.area]}</b></div><div class="zag"><label class="w">Proveedor ${o.cod?'(código '+E(o.cod)+')':''}<input data-i="${i}" data-k="prov" list="zpv${i}" value="${E(o.prov)}"><datalist id="zpv${i}">${o.opc.map(x=>`<option value="${E(x.n)}">${E(x.c)}</option>`).join('')}</datalist></label><label>Departamento<input data-i="${i}" data-k="dep" value="${E(o.dep)}"></label>${Object.keys(o.c).map(k=>inpF(i,k,o.c[k],o.area)).join('')}</div><small>Comprador: ${b?E(b.name):'según departamento'}</small>${o.opc.length>1?'<div class="zaw">Hay varios proveedores parecidos: elige el correcto.</div>':''}`}
+   return`<div style="margin-top:8px"><b>Registrar ${E(o.tipo)} · ${AR[o.area]}</b></div><div class="zag"><label class="w">Proveedor ${o.cod?'(código '+E(o.cod)+')':''}<input data-i="${i}" data-k="prov" list="zpv${i}" value="${E(o.prov)}"><datalist id="zpv${i}">${o.opc.map(x=>`<option value="${E(x.n)}">${E(x.c)}</option>`).join('')}</datalist></label><label>Departamento<input data-i="${i}" data-k="dep" value="${E(o.dep)}"></label>${Object.keys(o.c).map(k=>inpF(i,k,o.c[k],o.area)).join('')}</div><small>Comprador: ${b?E(b.name):'según departamento'}</small>${o.dup&&o.dup.length?'<div class="zaw">Ojo: ya existe '+E(o.dup.join(', '))+'. Si es el mismo, cancela.</div>':''}${o.opc.length>1?'<div class="zaw">Hay varios proveedores parecidos: elige el correcto.</div>':''}`}
   if(!o.m.length)return`<div class="zaw">No encontré «${E(o.ref)}». No haré cambios en ese.</div>`;
   const zl=o.m[0].zl;return`<div style="margin-top:8px"><b>Actualizar</b></div><div class="zag"><label class="w">Registro<select data-i="${i}" data-k="sel">${o.m.length>1?'<option value="">Elige cuál…</option>':''}${o.m.slice(0,20).map((r,j)=>`<option value="${j}">${E(etq(r))}</option>`).join('')}</select></label>${Object.keys(o.c).map(k=>inpF(i,k,o.c[k],zl?'zl':'imp')).join('')}</div>`}).join('')+
   '<br><button class="zabt ok" onclick="zaiPlanOk()">✔ Confirmar y aplicar</button> <button class="zabt" onclick="zaiPlanNo()">Cancelar</button></div>')}
@@ -5512,10 +5514,10 @@ window.zaiPlanOk=()=>{if(!ST.plan)return;leerPlan();
  say(hechos.length?'✔ Aplicado en '+E(hechos.join(', '))+'.':'No había nada que aplicar.')};
 const PL=t=>`Interpretas órdenes dictadas (español, puede haber errores de voz; une dígitos separados) de Tráfico. Hoy: ${T}. Departamentos: ${deps().join(', ')}. Último registro usado: ${ST.last||'ninguno'}. Plan pendiente: ${ST.plan?JSON.stringify(ST.plan.map(o=>({op:o.op,ref:o.ref,area:o.area,tipo:o.tipo,proveedor:o.prov,departamento:o.dep,campos:o.c}))):'ninguno'}.
 Devuelve SOLO JSON {"ops":[...]}. Operaciones:
-{"op":"registrar","area":"zl"|"imp","tipo":"Pedido|Factura|Proforma|Cotización","proveedor":"","codigo":"código de proveedor si lo dice","departamento":"","campos":{}}
+{"op":"registrar","area":"zl"|"imp","tipo":"Pedido|Factura|Proforma|Cotización","proveedor":"","codigo":"código de proveedor si lo dice","departamento":"","comprador":"si lo nombra","campos":{}}
 {"op":"actualizar","ref":"número de pedido, factura, OC, contenedor, booking o id","area":"zl"|"imp"|"","campos":{}}
 {"op":"consolidar","refs":["..."]} para armar un consolidado o entrega en Zona Libre.
-Campos Zona Libre: ${JSON.stringify(FZ)}. Campos importación: ${JSON.stringify(FI)}. Usa las claves exactas, fechas AAAA-MM-DD (si anuncia un estatus sin fecha, usa hoy). El número de pedido va en ndoc (ZL) o docNum (importación). Sin área, registrar es "zl" salvo que mencione importación, contenedor, booking o BL. Consolidar cargas de importación en un contenedor = un actualizar por cada ref con contenedor y consol. Agregar una factura nueva a un contenedor = registrar en imp con tipo Factura, docNum y contenedor. Si hay plan pendiente y corrige algo, devuelve el plan completo corregido. No inventes datos. Si es una pregunta, búsqueda o eliminación, devuelve {"ops":[]}.
+Campos Zona Libre: ${JSON.stringify(FZ)}. Campos importación: ${JSON.stringify(FI)}. Usa las claves exactas, fechas AAAA-MM-DD (si anuncia un estatus sin fecha, usa hoy). El número de pedido va en ndoc (ZL) o docNum (importación). Sin área, registrar es "zl" salvo que mencione importación, contenedor, booking o BL. Consolidar cargas de importación en un contenedor = un actualizar por cada ref con contenedor y consol. Agregar una factura nueva a un contenedor = registrar en imp con tipo Factura, docNum y contenedor. Si hay plan pendiente y corrige algo, devuelve el plan completo corregido. Cartones o cajas = bultosIni (ZL) o bultos (importación). \"Instrucciones enviadas a Sababa o CIF\" = fInstr y tram. \"Factura fiscal número X\" = nFiscal y fFiscal. Un mismo dictado puede traer varias operaciones: devuélvelas todas. No inventes datos. Si es una pregunta, búsqueda o eliminación, devuelve {"ops":[]}.
 Usuario: "${t}"`;
 const _send2=window.zaiSend;
 window.zaiSend=async()=>{const i=document.getElementById('zaii'),t=i.value.trim(),k=nz(t);if(!t)return;
@@ -5528,7 +5530,7 @@ window.zaiSend=async()=>{const i=document.getElementById('zaii'),t=i.value.trim(
  w.remove();ST.busy=false;if(!ops.length)return _send2();
  i.value='';say(E(t),'u');ST.draft=null;ST.r=null;ST.wait=null;
  const c=ops.find(o=>o.op=='consolidar');
- if(c){const ok=[],no=[];(c.refs||[]).forEach(x=>{const m=hallar(x,'zl');m.length==1&&zlEt(m[0].o)=='lista'?ok.push(m[0].o):no.push(x)});
+ if(c){const ok=[],no=[];(c.refs||[]).forEach(x=>{const m=hallar(x,'zl');m.length==1&&zlEt(m[0].o)=='lista'?ok.push(m[0].o):no.push(x+(m.length!=1?(m.length?' (hay varios)':' (no existe)'):zlEt(m[0].o)=='aprob'||zlEt(m[0].o)=='instr'||zlEt(m[0].o)=='fact'||zlEt(m[0].o)=='cond'?' (falta: '+(zlFalta(m[0].o).join(', ')||zlE(zlEt(m[0].o))[1])+')':' (ya programado o entregado)'))});
   if(no.length)say('<div class="zaw">No están listos para traer o no son únicos: '+E(no.join(', '))+'</div>');
   if(!ok.length){zaiGest();return}
   say('Consolidado con '+ok.map(z=>E(z.id+' · '+z.prov+' · '+(z.bultosIni||0)+' bultos')).join('<br>')+chips([['Revisar y programar',"zaiConsol('"+ok.map(z=>z.id).join(',')+"')",1]]));return}
@@ -5537,13 +5539,15 @@ window.zaiConsol=s=>{ZLSEL.clear();s.split(',').forEach(x=>ZLSEL.add(x));zaiClos
 /* ---------- Voz ---------- */
 let REC=null,HOY=false;
 window.zaiMic=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=document.getElementById('zaim'),inp=document.getElementById('zaii');
- if(!SR){say('Este navegador no permite dictado dentro de la app. Usa el micrófono 🎤 del teclado de tu teléfono: funciona igual, escribe lo que dices.');return}
- if(HOY&&REC){REC.stop();return}
- try{REC=new SR();REC.lang='es-PA';REC.interimResults=true;REC.continuous=false;
-  REC.onresult=e=>{let s='';for(const r of e.results)s+=r[0].transcript;inp.value=s};
-  REC.onend=()=>{HOY=false;b.classList.remove('rec');if(inp.value.trim())zaiSend()};
-  REC.onerror=e=>{HOY=false;b.classList.remove('rec');say(e.error=='not-allowed'?'No tengo permiso para usar el micrófono. Actívalo en los ajustes del navegador.':'No pude escuchar ('+E(e.error)+'). Prueba con el micrófono del teclado.')};
-  inp.value='';HOY=true;b.classList.add('rec');REC.start()}catch(e){HOY=false;say('No pude iniciar el micrófono. Usa el del teclado del teléfono.')}};
+ if(!SR){say('Este navegador no permite dictado dentro de la app. Usa el micrófono 🎤 del teclado de tu teléfono.');return}
+ if(HOY&&REC){REC.fin=true;REC.stop();return}
+ try{const r=REC=new SR();let base='',cur='',vacias=0;r.lang='es-PA';r.interimResults=true;r.continuous=false;
+  r.onresult=e=>{cur='';for(const x of e.results)cur+=x[0].transcript;inp.value=(base+' '+cur).trim()};
+  r.onerror=e=>{if(e.error=='no-speech')return;r.fin=true;say(e.error=='not-allowed'?'No tengo permiso para usar el micrófono.':'No pude escuchar ('+E(e.error)+').')};
+  r.onend=()=>{vacias=cur?0:vacias+1;base=(base+' '+cur).trim();cur='';
+   if(!r.fin&&vacias<3){try{r.start();return}catch(e){}}
+   HOY=false;b.classList.remove('rec');if(inp.value.trim())zaiSend()};
+  inp.value='';HOY=true;b.classList.add('rec');r.start()}catch(e){HOY=false;say('No pude iniciar el micrófono. Usa el del teclado del teléfono.')}};
 /* botón flotante: el asistente está disponible en toda la aplicación */
 setInterval(()=>{try{if(document.getElementById('zaifab')||navigator.webdriver||document.documentElement.classList.contains('rv')||/^#r\//.test(location.hash))return;if(!(window.ctFb&&ctFb.user&&ctFb.user()))return;
  const b=document.createElement('button');b.id='zaifab';b.type='button';b.title='Asistente';b.textContent='🤖';b.onclick=()=>zaiOpen();b.style.cssText='position:fixed;left:14px;bottom:14px;z-index:200;width:52px;height:52px;border-radius:50%;border:0;background:#0b6a96;color:#fff;font-size:24px;box-shadow:0 6px 20px #0005;cursor:pointer';document.body.appendChild(b)}catch(e){}},2000);
