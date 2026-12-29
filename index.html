@@ -2,7 +2,7 @@
 <html lang="es"><head>
 <script id="cl-pre">try{var e=false;try{e=self!==top}catch(x){e=true}if(!e&&!/^#[cr]\//.test(location.hash)&&!sessionStorage.getItem("ct_skip"))document.documentElement.classList.add("cl-need","cl-lock")}catch(x){}</script>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("ct_theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script><meta charset="utf-8">
-<meta name="app-build" content="20261229-0100">
+<meta name="app-build" content="20261229-0130">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <title>Connection Logistics</title>
@@ -3467,7 +3467,7 @@ V.cc=()=>{const P=ccPend().sort((a,b)=>ccKey(a)<ccKey(b)?-1:ccKey(a)>ccKey(b)?1:
  const sel=P.filter(p=>CCSEL.has(String(p.id))),sb=sel.reduce((a,p)=>a+bultosN(p),0),sc=sel.reduce((a,p)=>a+cbmN(p),0),sf=sel.reduce((a,p)=>a+(p.value||0),0);
  const cards=ccByOrigin().map(r=>{const lv=ccLvl(r.cbm),cap=CC_CAP["40'"],pc=Math.min(100,Math.round(r.cbm/cap*100));return`<div class="ccc ${lv?'ok':''}"><div class="cch"><b>${esc(r.o)}</b><span>${r.l.length} carga(s) · ${r.bul.toLocaleString('en-US')} bultos</span></div><div class="ccb"><i style="width:${pc}%"></i><u style="left:${CC_CAP["20'"]/cap*100}%" title="20'"></u></div><div class="ccf"><b>${r.cbm.toFixed(1)} m³</b> de ${cap} (40')${lv?` · <span class="ccal">Ya se puede ir armando un ${lv}</span>`:''}${r.sin?` · <small>${r.sin} sin cubicaje</small>`:''}</div></div>`}).join('')||'<div class="card">No hay cargas en coordinación.</div>';
  const bk=new Map();S.pos.filter(p=>p.bkId&&p.st!='Entregada'&&!contNums(p)[0]).forEach(p=>{(bk.get(p.bkId)||bk.set(p.bkId,[]).get(p.bkId)).push(p)});
- const bks=[...bk].map(([k,l])=>`<div class="ccbk"><div class="r1"><b>${esc(k)}</b><span>${[...new Set(l.map(ccOrg))].map(esc).join(', ')}</span><span>${l.length} factura(s) · ${l.reduce((a,p)=>a+bultosN(p),0).toLocaleString('en-US')} bultos · ${l.reduce((a,p)=>a+cbmN(p),0).toFixed(1)} m³ · ${fmt(l.reduce((a,p)=>a+(p.value||0),0))}</span><span style="flex:1"></span><button class="btn" onclick="bqOpen('${esc(k)}')">Completar booking</button><button class="btn g" onclick="simOpen(${JSON.stringify(l.map(p=>String(p.id))).replace(/"/g,'&quot;')})">📐 Simular</button><button class="btn g" onclick="ccDeshacer('${esc(k)}')">Deshacer</button></div><small>${l.map(p=>esc(p.docNum||p.id)).join(' · ')}</small></div>`).join('');
+ const bks=[...bk].map(([k,l])=>`<div class="ccbk"><div class="r1"><b>${esc(k)}</b><span>${[...new Set(l.map(ccOrg))].map(esc).join(', ')}</span><span>${l.length} factura(s) · ${l.reduce((a,p)=>a+bultosN(p),0).toLocaleString('en-US')} bultos · ${l.reduce((a,p)=>a+cbmN(p),0).toFixed(1)} m³ · ${fmt(l.reduce((a,p)=>a+(p.value||0),0))}</span><span style="flex:1"></span><button class="btn" onclick="bqOpen('${esc(k)}')">Completar booking</button><button class="btn g" onclick="simOpen(${JSON.stringify(l.map(p=>String(p.id))).replace(/"/g,'&quot;')})" ${l.some(simElig)?'':'style="display:none"'}>📐 Simular</button><button class="btn g" onclick="ccDeshacer('${esc(k)}')">Deshacer</button></div><small>${l.map(p=>esc(p.docNum||p.id)).join(' · ')}</small></div>`).join('');
  return`<div class="vh"><h2>Cargas en coordinación</h2><span>Dashboard / Operación</span><button type="button" class="addfab sm" title="Agregar" aria-label="Agregar" onclick="addOpen()">+</button></div>
  <div class="row" style="margin:0 0 10px;gap:8px;flex-wrap:wrap"><button class="btn" onclick="lgOpen()">📥 Pegar de Legend</button><button class="btn g" onclick="lgLista()">Conciliar listado del consolidador</button><button class="btn" style="background:#6366f1;border-color:#6366f1;color:#fff" onclick="simOpen()">📐 Simular carga en contenedor</button></div>
  <div class="ccg">${cards}</div>
@@ -5942,7 +5942,7 @@ function lineasHTML(){return SIM.lines.map((L,i)=>`<div class="ln"><label class=
  <label>Apilar<select onchange="simE(${i},'apil',this.value);simS(${i})">${[[1,'No apilar'],[2,'Hasta 2'],[3,'Hasta 3'],[4,'Hasta 4'],[99,'Sin límite']].map(([v,t])=>`<option value="${v}" ${(L.apil||99)==v?'selected':''}>${t}</option>`).join('')}</select></label>
  <button class="simb" title="Quitar" onclick="simDel(${i})" ${L.src=='p'?'style="visibility:hidden"':''}>✕</button>${L.est&&L.src=='p'?'<div class="est" style="grid-column:1/-1">Medidas estimadas desde el cubicaje: escribe las reales para mayor precisión.</div>':''}</div>`).join('')}
 function shell(){const w=root();w.innerHTML=`<div class="sc"><div class="sh"><h3>📐 Simulador de carga en contenedor</h3><button class="x" onclick="simClose()" aria-label="Cerrar">✕</button></div>
- <small style="color:var(--mut)">Usa las medidas internas reales del contenedor, el peso máximo y acomoda cada bulto sin atravesarse. Mueve el dibujo con el dedo o el mouse.</small>
+ <small style="color:var(--mut)">Solo para cargas consolidadas. Usa las medidas internas reales del contenedor, el peso máximo y acomoda cada bulto sin atravesarse. Mueve el dibujo con el dedo o el mouse.</small>
  ${listaHTML()}<div id="simls">${lineasHTML()}</div>
  <div class="seg"><button class="simb" onclick="simAdd('c')">＋ Carga extra (cajas)</button><button class="simb" onclick="simAdd('p')">＋ Palet 120×100</button><button class="simb" onclick="simAdd('e')">＋ Palet 120×80</button><label style="margin-left:auto;font-size:12px;color:var(--mut)">Holgura entre bultos (cm) <input type="number" min="0" max="10" value="${SIM.gap}" style="width:54px" onchange="simGap(this.value)"></label></div>
  <div id="simres"></div></div>`;w.classList.add('on');document.body.style.overflow='hidden'}
@@ -5971,7 +5971,10 @@ function bind(cv){let dn=null;cv.onpointerdown=e=>{if(SIM.mode!='3d')return;dn={
 window.addEventListener('resize',()=>{const cv=document.getElementById('simcv'),o=SIM.res&&SIM.res.cs[SIM.ci];if(cv&&o)draw3(cv,o,ct())});
 
 /* ---------- acciones ---------- */
-window.simOpen=function(ids){css();if(!ids||!ids.length){let s=[];try{s=[...CCSEL]}catch(e){}if(!s.length){try{const g=ccByOrigin()[0];if(g)s=g.l.map(p=>String(p.id))}catch(e){}}ids=s}
+/* El simulador es solo para cargas consolidadas (Legend, Cargo Celeste/SSL, Quantum, GLF...): se excluyen las marcadas como directas */
+window.simElig=p=>!p.directo&&p.consolidada!==false&&p.tipoCarga!=='directa'&&esCons(p)!==false;
+window.simOpen=function(ids){css();const pidx=id=>S.pos.find(p=>String(p.id)==String(id));if(!ids||!ids.length){let s=[];try{s=[...CCSEL]}catch(e){}if(!s.length){try{const g=ccByOrigin().find(g=>g.l.some(simElig));if(g)s=g.l.filter(simElig).map(p=>String(p.id))}catch(e){}}ids=s}
+ const tot=(ids||[]).length;ids=(ids||[]).filter(id=>{const p=pidx(id);return p&&simElig(p)});if(!ids.length){alert(tot?'El simulador es solo para cargas consolidadas. Las cargas seleccionadas están marcadas como directas.':'Selecciona las cargas consolidadas que quieres simular.');return}
  SIM.ids=(ids||[]).map(String);SIM.tipo=cfg().tipo||'40HC';SIM.ci=0;armar();shell();calc()};
 window.simClose=()=>{const w=document.getElementById('simw');if(w)w.classList.remove('on');document.body.style.overflow=''};
 window.simSel=(id,on)=>{const s=new Set(SIM.ids);on?s.add(String(id)):s.delete(String(id));SIM.ids=[...s];armar();const d=document.getElementById('simls');if(d)d.innerHTML=lineasHTML();const sm=document.querySelector('#simw details summary');if(sm)sm.innerHTML='<b>Facturas incluidas</b> ('+SIM.ids.length+' de '+pendientes().length+' sin contenedor)';calc()};
