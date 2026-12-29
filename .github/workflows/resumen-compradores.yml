@@ -1,7 +1,9 @@
 name: Resumen semanal a compradores
 on:
   schedule:
-    - cron: '7 * * * *'      # cada hora (el robot decide si ya toca enviar)
+    # Viernes, hora de Panamá = UTC-5. Si cambias día u hora en la app, cambia también esto.
+    - cron: '55 19 * * 5'    # viernes 2:55 p. m.
+    - cron: '17 21 * * 5'    # viernes 4:17 p. m. (respaldo; no reenvía si ya salió)
   workflow_dispatch:          # botón «Run workflow» para revisar al instante
 permissions:
   contents: write             # solo para guardar el archivo de estado en la rama robot-state
