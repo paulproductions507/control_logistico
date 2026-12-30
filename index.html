@@ -450,7 +450,14 @@ let S,CL_HAD_LOCAL_STATE=false;try{const _local=JSON.parse(localStorage.getItem(
 const DOCS=['Proforma','Pedido','Orden de compra','Factura'];
 function norm(p){p.tipoDoc=p.tipoDoc||'Pedido';p.docNum=p.docNum||'';p.hist=p.hist||[];p.equipos=(p.equipos||[]).map(e=>typeof e=='string'?{n:e,t:p.cont}:e);if(!p.etd||!p.eta){const b=p.fc||T;p.etd=p.etd||b;p.eta=p.eta||add(b,45);p.ee=(p.ee||[]).concat('nd')}p.obs=p.obs||[];p.ee=p.ee||[];p.vessel=p.vessel||''}
 S.pos.forEach(norm);
-const save=()=>{IDXD=1;let ok=1;const snap=JSON.parse(JSON.stringify(S));try{if(clLsState(S))CL_HAD_LOCAL_STATE=true}catch(e){ok=0}if(window.ctSaved)window.ctSaved(null,ok);CL_IDB.put(snap).then(()=>{if(window.ctSaved)window.ctSaved(null,1)}).catch(e=>{console.error('[Connection Logistics] Respaldo IndexedDB:',e);if(window.ctSaved)window.ctSaved(e,0)});if(window.ctCloudPush)window.ctCloudPush()};
+/* cierre de periodo: lo recibido antes de 2027 queda de solo lectura desde el 1-ene-2027 */
+const CIERRE=2027,cerrado=p=>+T.slice(0,4)>=CIERRE&&p.st=='Entregada'&&perOf(p)<CIERRE;
+const firma=o=>JSON.stringify(o,(k,v)=>k=='_at'||k=='_by'?undefined:v&&typeof v=='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
+function protegerCierre(){const m=window.ctPrevias&&window.ctPrevias();if(!m)return;const pos=new Map(S.pos.map((p,i)=>[String(p.id),i]));let n=0;
+ m.forEach((o,id)=>{if(!cerrado(o))return;const i=pos.get(id);if(i===undefined){S.pos.push(JSON.parse(JSON.stringify(o)));n++}else if(firma(S.pos[i])!==firma(o)){S.pos[i]=JSON.parse(JSON.stringify(o));n++}});
+ if(n){let a=document.getElementById('ctcierre');if(!a){a=document.createElement('div');a.id='ctcierre';a.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#b45309;color:#fff;padding:12px;border-radius:10px;text-align:center';document.body.appendChild(a)}
+  a.textContent='Periodo cerrado: '+n+' registro(s) recibido(s) antes de '+CIERRE+' no se modificaron.';clearTimeout(a.t);a.t=setTimeout(()=>a.remove(),6000);setTimeout(()=>draw())}}
+const save=()=>{try{protegerCierre()}catch(e){console.error(e)}IDXD=1;let ok=1;const snap=JSON.parse(JSON.stringify(S));try{if(clLsState(S))CL_HAD_LOCAL_STATE=true}catch(e){ok=0}if(window.ctSaved)window.ctSaved(null,ok);CL_IDB.put(snap).then(()=>{if(window.ctSaved)window.ctSaved(null,1)}).catch(e=>{console.error('[Connection Logistics] Respaldo IndexedDB:',e);if(window.ctSaved)window.ctSaved(e,0)});if(window.ctCloudPush)window.ctCloudPush()};
 const st=p=>(p.st=='En tránsito'||p.st=='En puerto')&&retraso(p)?'Retrasada':p.st;
 const tag=s=>`<span class="tag ${s.replace(' ','-')}">${s}</span>`;
 const avgR=(rt,c)=>mean(S.quotes.filter(q=>q.route==rt&&q.cont==c).map(q=>q.rate));
@@ -1772,10 +1779,10 @@ document.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRi
    Se cambia en Alertas / Notificaciones → "Alertas: Básicas / Completas". Los datos no se tocan. */
 const C10={g(k,d){try{const v=localStorage.getItem('ct_'+k);return v===null?d:v}catch(e){return d}},s(k,v){try{localStorage.setItem('ct_'+k,v)}catch(e){}}};
 const alBasic=()=>C10.g('al_modo','BASICO')=='BASICO';
-const perSel=()=>+C10.g('periodo','2026')||0;           /* 0 = todos los periodos */
+const perSel=()=>{const y=T.slice(0,4);if(y>'2026'&&C10.g('periodoAnio','2026')!==y){C10.s('periodoAnio',y);C10.s('periodo',y)}return +C10.g('periodo','2026')||0};           /* 0 = todos los periodos */
 const yr10=d=>d?(+String(d).slice(0,4)||0):0;
 /* Periodo de una orden = año del zarpe (ETD); si no hay, año de la factura; si no, año del ETA */
-const perOf=p=>yr10(p.etd)||yr10(p.fc)||yr10(p.eta)||+T.slice(0,4);
+const perOf=p=>(p.st=='Entregada'&&(yr10(p.fRec)||yr10(p.etaCdf)))||yr10(p.etd)||yr10(p.fc)||yr10(p.eta)||+T.slice(0,4);
 /* Recibidas: solo en su periodo (histórico). Pendientes: se arrastran a los periodos siguientes (migración automática) */
 const inPer=p=>{const y=perSel();if(!y)return true;const b=perOf(p);return p.st=='Entregada'?b==y:b<=y};
 let PERFULL=null;
@@ -1808,7 +1815,7 @@ function alBasicList(){const a=[],M=new Map();
 
 /* ---- Controles: periodo (encabezado) y modo de alertas (Alertas / Notificaciones) ---- */
 function perOpts(){const ys=new Set([2025,2026,2027]);(PERFULL||S.pos).forEach(p=>{const y=yr10(p.etd)||yr10(p.fc)||yr10(p.eta);if(y>=2020&&y<=2035)ys.add(y)});
- const c=perSel();return[...ys].sort().map(y=>`<option value="${y}" ${c==y?'selected':''}>Periodo ${y}</option>`).join('')+`<option value="0" ${c==0?'selected':''}>Todos los periodos</option>`}
+ ys.add(+T.slice(0,4));const c=perSel();return[...ys].sort().map(y=>`<option value="${y}" ${c==y?'selected':''}>Periodo ${y}</option>`).join('')+`<option value="0" ${c==0?'selected':''}>Todos los periodos</option>`}
 function perSet(v){C10.s('periodo',v);draw()}
 (function(){const b=document.getElementById('cfgb');if(!b||document.getElementById('perSel'))return;
  const s=document.createElement('select');s.id='perSel';s.title='Periodo de trabajo (los pendientes de años anteriores pasan al siguiente)';
@@ -2112,11 +2119,12 @@ function firstLink(){
   base={};mbase='';dirty={p:{},m:0};reconcile(copiaNube(),cloudMeta,true)}
  LS.s(KB,base);LS.s(KD,dirty);LS.s(KM,mbase);LS.s(KL,1);linked=true;ready=true;err='';push();upd()}
 /* ---------- copia local de la nube: solo se leen los registros que cambiaron ---------- */
-const CC_DIAS=7;let ccCur=null,ccFull=0,ccT=null,ccGen=0;
+const CC_DIAS=365;let ccCur=null,ccFull=0,ccT=null,ccGen=0;
 const ccDb=()=>new Promise(res=>{try{const r=indexedDB.open('ct_copia_nube',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
 const ccIO=async(modo,fn)=>{const d=await ccDb();if(!d)return null;return new Promise(res=>{try{const t=d.transaction('k',modo),q=fn(t.objectStore('k'));t.oncomplete=()=>{d.close();res(q.result)};t.onerror=t.onabort=()=>{d.close();res(null)}}catch(e){res(null)}})};
 function ccSave(){clearTimeout(ccT);ccT=setTimeout(()=>{if(ccCur)ccIO('readwrite',st=>st.put({docs:[...cloudPos],cur:ccCur,full:ccFull},'pos'))},500)}
 const copiaNube=()=>new Map([...cloudPos].map(([k,v])=>[k,cl(v)]));
+window.ctPrevias=()=>cloudPos;
 window.ctRecargarTodo=async()=>{clearTimeout(ccT);ccCur=null;await ccIO('readwrite',st=>st.delete('pos'));location.reload()};
 async function posListen(gen){
  const c=await ccIO('readonly',st=>st.get('pos'));if(gen!==ccGen)return;
