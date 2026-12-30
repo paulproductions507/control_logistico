@@ -2,7 +2,7 @@
 <html lang="es"><head>
 <script id="cl-pre">try{var e=false;try{e=self!==top}catch(x){e=true}if(!e&&!/^#[crp]\//.test(location.hash)&&!sessionStorage.getItem("ct_skip"))document.documentElement.classList.add("cl-need","cl-lock")}catch(x){}</script>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("ct_theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script><meta charset="utf-8">
-<meta name="app-build" content="20261229-0230">
+<meta name="app-build" content="20261230-2130">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <title>Connection Logistics</title>
@@ -2057,19 +2057,33 @@ async function push(){
  const ids=Object.keys(dirty.p);if(!ids.length&&!dirty.m){upd();return}
  const dels=ids.filter(i=>dirty.p[i]===0);
  if(dels.length>Math.max(25,Object.keys(base).length*.25)&&!confirm('Se van a borrar '+dels.length+' órdenes de la nube.\n\n¿Confirmas el borrado?')){
-  dels.forEach(i=>delete dirty.p[i]);LS.s(KD,dirty);reconcile(cloudPos,cloudMeta,true);upd();return}
+  dels.forEach(i=>delete dirty.p[i]);LS.s(KD,dirty);reconcile(copiaNube(),cloudMeta,true);upd();return}
  inflight=true;err='';upd();
  try{
   const by=new Map(S.pos.map(p=>[String(p.id),p])),ops=[];
   ids.forEach(id=>{const p=by.get(id);if(dirty.p[id]===0||!p)ops.push(['d',id]);else ops.push(['s',id,nrm(p)])});
   const mt=dirty.m?metaOf():null;if(mt)ops.push(['m',mt]);
+  /* registro NUEVO: nunca pisar el que otro usuario acaba de crear con el mismo número */
+  if(cloudPos.size)for(let k=ops.length-1;k>=0;k--){const o=ops[k];if(o[0]!=='s'||o[1] in base)continue;
+   const p=by.get(o[1]),limpio=x=>{const c=Object.assign({},x);delete c._at;delete c._by;return hl(c)};let id=o[1];
+   for(let n=0;;n++){const data=Object.assign({},o[2],{id:p.id});
+    const libre=await F.runTransaction(db,async t=>{const ref=F.doc(db,'ct_pos',enc(id)),d=await t.get(ref);
+     if(d.exists()&&!d.data()._del&&limpio(d.data())!==limpio(data))return false;
+     t.set(ref,Object.assign({},data,{_by:user.email,_at:F.serverTimestamp()}));return true});
+    if(libre){base[id]=hash(canon(data));delete dirty.p[id];cloudPos.set(id,cl(data));break}
+    if(n>50)throw new Error('No se pudo asignar un número libre');
+    const pre=id.replace(/\d+$/,''),num=Math.max(0,...[...by.keys(),...cloudPos.keys(),id].map(x=>+(String(x).match(/\d+$/)||[0])[0]))+1+n,nuevo=pre+String(num).padStart(4,'0');
+    delete dirty.p[id];dirty.p[nuevo]=1;if(S.docUp&&S.docUp[id]){S.docUp[nuevo]=S.docUp[id];delete S.docUp[id];dirty.m=1}
+    p.id=nuevo;id=nuevo}
+   ops.splice(k,1);LS.s(KB,base);LS.s(KD,dirty);ccSave();persistLocal();redraw()}
   for(let i=0;i<ops.length;i+=400){
    const b=F.writeBatch(db),chunk=ops.slice(i,i+400);
    chunk.forEach(o=>{
-    if(o[0]==='d')b.delete(F.doc(db,'ct_pos',enc(o[1])));
+    if(o[0]==='d')b.set(F.doc(db,'ct_pos',enc(o[1])),{id:o[1],_del:true,_by:user.email,_at:F.serverTimestamp()});
     else if(o[0]==='s')b.set(F.doc(db,'ct_pos',enc(o[1])),Object.assign({},o[2],{_by:user.email,_at:F.serverTimestamp()}));
     else b.set(F.doc(db,'ct_meta','state'),Object.assign({},o[1],{_by:user.email,_at:F.serverTimestamp()}))});
    await b.commit();
+   chunk.forEach(o=>{if(o[0]==='d')cloudPos.delete(o[1]);else if(o[0]==='s')cloudPos.set(o[1],cl(o[2]))});ccSave();
    chunk.forEach(o=>{if(o[0]==='d'){delete base[o[1]];delete dirty.p[o[1]]}
     else if(o[0]==='s'){base[o[1]]=hash(canon(o[2]));delete dirty.p[o[1]]}
     else{mbase=hash(canon(o[1]));dirty.m=0}});
@@ -2087,7 +2101,7 @@ function fail(e){err=WHY[e&&e.code]||('Error: '+((e&&e.code)||(e&&e.message)||e)
 function onCloud(){
  if(!(sP&&sM))return;                                  /* aún sin respuesta del servidor */
  if(!linked){firstLink();return}
- ready=true;err='';reconcile(cloudPos,cloudMeta);push();upd()}
+ ready=true;err='';reconcile(copiaNube(),cloudMeta);push();upd()}
 function firstLink(){
  if(cloudPos.size===0&&cloudMeta===null){
   const n=S.pos.length;
@@ -2095,22 +2109,40 @@ function firstLink(){
   base={};mbase='';dirty={p:{},m:1};S.pos.forEach(p=>{if(p&&p.id!=null&&p.id!=='')dirty.p[String(p.id)]=1})}
  else{                                                  /* la nube manda; se guarda una copia de lo local */
   try{localStorage.removeItem('cargotrack2_antes_de_nube')}catch(e){}
-  base={};mbase='';dirty={p:{},m:0};reconcile(cloudPos,cloudMeta,true)}
+  base={};mbase='';dirty={p:{},m:0};reconcile(copiaNube(),cloudMeta,true)}
  LS.s(KB,base);LS.s(KD,dirty);LS.s(KM,mbase);LS.s(KL,1);linked=true;ready=true;err='';push();upd()}
+/* ---------- copia local de la nube: solo se leen los registros que cambiaron ---------- */
+const CC_DIAS=7;let ccCur=null,ccFull=0,ccT=null,ccGen=0;
+const ccDb=()=>new Promise(res=>{try{const r=indexedDB.open('ct_copia_nube',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
+const ccIO=async(modo,fn)=>{const d=await ccDb();if(!d)return null;return new Promise(res=>{try{const t=d.transaction('k',modo),q=fn(t.objectStore('k'));t.oncomplete=()=>{d.close();res(q.result)};t.onerror=t.onabort=()=>{d.close();res(null)}}catch(e){res(null)}})};
+function ccSave(){clearTimeout(ccT);ccT=setTimeout(()=>{if(ccCur)ccIO('readwrite',st=>st.put({docs:[...cloudPos],cur:ccCur,full:ccFull},'pos'))},500)}
+const copiaNube=()=>new Map([...cloudPos].map(([k,v])=>[k,cl(v)]));
+window.ctRecargarTodo=async()=>{clearTimeout(ccT);ccCur=null;await ccIO('readwrite',st=>st.delete('pos'));location.reload()};
+async function posListen(gen){
+ const c=await ccIO('readonly',st=>st.get('pos'));if(gen!==ccGen)return;
+ const delta=!!(c&&c.cur&&Date.now()-c.full<CC_DIAS*864e5);
+ cloudPos=new Map(delta?c.docs:[]);ccCur=delta?c.cur:null;ccFull=delta?c.full:0;
+ const col=F.collection(db,'ct_pos'),q=delta?F.query(col,F.where('_at','>',new F.Timestamp(ccCur.s,ccCur.n))):col;
+ unP=F.onSnapshot(q,{includeMetadataChanges:true},snap=>{
+  const srv=!snap.metadata.fromCache;
+  if(srv){const m=delta?cloudPos:new Map();
+   snap.forEach(d=>{const x=d.data(),t=x._at;
+    if(t&&!d.metadata.hasPendingWrites&&(!ccCur||t.seconds>ccCur.s||(t.seconds===ccCur.s&&t.nanoseconds>ccCur.n)))ccCur={s:t.seconds,n:t.nanoseconds};
+    if(x._del){m.delete(String(x.id!=null?x.id:decodeURIComponent(d.id)));return}
+    const o=nrm(x);if(o.id==null)o.id=decodeURIComponent(d.id);m.set(String(o.id),o)});
+   cloudPos=m;if(!delta&&!ccFull)ccFull=Date.now();ccSave()}
+  sP=sP||srv;if(!srv&&sP){ready=false;upd();return}
+  if(srv)onCloud()},fail)}
 function start(){
  paused=false;stop();sP=sM=false;upd();
- unP=F.onSnapshot(F.collection(db,'ct_pos'),{includeMetadataChanges:true},snap=>{
-  const srv=!snap.metadata.fromCache;
-  if(srv){const m=new Map();snap.forEach(d=>{const o=nrm(d.data());if(o.id==null)o.id=decodeURIComponent(d.id);m.set(String(o.id),o)});cloudPos=m}
-  sP=sP||srv;if(!srv&&sP){ready=false;upd();return}
-  if(srv)onCloud()},fail);
+ posListen(ccGen);
  unM=F.onSnapshot(F.doc(db,'ct_meta','state'),{includeMetadataChanges:true},s=>{
   const srv=!s.metadata.fromCache;
   if(srv)cloudMeta=s.exists()?cl(s.data()):null;
   sM=sM||srv;if(!srv&&sM){ready=false;upd();return}
   if(srv)onCloud()},fail);
- nsListen();ocListen()}
-function stop(){if(unP)unP();if(unM)unM();unP=unM=null;ready=false;sP=sM=false;nsStop();ocStop()}
+ if(!navigator.webdriver){nsListen();ocListen()}} /* el robot no descarga bandeja NetSuite ni avisos de OC */
+function stop(){ccGen++;if(unP)unP();if(unM)unM();unP=unM=null;ready=false;sP=sM=false;nsStop();ocStop()}
 /* avisos de OC registradas por compradores (el visor escribe, la app lee) */
 let unO=null;
 function ocListen(){if(unO)unO();unO=F.onSnapshot(F.collection(db,'ct_oc_reg'),snap=>{const L=[];snap.forEach(d=>L.push(Object.assign({},d.data(),{docid:d.id})));window.ctOcFromCloud&&window.ctOcFromCloud(L)},e=>{})}
@@ -2154,7 +2186,7 @@ async function boot(){
  catch(e){A=F=Au=null;fbFail=true;upd();addEventListener('online',boot,{once:true});{let sk=0,had=0;try{sk=sessionStorage.getItem('ct_skip');had=localStorage.getItem('ct_ses')}catch(x){}if(had){hideLogin()}else if(!sk)showLogin('Sin conexión con el servidor.')}return}
  booted=true;
  const app=A.initializeApp(FB);
- try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentSingleTabManager()})})}catch(e){db=F.getFirestore(app)}
+ try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){db=F.getFirestore(app)}
  window.ctFb={F:F,get db(){return db},user:()=>user,ready:()=>ready};
  /* Sesión GUARDADA en el equipo (localStorage/IndexedDB): se pide contraseña una sola vez, hasta que se cierre sesión */
  try{auth=Au.initializeAuth(app,{persistence:[Au.browserSessionPersistence]})}
@@ -4821,7 +4853,7 @@ function cfSec(){
   cfCard('Robot de GitHub','Genera y envía el resumen semanal y el respaldo diario.',
    cfRow('Última señal',A&&A.visto?new Date(A.visto).toLocaleString('es-PA'):'Todavía no reporta',A&&A.visto&&Date.now()-A.visto<30*36e5?'<span style="color:#10b981">Activo</span>':'<span style="color:#f59e0b">Revisar en GitHub → Actions</span>')+
    cfRow('Último envío',A&&A.ultimo?esc(A.ultimo.fecha||'')+' · '+(A.ultimo.ok?(A.ultimo.n+' correo(s)'):'falló'):'—',''))}
- return cfCard('Datos','Importar y actualizar la información.',cfRow('Actualizar desde Excel','Agrega las filas nuevas y actualiza lo que cambió.',cfBtn('Actualizar desde Excel','xOpen()','ok')))+
+ return cfCard('Datos','Importar y actualizar la información.',cfRow('Actualizar desde Excel','Agrega las filas nuevas y actualiza lo que cambió.',cfBtn('Actualizar desde Excel','xOpen()','ok'))+cfRow('Volver a descargar todo','Solo si un equipo no muestra un cambio.',cfBtn('Descargar todo','ctRecargarTodo()')))+
   cfCard('Sistema','Opciones que siguen en la ventana anterior.',cfRow('Mapa sin conexión, Puente NetSuite y Apariencia','Descarga de mapas, asociación de órdenes de compra y estilo del Panel general.',cfBtn('Abrir','tcCfgLegacy()','ok')))}
 V.cfg=()=>{const TECN=['resp','dbx','gen'];if(!(window.tmOn&&tmOn())&&TECN.includes(CFS))CFS='cmp';return `<div class="vh"><h2>Configuración</h2><span>Dashboard / Ajustes</span></div><div class="cfx"><nav class="cfn">${CFSEC.filter(x=>(window.tmOn&&tmOn())||!TECN.includes(x[0])).map(([k,i,t])=>`<button class="${CFS==k?'on':''}" onclick="cfgGo('${k}')"><i>${i}</i>${t}</button>`).join('')}</nav><div>${cfSec()}</div></div>`};
 VIEWS.push(['cfg','Configuración']);NI.cfg='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
@@ -6154,4 +6186,12 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
   if(n>=5){n=0;const on=!window.tmOn();try{localStorage.setItem(K,on?'1':'0')}catch(x){}ban();try{toastRS(on?'🧪 Modo de prueba ACTIVADO (solo en este equipo)':'Modo de prueba desactivado')}catch(x){}try{draw()}catch(x){}}});
 ban();
 })();
+</script>
+<script>
+/* aviso de duplicado: mismo proveedor + mismo N.º de documento */
+(()=>{const o=window.saveForm;if(typeof o!=='function')return;const n=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+window.saveForm=function(){const g=i=>(document.getElementById(i)||{}).value,pv=n(g('f_prov')),doc=n(g('f_docnum'));
+ if(pv&&doc){const x=S.pos.find(p=>n(p.prov)===pv&&n(p.docNum)===doc);
+  if(x&&!confirm('⚠ Ya existe el documento '+x.docNum+' de '+x.prov+' (registro '+x.id+').\n\n¿Guardar otro igual de todos modos?'))return}
+ return o.apply(this,arguments)}})();
 </script>
